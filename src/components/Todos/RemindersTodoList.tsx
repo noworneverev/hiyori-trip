@@ -430,7 +430,7 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
                 e.stopPropagation();
                 handleDeleteTodo(todo.id);
               }}
-              className="hidden md:flex min-w-[34px] min-h-[34px] items-center justify-center rounded-full text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 opacity-0 group-hover/row:opacity-100 transition cursor-pointer"
+              className="hidden md:flex min-w-[34px] min-h-[34px] items-center justify-center rounded-full text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 opacity-0 pointer-events-none group-hover/row:opacity-100 group-hover/row:pointer-events-auto group-focus-within/row:opacity-100 group-focus-within/row:pointer-events-auto transition cursor-pointer"
               title={isZh ? '刪除' : 'Delete'}
               aria-label={isZh ? '刪除待辦' : 'Delete reminder'}
             >

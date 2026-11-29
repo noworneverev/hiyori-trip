@@ -1232,7 +1232,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
             <button
               type="button"
               onClick={() => handleScrollDays('left')}
-              className="hidden sm:flex absolute left-0.5 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-white/95 dark:bg-slate-800/95 shadow-md border border-[#E5E2DC] dark:border-slate-700 items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer opacity-0 group-hover/filter:opacity-100"
+              className="hidden sm:flex absolute left-0.5 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-white/95 dark:bg-slate-800/95 shadow-md border border-[#E5E2DC] dark:border-slate-700 items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer opacity-0 pointer-events-none group-hover/filter:opacity-100 group-hover/filter:pointer-events-auto focus-visible:opacity-100 focus-visible:pointer-events-auto"
               aria-label="往左捲動天數"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
@@ -1377,7 +1377,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
             <button
               type="button"
               onClick={() => handleScrollDays('right')}
-              className="hidden sm:flex absolute right-0.5 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-white/95 dark:bg-slate-800/95 shadow-md border border-[#E5E2DC] dark:border-slate-700 items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer opacity-0 group-hover/filter:opacity-100"
+              className="hidden sm:flex absolute right-0.5 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-white/95 dark:bg-slate-800/95 shadow-md border border-[#E5E2DC] dark:border-slate-700 items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer opacity-0 pointer-events-none group-hover/filter:opacity-100 group-hover/filter:pointer-events-auto focus-visible:opacity-100 focus-visible:pointer-events-auto"
               aria-label="往右捲動天數"
             >
               <ChevronRight className="w-3.5 h-3.5" />

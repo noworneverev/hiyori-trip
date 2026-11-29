@@ -2931,7 +2931,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                         onDelete={() => requestDeleteExpense(item)}
                         editLabel={lang === 'zh' || lang === 'zh-CN' ? '編輯' : 'Edit'}
                         deleteLabel={lang === 'zh' || lang === 'zh-CN' ? '刪除' : 'Delete'}
-                        className={`p-3 sm:px-4 md:hover:bg-slate-50/80 md:dark:hover:bg-white/5 transition-colors flex items-center justify-between gap-3 group ${canEdit || allImages.length > 0 ? 'cursor-pointer' : ''}`}
+                        className={`p-3 sm:px-4 md:hover:bg-[#FAF9F6] md:dark:hover:bg-slate-800/60 transition-colors flex items-center justify-between gap-3 group ${canEdit || allImages.length > 0 ? 'cursor-pointer' : ''}`}
                       >
                         <div className="flex items-center gap-3 min-w-0 flex-1">
                           <div className="w-10 h-10 rounded-2xl bg-slate-100 dark:bg-white/10 flex items-center justify-center shrink-0 text-slate-700 dark:text-slate-200 md:group-hover:scale-105 transition-transform">

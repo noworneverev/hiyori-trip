@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 
 export interface SwipeableActionRowProps {
@@ -45,7 +45,37 @@ export const SwipeableActionRow: React.FC<SwipeableActionRowProps> = ({
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const foregroundRef = useRef<HTMLDivElement | null>(null);
+  const trayRef = useRef<HTMLDivElement | null>(null);
+  const hideTrayTimerRef = useRef<number | null>(null);
   const suppressClickUntilRef = useRef<number>(0);
+
+  const setTrayVisibility = (visible: boolean, hideDelayMs = 0) => {
+    if (hideTrayTimerRef.current !== null) {
+      window.clearTimeout(hideTrayTimerRef.current);
+      hideTrayTimerRef.current = null;
+    }
+    const tray = trayRef.current;
+    if (!tray) return;
+
+    if (visible) {
+      tray.style.visibility = 'visible';
+      tray.style.opacity = '1';
+      return;
+    }
+
+    if (hideDelayMs > 0) {
+      hideTrayTimerRef.current = window.setTimeout(() => {
+        hideTrayTimerRef.current = null;
+        if (trayRef.current) {
+          trayRef.current.style.opacity = '0';
+          trayRef.current.style.visibility = 'hidden';
+        }
+      }, hideDelayMs);
+    } else {
+      tray.style.opacity = '0';
+      tray.style.visibility = 'hidden';
+    }
+  };
 
   const propsRef = useRef({
     id,
@@ -57,14 +87,30 @@ export const SwipeableActionRow: React.FC<SwipeableActionRowProps> = ({
   });
   propsRef.current = { id, isOpen, swipeEnabled, trayWidth, onOpenChange, onSwipeRevealed };
 
-  // Sync resting transform when isOpen or trayWidth changes
-  useEffect(() => {
+  // Sync resting transform and keep underlay strictly hidden when closed at rest
+  // so translucent hover/focus backgrounds on desktop can never bleed the mobile swipe tray through.
+  useLayoutEffect(() => {
     const el = foregroundRef.current;
     if (!el) return;
-    const target = swipeEnabled && isOpen ? -trayWidth : 0;
+    const shouldReveal = swipeEnabled && isOpen;
+    const target = shouldReveal ? -trayWidth : 0;
+    if (shouldReveal) {
+      setTrayVisibility(true);
+    } else {
+      const wasVisible = trayRef.current?.style.visibility === 'visible';
+      setTrayVisibility(false, wasVisible ? 230 : 0);
+    }
     el.style.transition = 'transform 220ms cubic-bezier(0.32, 0.72, 0, 1)';
     el.style.transform = `translate3d(${target}px, 0, 0)`;
   }, [isOpen, swipeEnabled, trayWidth]);
+
+  useEffect(() => {
+    return () => {
+      if (hideTrayTimerRef.current !== null) {
+        window.clearTimeout(hideTrayTimerRef.current);
+      }
+    };
+  }, []);
 
   // Native non-passive touch listeners so horizontal lock cleanly prevents vertical Safari scroll drift
   // and mutates DOM transform directly at 60-120fps without React re-renders.
@@ -85,6 +131,11 @@ export const SwipeableActionRow: React.FC<SwipeableActionRowProps> = ({
     const applyTransform = (offset: number, animated: boolean) => {
       const el = foregroundRef.current;
       if (!el) return;
+      if (offset < -0.5) {
+        setTrayVisibility(true);
+      } else {
+        setTrayVisibility(false, animated ? 230 : 0);
+      }
       el.style.transition = animated ? 'transform 220ms cubic-bezier(0.32, 0.72, 0, 1)' : 'none';
       el.style.transform = `translate3d(${offset}px, 0, 0)`;
     };
@@ -232,9 +283,10 @@ export const SwipeableActionRow: React.FC<SwipeableActionRowProps> = ({
       style={{ touchAction: swipeEnabled ? 'pan-y' : 'auto' }}
       className={`relative overflow-hidden ${containerClassName}`}
     >
-      {/* Mobile Underlay Action Tray */}
+      {/* Mobile Underlay Action Tray (strictly hidden at rest so hover states never bleed through) */}
       {swipeEnabled && (
         <div
+          ref={trayRef}
           data-swipe-action="true"
           aria-hidden={!isOpen}
           style={{ width: `${trayWidth}px` }}
@@ -277,13 +329,13 @@ export const SwipeableActionRow: React.FC<SwipeableActionRowProps> = ({
         </div>
       )}
 
-      {/* Foreground Row Surface */}
+      {/* Foreground Row Surface — outer wrapper preserves opaque base background even when inner className applies translucent hover tints */}
       <div
         ref={foregroundRef}
         onClick={handleForegroundClick}
-        className={`relative z-10 will-change-transform ${containerClassName} ${className}`}
+        className={`relative z-10 will-change-transform ${containerClassName}`}
       >
-        {children}
+        <div className={className || undefined}>{children}</div>
       </div>
     </div>
   );

@@ -1954,7 +1954,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                                       alt=""
                                       className="w-full h-full object-cover group-hover/thumb:scale-110 transition"
                                     />
-                                    <div className="absolute top-0.5 left-0.5 z-10 scale-75 origin-top-left">
+                                    <div className="absolute bottom-0.5 left-0.5 z-10 scale-75 origin-bottom-left">
                                       {renderSyncBadge(pm)}
                                     </div>
                                     {canShowUploadAction && (
@@ -1964,7 +1964,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                                           e.stopPropagation();
                                           setConfirmDeleteMemId(pm.id);
                                         }}
-                                        className="absolute top-0.5 right-0.5 w-8 h-8 sm:w-6 sm:h-6 rounded bg-black/70 hover:bg-rose-600 text-white flex items-center justify-center transition opacity-90 sm:opacity-0 sm:group-hover/thumb:opacity-100 z-10 cursor-pointer"
+                                        className="absolute top-0.5 right-0.5 w-6 h-6 sm:w-5 sm:h-5 rounded bg-black/75 hover:bg-rose-600 text-white flex items-center justify-center transition opacity-90 sm:opacity-0 sm:pointer-events-none sm:group-hover/thumb:opacity-100 sm:group-hover/thumb:pointer-events-auto z-10 cursor-pointer"
                                         title="刪除"
                                       >
                                         <Trash2 className="w-3 h-3 text-rose-300 hover:text-white" />
@@ -2477,9 +2477,9 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                     {renderSyncBadge(mem)}
                   </div>
 
-                  {/* Retro Mood Stamp */}
+                  {/* Retro Mood Stamp (positioned at bottom-right so it never collides with top-right hover delete button) */}
                   {mem.mood && (
-                    <div className="absolute top-2 right-2 text-base bg-white/80 dark:bg-slate-900/80 backdrop-blur-xs w-7 h-7 rounded-full flex items-center justify-center shadow-xs">
+                    <div className="absolute bottom-2 right-2 text-base bg-white/85 dark:bg-slate-900/85 backdrop-blur-xs w-7 h-7 rounded-full flex items-center justify-center shadow-xs pointer-events-none">
                       {mem.mood}
                     </div>
                   )}
@@ -2533,7 +2533,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setConfirmDeleteMemId(mem.id)}
-                    className="no-print absolute top-2 right-2 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] flex items-center justify-center rounded-full bg-slate-900/70 text-white hover:bg-rose-600 transition shadow-md cursor-pointer"
+                    className="no-print absolute top-2 right-2 z-20 opacity-90 sm:opacity-0 sm:pointer-events-none sm:group-hover:opacity-100 sm:group-hover:pointer-events-auto focus-visible:opacity-100 focus-visible:pointer-events-auto min-w-[40px] min-h-[40px] sm:min-w-[34px] sm:min-h-[34px] flex items-center justify-center rounded-full bg-slate-900/75 text-white hover:bg-rose-600 transition shadow-md cursor-pointer"
                     title="刪除"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
