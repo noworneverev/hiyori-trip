@@ -1,5 +1,5 @@
 import React from 'react';
-import { Calendar, Receipt, Tag, Coins } from 'lucide-react';
+import { Calendar, Receipt, Tag, Coins, SlidersHorizontal } from 'lucide-react';
 import { Language } from '../../utils/i18n';
 import {
   IosModalSheet,
@@ -28,6 +28,7 @@ interface ExpenseFilterDrawerProps {
   hasPreTripExpenses: boolean;
   filteredCount: number;
   onResetAll: () => void;
+  onOpenManageCategories?: () => void;
   lang: Language;
 }
 
@@ -50,6 +51,7 @@ export const ExpenseFilterDrawer: React.FC<ExpenseFilterDrawerProps> = ({
   hasPreTripExpenses,
   filteredCount,
   onResetAll,
+  onOpenManageCategories,
   lang,
 }) => {
   if (!isOpen) return null;
@@ -172,7 +174,7 @@ export const ExpenseFilterDrawer: React.FC<ExpenseFilterDrawerProps> = ({
             <IosCheckmarkRow
               key={catKey}
               icon={<meta.Icon className="w-4 h-4 text-slate-500 dark:text-slate-400" />}
-              label={meta.label}
+              label={customCategoryLabels[catKey] || meta.label}
               selected={selectedCategoryFilter === catKey}
               onSelect={() => onSelectCategoryFilter(catKey)}
             />
@@ -189,6 +191,19 @@ export const ExpenseFilterDrawer: React.FC<ExpenseFilterDrawerProps> = ({
               />
             );
           })}
+          {onOpenManageCategories && (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onOpenManageCategories();
+              }}
+              className="w-full min-h-[46px] px-4 py-2.5 flex items-center justify-center gap-1.5 text-xs font-bold text-teal-700 dark:text-teal-400 hover:bg-teal-50/60 dark:hover:bg-teal-950/30 transition cursor-pointer"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>{lang === 'zh' ? '管理 / 修改支出類別名稱' : 'Manage Categories'}</span>
+            </button>
+          )}
         </IosInsetGroup>
       </div>
     </IosModalSheet>

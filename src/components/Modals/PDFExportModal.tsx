@@ -4,6 +4,7 @@ import { Language, TRANSLATIONS } from '../../utils/i18n';
 import { formatDateSlash } from '../../utils/date';
 import { triggerNativePrint, exportElementToPDF } from '../../utils/pdfExport';
 import { convertAmount } from '../../utils/currency';
+import { resolveExpenseCategoryMeta } from '../Expenses/expenseMeta';
 import { ItineraryOverviewTable } from '../Itinerary/ItineraryOverviewTable';
 import {
   IosModalSheet,
@@ -556,8 +557,7 @@ export const PDFExportModal: React.FC<PDFExportModalProps> = ({ trip, lang, onCl
                     return acc;
                   }, {} as Record<string, number>)
                 ).map(([catKey, sum]) => {
-                  const catInfo = CATEGORY_NAMES[catKey];
-                  const label = trip.customCategoryLabels?.[catKey] || (catInfo ? catInfo[lang] || catInfo.en : catKey);
+                  const label = resolveExpenseCategoryMeta(catKey, trip).label;
                   return (
                     <div key={catKey} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
                       <span className="text-[10px] text-slate-500 block uppercase font-medium">{label}</span>

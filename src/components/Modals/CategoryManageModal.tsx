@@ -5,7 +5,7 @@ import {
   IosInsetGroup,
 } from '../UI/IosPrimitives';
 import { DEFAULT_EXPENSE_CATEGORIES } from '../Expenses/expenseMeta';
-import { Plus, Pencil, Trash2, Check, X, Tag } from 'lucide-react';
+import { Plus, Pencil, Trash2, Check, X, Tag, RotateCcw } from 'lucide-react';
 
 interface CategoryManageModalProps {
   customCategories: string[];
@@ -16,6 +16,15 @@ interface CategoryManageModalProps {
   onDeleteCategory: (categoryKey: string) => void;
   onClose: () => void;
 }
+
+const QUICK_CUSTOM_CATEGORY_SUGGESTIONS = [
+  '溫泉泡湯',
+  '藥妝彩妝',
+  '扭蛋公仔',
+  '居酒屋宵夜',
+  '代購幫買',
+  '神社御守',
+];
 
 export const CategoryManageModal: React.FC<CategoryManageModalProps> = ({
   customCategories,
@@ -32,11 +41,13 @@ export const CategoryManageModal: React.FC<CategoryManageModalProps> = ({
   const [deleteConfirmKey, setDeleteConfirmKey] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const defaultEntries = Object.entries(DEFAULT_EXPENSE_CATEGORIES);
+
   const isDuplicateName = (candidate: string, excludeKey?: string): boolean => {
     const normalized = candidate.trim().toLowerCase();
     if (!normalized) return false;
     if (
-      Object.entries(DEFAULT_EXPENSE_CATEGORIES).some(
+      defaultEntries.some(
         ([k, meta]) =>
           k !== excludeKey &&
           (k.toLowerCase() === normalized ||
@@ -53,9 +64,8 @@ export const CategoryManageModal: React.FC<CategoryManageModalProps> = ({
     );
   };
 
-  const handleCreate = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = newCatName.trim();
+  const handleCreateName = (rawName: string) => {
+    const trimmed = rawName.trim();
     if (!trimmed) return;
     if (isDuplicateName(trimmed)) {
       setErrorMessage(`「${trimmed}」類別已存在，請輸入不同名稱`);
@@ -66,28 +76,45 @@ export const CategoryManageModal: React.FC<CategoryManageModalProps> = ({
     setNewCatName('');
   };
 
-  const handleStartEdit = (key: string) => {
+  const handleCreate = (e: React.FormEvent) => {
+    e.preventDefault();
+    handleCreateName(newCatName);
+  };
+
+  const handleStartEdit = (key: string, currentLabel: string) => {
     setEditingKey(key);
-    setEditingName(customCategoryLabels[key] || key);
+    setEditingName(currentLabel);
     setDeleteConfirmKey(null);
     setErrorMessage(null);
   };
 
   const handleSaveEdit = (key: string) => {
     const trimmed = editingName.trim();
+    const defaultMeta = DEFAULT_EXPENSE_CATEGORIES[key];
+
     if (!trimmed) {
+      if (defaultMeta) {
+        // Clearing a default category name restores its original built-in label
+        onRenameCategory(key, defaultMeta.label);
+      }
       setEditingKey(null);
       setErrorMessage(null);
       return;
     }
+
     if (isDuplicateName(trimmed, key)) {
       setErrorMessage(`「${trimmed}」已被其他類別使用`);
       return;
     }
+
     setErrorMessage(null);
     onRenameCategory(key, trimmed);
     setEditingKey(null);
   };
+
+  const availableSuggestions = QUICK_CUSTOM_CATEGORY_SUGGESTIONS.filter(
+    (label) => !isDuplicateName(label)
+  );
 
   return (
     <IosModalSheet
@@ -95,10 +122,10 @@ export const CategoryManageModal: React.FC<CategoryManageModalProps> = ({
       maxWidthClass="sm:max-w-lg"
       zIndexClass="z-[80]"
       variant="grouped"
-      ariaLabel="管理自訂記帳類別"
+      ariaLabel="管理記帳類別"
     >
       <IosNavBar
-        title="自訂記帳類別"
+        title="管理記帳類別"
         leftLabel="關閉"
         onLeftClick={onClose}
         rightLabel="完成"
@@ -120,7 +147,7 @@ export const CategoryManageModal: React.FC<CategoryManageModalProps> = ({
           </div>
         )}
 
-        {/* Add New Category Group */}
+        {/* 1. Add New Category Group */}
         <IosInsetGroup header="新增自訂類別">
           <form onSubmit={handleCreate} className="px-4 py-2.5 flex items-center gap-2.5 min-h-[52px]">
             <input
@@ -130,7 +157,7 @@ export const CategoryManageModal: React.FC<CategoryManageModalProps> = ({
                 setNewCatName(e.target.value);
                 if (errorMessage) setErrorMessage(null);
               }}
-              placeholder="例如：伴手禮、居酒屋、藥妝、扭蛋..."
+              placeholder="輸入新類別（例如：溫泉、藥妝、代購、扭蛋...）"
               className="min-w-0 flex-1 bg-transparent text-[16px] sm:text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none"
             />
             <button
@@ -142,17 +169,33 @@ export const CategoryManageModal: React.FC<CategoryManageModalProps> = ({
               <span>新增</span>
             </button>
           </form>
+
+          {availableSuggestions.length > 0 && (
+            <div className="px-4 py-2.5 flex items-center gap-1.5 flex-wrap">
+              <span className="text-[10px] font-semibold text-slate-400 mr-0.5">快選加入：</span>
+              {availableSuggestions.map((label) => (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={() => handleCreateName(label)}
+                  className="px-2.5 py-1 rounded-full bg-[#FAF9F6] dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/50 border border-[#E5E2DC] dark:border-slate-700 hover:border-teal-500/60 text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 transition cursor-pointer"
+                >
+                  + {label}
+                </button>
+              ))}
+            </div>
+          )}
         </IosInsetGroup>
 
-        {/* Existing Custom Categories List */}
+        {/* 2. Existing Custom Categories List */}
         <IosInsetGroup
-          header={`現有自訂類別 (${customCategories.length})`}
-          footer="重新命名會同步更新此行程中所有對應的消費紀錄；刪除使用中的類別會自動歸類至「其他雜支」。"
+          header={`自訂類別 (${customCategories.length})`}
+          footer="重新命名會同步更新此行程所有對應消費；刪除使用中的類別會自動歸類至「其他雜支」。"
         >
           {customCategories.length === 0 ? (
-            <div className="py-10 px-4 text-center text-xs text-slate-400 space-y-1.5">
-              <Tag className="w-6 h-6 mx-auto text-slate-300 dark:text-slate-600" />
-              <p>目前尚無自訂類別</p>
+            <div className="py-7 px-4 text-center text-xs text-slate-400 space-y-1.5">
+              <Tag className="w-5 h-5 mx-auto text-slate-300 dark:text-slate-600" />
+              <p>尚無自訂類別，可從上方輸入或點擊快選加入</p>
             </div>
           ) : (
             customCategories.map((key) => {
@@ -269,7 +312,7 @@ export const CategoryManageModal: React.FC<CategoryManageModalProps> = ({
                   <div className="flex items-center gap-1 shrink-0">
                     <button
                       type="button"
-                      onClick={() => handleStartEdit(key)}
+                      onClick={() => handleStartEdit(key, displayName)}
                       className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-slate-500 hover:text-teal-700 dark:hover:text-teal-400 hover:bg-[#FAF9F6] dark:hover:bg-slate-800 transition cursor-pointer"
                       title="重新命名"
                       aria-label={`重新命名 ${displayName}`}
@@ -293,6 +336,124 @@ export const CategoryManageModal: React.FC<CategoryManageModalProps> = ({
               );
             })
           )}
+        </IosInsetGroup>
+
+        {/* 3. Built-in Default Categories (All Editable / Renameable + 1-Tap Restore) */}
+        <IosInsetGroup
+          header={`內建類別 (${defaultEntries.length}) · 可自由改名`}
+          footer="點擊右側鉛筆即可修改內建類別名稱（例如自訂分類稱呼），隨時可一鍵還原預設名稱。"
+        >
+          {defaultEntries.map(([key, meta]) => {
+            const customLabel = customCategoryLabels[key];
+            const displayName = customLabel || meta.label;
+            const isCustomized = Boolean(customLabel && customLabel !== meta.label);
+            const usageCount = categoryUsageCounts[key] || 0;
+            const isEditingThis = editingKey === key;
+
+            if (isEditingThis) {
+              return (
+                <div
+                  key={key}
+                  className="px-4 py-2.5 min-h-[52px] bg-amber-50/70 dark:bg-amber-950/30 flex items-center gap-2"
+                >
+                  <span className={`w-7 h-7 rounded-lg ${meta.bg} flex items-center justify-center shrink-0`}>
+                    <meta.Icon className="w-3.5 h-3.5" />
+                  </span>
+                  <input
+                    type="text"
+                    value={editingName}
+                    onChange={(e) => {
+                      setEditingName(e.target.value);
+                      if (errorMessage) setErrorMessage(null);
+                    }}
+                    placeholder={meta.label}
+                    autoFocus
+                    className="min-w-0 flex-1 bg-transparent text-[16px] sm:text-xs font-bold text-slate-900 dark:text-slate-100 outline-none"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleSaveEdit(key);
+                      } else if (e.key === 'Escape') {
+                        e.stopPropagation();
+                        setEditingKey(null);
+                        setErrorMessage(null);
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleSaveEdit(key)}
+                    className="min-h-[38px] px-3 rounded-lg bg-teal-700 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    <span>儲存</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingKey(null);
+                      setErrorMessage(null);
+                    }}
+                    className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg text-slate-500 hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                    aria-label="取消編輯"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              );
+            }
+
+            return (
+              <div
+                key={key}
+                className="px-4 py-2 min-h-[48px] flex items-center justify-between gap-3"
+              >
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <span className={`w-7 h-7 rounded-lg ${meta.bg} flex items-center justify-center shrink-0`}>
+                    <meta.Icon className="w-3.5 h-3.5" />
+                  </span>
+                  <div className="min-w-0 flex items-center gap-2">
+                    <span className="text-sm sm:text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
+                      {displayName}
+                    </span>
+                    {isCustomized && (
+                      <span className="text-[10px] text-slate-400 truncate hidden sm:inline">
+                        (原：{meta.label})
+                      </span>
+                    )}
+                    {usageCount > 0 && (
+                      <span className="text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 shrink-0">
+                        {usageCount} 筆
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1 shrink-0">
+                  {isCustomized && (
+                    <button
+                      type="button"
+                      onClick={() => onRenameCategory(key, meta.label)}
+                      className="min-h-[36px] px-2 rounded-xl text-[11px] font-semibold text-slate-500 hover:text-amber-700 dark:hover:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40 flex items-center gap-1 transition cursor-pointer"
+                      title={`還原為「${meta.label}」`}
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>還原</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => handleStartEdit(key, displayName)}
+                    className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-slate-500 hover:text-teal-700 dark:hover:text-teal-400 hover:bg-[#FAF9F6] dark:hover:bg-slate-800 transition cursor-pointer"
+                    title="修改名稱"
+                    aria-label={`修改 ${displayName} 名稱`}
+                  >
+                    <Pencil className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
         </IosInsetGroup>
       </div>
     </IosModalSheet>

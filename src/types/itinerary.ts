@@ -48,6 +48,7 @@ export type ExpenseCategory =
   | 'tickets'
   | 'shopping'
   | 'souvenir'
+  | 'gift'
   | 'stay'
   | 'other'
   | (string & {});

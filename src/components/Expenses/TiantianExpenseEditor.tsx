@@ -8,6 +8,7 @@ import {
   Plus,
   Edit2,
   Trash2,
+  RotateCcw,
   Tag,
   Camera,
   Loader2,
@@ -342,8 +343,24 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
   const handleAddCustomCategory = () => {
     const trimmed = newCatName.trim();
     if (!trimmed) return;
-    if (DEFAULT_EXPENSE_CATEGORIES[trimmed] || customCategories.includes(trimmed)) {
-      onChangeDraft((prev) => ({ ...prev, category: trimmed }));
+    const lower = trimmed.toLowerCase();
+    const matchedDefault = Object.entries(DEFAULT_EXPENSE_CATEGORIES).find(
+      ([k, meta]) =>
+        k.toLowerCase() === lower ||
+        (trip.customCategoryLabels?.[k] || meta.label).trim().toLowerCase() === lower
+    );
+    if (matchedDefault) {
+      onChangeDraft((prev) => ({ ...prev, category: matchedDefault[0] }));
+      setNewCatName('');
+      setShowNewCatInput(false);
+      setActivePicker('none');
+      return;
+    }
+    const matchedCustom = customCategories.find(
+      (c) => c.toLowerCase() === lower || (trip.customCategoryLabels?.[c] || c).trim().toLowerCase() === lower
+    );
+    if (matchedCustom) {
+      onChangeDraft((prev) => ({ ...prev, category: matchedCustom }));
       setNewCatName('');
       setShowNewCatInput(false);
       setActivePicker('none');
@@ -364,15 +381,58 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
     doAdd();
   };
 
-  const handleRenameCustomCategory = (oldKey: string) => {
-    const trimmed = editingCatVal.trim();
+  const handleRenameCategory = (oldKey: string, overrideValue?: string) => {
+    const rawVal = overrideValue !== undefined ? overrideValue : editingCatVal;
+    const trimmed = rawVal.trim();
+    const defaultMeta = DEFAULT_EXPENSE_CATEGORIES[oldKey];
+
+    if (defaultMeta) {
+      const nextLabel = trimmed || defaultMeta.label;
+      const lower = nextLabel.toLowerCase();
+      const duplicate =
+        Object.entries(DEFAULT_EXPENSE_CATEGORIES).some(
+          ([k, meta]) =>
+            k !== oldKey &&
+            (trip.customCategoryLabels?.[k] || meta.label).trim().toLowerCase() === lower
+        ) ||
+        customCategories.some(
+          (c) => (trip.customCategoryLabels?.[c] || c).trim().toLowerCase() === lower
+        );
+      if (duplicate) {
+        setEditingCatKey(null);
+        return;
+      }
+      const doRenameDefault = () => {
+        const updatedLabels = { ...(trip.customCategoryLabels || {}) };
+        if (nextLabel === defaultMeta.label) {
+          delete updatedLabels[oldKey];
+        } else {
+          updatedLabels[oldKey] = nextLabel;
+        }
+        onUpdateTrip({
+          ...trip,
+          customCategoryLabels: updatedLabels,
+          updatedAt: Date.now(),
+        });
+        setEditingCatKey(null);
+      };
+      if (requireAuth && !requireAuth(doRenameDefault, '修改類別名稱')) return;
+      doRenameDefault();
+      return;
+    }
+
     if (!trimmed || trimmed === oldKey) {
       setEditingCatKey(null);
       return;
     }
+    const lower = trimmed.toLowerCase();
     if (
-      DEFAULT_EXPENSE_CATEGORIES[trimmed] ||
-      customCategories.some((c) => c !== oldKey && c.toLowerCase() === trimmed.toLowerCase())
+      Object.entries(DEFAULT_EXPENSE_CATEGORIES).some(
+        ([k, meta]) =>
+          k.toLowerCase() === lower ||
+          (trip.customCategoryLabels?.[k] || meta.label).trim().toLowerCase() === lower
+      ) ||
+      customCategories.some((c) => c !== oldKey && c.toLowerCase() === lower)
     ) {
       setEditingCatKey(null);
       return;
@@ -653,20 +713,116 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                 </IosInsetGroup>
               )}
 
-              <IosInsetGroup header="預設類別">
+              <IosInsetGroup header="預設類別（點右側鉛筆可改名）">
                 {Object.keys(DEFAULT_EXPENSE_CATEGORIES).map((catKey) => {
+                  const defaultMeta = DEFAULT_EXPENSE_CATEGORIES[catKey];
                   const meta = resolveExpenseCategoryMeta(catKey, trip);
+                  const isCustomized = Boolean(
+                    trip.customCategoryLabels?.[catKey] &&
+                    trip.customCategoryLabels[catKey] !== defaultMeta.label
+                  );
+
+                  if (editingCatKey === catKey) {
+                    return (
+                      <div key={catKey} className="px-4 py-2 min-h-[48px] flex items-center gap-2 bg-amber-50/60 dark:bg-amber-950/30">
+                        <meta.Icon className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
+                        <input
+                          type="text"
+                          value={editingCatVal}
+                          onChange={(e) => setEditingCatVal(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              handleRenameCategory(catKey);
+                            } else if (e.key === 'Escape') {
+                              setEditingCatKey(null);
+                            }
+                          }}
+                          placeholder={defaultMeta.label}
+                          autoFocus
+                          className="flex-1 min-w-0 bg-transparent text-[16px] sm:text-xs font-bold outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleRenameCategory(catKey)}
+                          className="min-h-[34px] px-2.5 rounded-lg bg-teal-700 text-white text-xs font-bold cursor-pointer"
+                        >
+                          儲存
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingCatKey(null)}
+                          className="min-h-[34px] min-w-[34px] flex items-center justify-center text-slate-500 cursor-pointer"
+                          aria-label="取消編輯"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                    );
+                  }
+
+                  const isSel = draft.category === catKey;
+
                   return (
-                    <IosCheckmarkRow
+                    <div
                       key={catKey}
-                      icon={<meta.Icon className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
-                      label={meta.label}
-                      selected={draft.category === catKey}
-                      onSelect={() => {
-                        onChangeDraft((prev) => ({ ...prev, category: catKey }));
-                        setActivePicker('none');
-                      }}
-                    />
+                      className={`flex items-center transition ${
+                        isSel
+                          ? 'bg-teal-50/65 dark:bg-teal-950/35'
+                          : 'hover:bg-[#F3F1EC]/65 dark:hover:bg-slate-800/40'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onChangeDraft((prev) => ({ ...prev, category: catKey }));
+                          setActivePicker('none');
+                        }}
+                        className="flex-1 min-w-0 min-h-[48px] pl-4 pr-2 py-2.5 flex items-center justify-between gap-2.5 text-left cursor-pointer"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                          <meta.Icon className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
+                          <span
+                            className={`block text-sm sm:text-xs truncate ${
+                              isSel
+                                ? 'font-bold text-teal-800 dark:text-teal-300'
+                                : 'font-medium text-slate-800 dark:text-slate-200'
+                            }`}
+                          >
+                            {meta.label}
+                          </span>
+                        </div>
+                        {isSel && (
+                          <Check className="w-4 h-4 text-teal-700 dark:text-teal-400 stroke-[2.5] shrink-0" />
+                        )}
+                      </button>
+                      {canEdit && (
+                        <div className="flex items-center pr-2 gap-0.5 shrink-0">
+                          {isCustomized && (
+                            <button
+                              type="button"
+                              onClick={() => handleRenameCategory(catKey, defaultMeta.label)}
+                              className="min-w-[34px] min-h-[38px] flex items-center justify-center rounded-lg text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-black/5 dark:hover:bg-white/10 transition cursor-pointer"
+                              title={`還原為「${defaultMeta.label}」`}
+                            >
+                              <RotateCcw className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDeletingCatKey(null);
+                              setEditingCatKey(catKey);
+                              setEditingCatVal(meta.label);
+                            }}
+                            className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-lg text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-black/5 dark:hover:bg-white/10 transition cursor-pointer"
+                            title="修改類別名稱"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   );
                 })}
               </IosInsetGroup>
@@ -687,7 +843,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                             onKeyDown={(e) => {
                               if (e.key === 'Enter') {
                                 e.preventDefault();
-                                handleRenameCustomCategory(catKey);
+                                handleRenameCategory(catKey);
                               } else if (e.key === 'Escape') {
                                 setEditingCatKey(null);
                               }
@@ -697,7 +853,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                           />
                           <button
                             type="button"
-                            onClick={() => handleRenameCustomCategory(catKey)}
+                            onClick={() => handleRenameCategory(catKey)}
                             className="min-h-[34px] px-2.5 rounded-lg bg-teal-700 text-white text-xs font-bold cursor-pointer"
                           >
                             儲存
@@ -748,43 +904,65 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                     }
 
                     return (
-                      <div key={catKey} className="flex items-center">
-                        <div className="flex-1 min-w-0">
-                          <IosCheckmarkRow
-                            icon={<Tag className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
-                            label={displayName}
-                            selected={isSel}
-                            onSelect={() => {
-                              onChangeDraft((prev) => ({ ...prev, category: catKey }));
-                              setActivePicker('none');
-                            }}
-                          />
-                        </div>
-                        <div className="flex items-center pr-2 gap-0.5 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setDeletingCatKey(null);
-                              setEditingCatKey(catKey);
-                              setEditingCatVal(displayName);
-                            }}
-                            className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-lg text-slate-400 hover:text-teal-700 cursor-pointer"
-                            title="改名"
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingCatKey(null);
-                              setDeletingCatKey(catKey);
-                            }}
-                            className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 cursor-pointer"
-                            title="刪除"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
+                      <div
+                        key={catKey}
+                        className={`flex items-center transition ${
+                          isSel
+                            ? 'bg-teal-50/65 dark:bg-teal-950/35'
+                            : 'hover:bg-[#F3F1EC]/65 dark:hover:bg-slate-800/40'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onChangeDraft((prev) => ({ ...prev, category: catKey }));
+                            setActivePicker('none');
+                          }}
+                          className="flex-1 min-w-0 min-h-[48px] pl-4 pr-2 py-2.5 flex items-center justify-between gap-2.5 text-left cursor-pointer"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                            <Tag className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
+                            <span
+                              className={`block text-sm sm:text-xs truncate ${
+                                isSel
+                                  ? 'font-bold text-teal-800 dark:text-teal-300'
+                                  : 'font-medium text-slate-800 dark:text-slate-200'
+                              }`}
+                            >
+                              {displayName}
+                            </span>
+                          </div>
+                          {isSel && (
+                            <Check className="w-4 h-4 text-teal-700 dark:text-teal-400 stroke-[2.5] shrink-0" />
+                          )}
+                        </button>
+                        {canEdit && (
+                          <div className="flex items-center pr-2 gap-0.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDeletingCatKey(null);
+                                setEditingCatKey(catKey);
+                                setEditingCatVal(displayName);
+                              }}
+                              className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-lg text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-black/5 dark:hover:bg-white/10 transition cursor-pointer"
+                              title="改名"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingCatKey(null);
+                                setDeletingCatKey(catKey);
+                              }}
+                              className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-black/5 dark:hover:bg-white/10 transition cursor-pointer"
+                              title="刪除"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        )}
                       </div>
                     );
                   })}

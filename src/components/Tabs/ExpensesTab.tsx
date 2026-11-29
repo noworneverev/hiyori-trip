@@ -739,8 +739,19 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
     }
     const trimmed = (categoryNameInput || '').trim();
     if (!trimmed) return;
-    if (DEFAULT_CATEGORIES[trimmed] || customCategories.includes(trimmed)) {
-      setExpenseDraft((prev) => ({ ...prev, category: trimmed }));
+    const lower = trimmed.toLowerCase();
+    const matchedDefault = Object.entries(DEFAULT_CATEGORIES).find(
+      ([k, meta]) =>
+        k.toLowerCase() === lower ||
+        (trip.customCategoryLabels?.[k] || meta.label).trim().toLowerCase() === lower
+    );
+    if (matchedDefault) {
+      setExpenseDraft((prev) => ({ ...prev, category: matchedDefault[0] }));
+      return;
+    }
+    if (customCategories.some((c) => c.toLowerCase() === lower)) {
+      const existing = customCategories.find((c) => c.toLowerCase() === lower) || trimmed;
+      setExpenseDraft((prev) => ({ ...prev, category: existing }));
       return;
     }
 
@@ -754,27 +765,30 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
     setExpenseDraft((prev) => ({ ...prev, category: trimmed }));
   };
 
-  // Rename custom category or customize default category display name
+  // Rename custom category or customize / restore default category display name
   const handleRenameCategory = (oldKey: string, newName: string) => {
     if (!canEdit) return;
     if (requireAuth && !requireAuth(() => handleRenameCategory(oldKey, newName), lang === 'zh' ? '重新命名支出類別' : 'Rename category')) {
       return;
     }
     const trimmed = newName.trim();
-    if (!trimmed || trimmed === oldKey) {
-      return;
-    }
 
     if (DEFAULT_CATEGORIES[oldKey]) {
-      const updatedLabels = {
-        ...(trip.customCategoryLabels || {}),
-        [oldKey]: trimmed,
-      };
+      const updatedLabels = { ...(trip.customCategoryLabels || {}) };
+      if (!trimmed || trimmed === DEFAULT_CATEGORIES[oldKey].label) {
+        delete updatedLabels[oldKey];
+      } else {
+        updatedLabels[oldKey] = trimmed;
+      }
       onUpdateTrip({
         ...trip,
         customCategoryLabels: updatedLabels,
         updatedAt: Date.now(),
       });
+      return;
+    }
+
+    if (!trimmed || trimmed === oldKey) {
       return;
     }
 
@@ -2673,6 +2687,19 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
             </div>
           </div>
 
+          {/* Category Management Quick Trigger Button */}
+          {canEdit && (
+            <button
+              type="button"
+              onClick={() => setShowCategoryManageModal(true)}
+              className="min-h-[44px] sm:min-h-[40px] px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0 border shadow-2xs active:scale-95 cursor-pointer bg-white dark:bg-slate-800 border-[#E5E2DC] dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-[#FAF9F6] dark:hover:bg-slate-700"
+              title="新增、修改或還原記帳類別"
+            >
+              <Tag className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
+              <span>{lang === 'zh' ? '類別' : 'Categories'}</span>
+            </button>
+          )}
+
           {/* Filter Drawer Trigger Button */}
           <button
             type="button"
@@ -3571,6 +3598,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
           setWithReceiptFilter(false);
           setChartCategoryDetail(null);
         }}
+        onOpenManageCategories={canEdit ? () => setShowCategoryManageModal(true) : undefined}
         lang={lang}
       />
 

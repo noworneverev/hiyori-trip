@@ -580,8 +580,18 @@ export function exportTripToMarkdown(trip: Trip): void {
     md += `---\n\n## 💰 消費記帳明細\n\n`;
     md += `| 日期 | 項目 | 類別 | 金額 | 付款方式 | 備註 |\n`;
     md += `| --- | --- | --- | --- | --- | --- |\n`;
+    const defaultExpCatLabels: Record<string, string> = {
+      food: '美食餐飲',
+      transport: '交通車資',
+      tickets: '門票票券',
+      shopping: '購物商場',
+      souvenir: '紀念品',
+      gift: '伴手禮',
+      stay: '住宿飯店',
+      other: '其他雜支',
+    };
     trip.expenses.forEach((exp) => {
-      const catLabel = trip.customCategoryLabels?.[exp.category] || exp.category;
+      const catLabel = trip.customCategoryLabels?.[exp.category] || defaultExpCatLabels[exp.category] || exp.category;
       md += `| ${escapeMarkdownCell(exp.date)} | ${escapeMarkdownCell(exp.title)} | ${escapeMarkdownCell(catLabel)} | ${escapeMarkdownCell(exp.currency)} ${Number(exp.amount || 0).toLocaleString()} | ${escapeMarkdownCell(exp.paymentMethod)} | ${escapeMarkdownCell(exp.notes || '')} |\n`;
     });
     md += `\n`;
