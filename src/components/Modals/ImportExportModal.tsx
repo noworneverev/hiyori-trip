@@ -23,7 +23,7 @@ import {
   Upload,
   Download,
   FileText,
-  Sparkles,
+  Bookmark,
   Check,
   AlertCircle,
   HardDrive,
@@ -382,14 +382,14 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
       />
 
       {/* iOS Segmented Control */}
-      <div className="px-4 py-2.5 border-b border-[#E5E2DC]/80 dark:border-slate-800 bg-[#FAF9F6] dark:bg-[#0B1120] shrink-0">
-        <div className="grid grid-cols-3 p-1 rounded-xl bg-[#EFECE5] dark:bg-slate-800/90 gap-1">
+      <div className="px-4 py-2.5 border-b border-[#E4E4E7]/80 dark:border-slate-800 bg-[#FAFAFA] dark:bg-[#121214] shrink-0">
+        <div className="grid grid-cols-3 p-1 rounded-xl bg-[#F4F4F5] dark:bg-slate-800/90 gap-1">
           <button
             type="button"
             onClick={() => switchTab('import')}
             className={`min-h-[38px] sm:min-h-[34px] px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
               activeTab === 'import'
-                ? 'bg-white dark:bg-[#111827] text-slate-900 dark:text-white shadow-xs font-bold'
+                ? 'bg-white dark:bg-[#161618] text-slate-900 dark:text-white shadow-xs font-bold'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
             }`}
           >
@@ -401,19 +401,19 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
             onClick={() => switchTab('presets')}
             className={`min-h-[38px] sm:min-h-[34px] px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
               activeTab === 'presets'
-                ? 'bg-white dark:bg-[#111827] text-slate-900 dark:text-white shadow-xs font-bold'
+                ? 'bg-white dark:bg-[#161618] text-slate-900 dark:text-white shadow-xs font-bold'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
             }`}
           >
-            <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-            <span>示範範本</span>
+            <Bookmark className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400 shrink-0" />
+            <span>示範行程</span>
           </button>
           <button
             type="button"
             onClick={() => switchTab('export')}
             className={`min-h-[38px] sm:min-h-[34px] px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
               activeTab === 'export'
-                ? 'bg-white dark:bg-[#111827] text-slate-900 dark:text-white shadow-xs font-bold'
+                ? 'bg-white dark:bg-[#161618] text-slate-900 dark:text-white shadow-xs font-bold'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
             }`}
           >
@@ -454,7 +454,7 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
                 className={`relative flex items-center gap-3.5 px-4 py-3.5 min-h-[64px] cursor-pointer transition group ${
                   isDraggingFile
                     ? 'bg-teal-50/80 dark:bg-teal-950/50 ring-2 ring-inset ring-teal-500'
-                    : 'hover:bg-[#FAF9F6] dark:hover:bg-slate-800/45'
+                    : 'hover:bg-[#FAFAFA] dark:hover:bg-slate-800/45'
                 }`}
               >
                 <input
@@ -522,7 +522,7 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
                   value={pastedText}
                   onChange={(e) => setPastedText(e.target.value)}
                   placeholder="貼上每日行程文字或筆記，例如：&#10;Day 1: 淺草寺、晴空塔、隅田川散步..."
-                  className="w-full p-3 rounded-xl border border-[#E5E2DC] dark:border-slate-700 focus:border-teal-600 outline-none font-mono text-[16px] sm:text-xs leading-relaxed bg-[#FAF9F6] dark:bg-slate-900/70 text-slate-800 dark:text-slate-100 placeholder:text-slate-400"
+                  className="w-full p-3 rounded-xl border border-[#E4E4E7] dark:border-slate-700 focus:border-teal-600 outline-none font-mono text-[16px] sm:text-xs leading-relaxed bg-[#FAFAFA] dark:bg-slate-900/70 text-slate-800 dark:text-slate-100 placeholder:text-slate-400"
                 />
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 mt-3">
                   {aiMode !== 'local_only' ? (
@@ -549,7 +549,7 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
                         type="button"
                         onClick={handleLocalRuleParse}
                         disabled={!pastedText.trim() || isAiLoading}
-                        className="min-h-[44px] px-4 py-2.5 bg-[#FAF9F6] dark:bg-slate-800 hover:bg-[#EFECE5] dark:hover:bg-slate-700 border border-[#E5E2DC] dark:border-slate-700 disabled:opacity-40 text-slate-700 dark:text-slate-200 font-semibold rounded-xl text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
+                        className="min-h-[44px] px-4 py-2.5 bg-[#FAFAFA] dark:bg-slate-800 hover:bg-[#F4F4F5] dark:hover:bg-slate-700 border border-[#E4E4E7] dark:border-slate-700 disabled:opacity-40 text-slate-700 dark:text-slate-200 font-semibold rounded-xl text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
                         title="無須連網，純本地規則解析"
                       >
                         <Zap className="w-3.5 h-3.5 text-amber-500" />
@@ -590,7 +590,7 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
                   </span>
                 }
               >
-                <div className="max-h-56 overflow-y-auto divide-y divide-[#E5E2DC]/65 dark:divide-slate-800/80">
+                <div className="max-h-56 overflow-y-auto divide-y divide-[#E4E4E7]/65 dark:divide-slate-800/80">
                   {parsedMultiTrips.map((tr) => (
                     <div key={tr.id} className="px-4 py-2.5 flex items-center justify-between gap-2 text-xs">
                       <div className="min-w-0">
@@ -605,11 +605,11 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
                     </div>
                   ))}
                 </div>
-                <div className="px-4 py-3 flex items-center justify-end gap-2 bg-[#FAF9F6]/70 dark:bg-slate-900/40">
+                <div className="px-4 py-3 flex items-center justify-end gap-2 bg-[#FAFAFA]/70 dark:bg-slate-900/40">
                   <button
                     type="button"
                     onClick={() => setParsedMultiTrips(null)}
-                    className="min-h-[44px] sm:min-h-[40px] px-3.5 py-2 rounded-xl border border-[#E5E2DC] dark:border-slate-700 text-slate-600 dark:text-slate-300 font-semibold text-xs hover:bg-white dark:hover:bg-slate-800 transition cursor-pointer"
+                    className="min-h-[44px] sm:min-h-[40px] px-3.5 py-2 rounded-xl border border-[#E4E4E7] dark:border-slate-700 text-slate-600 dark:text-slate-300 font-semibold text-xs hover:bg-white dark:hover:bg-slate-800 transition cursor-pointer"
                   >
                     取消
                   </button>
@@ -659,7 +659,7 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
                   </div>
                 </div>
 
-                <div className="max-h-52 overflow-y-auto divide-y divide-[#E5E2DC]/65 dark:divide-slate-800/80">
+                <div className="max-h-52 overflow-y-auto divide-y divide-[#E4E4E7]/65 dark:divide-slate-800/80">
                   {parsedPreviewTrip.days.map((day) => {
                     const geoCount = day.items.filter((i) => typeof i.lat === 'number').length;
                     return (
@@ -684,11 +684,11 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
                   })}
                 </div>
 
-                <div className="px-4 py-3 flex items-center justify-end gap-2 bg-[#FAF9F6]/70 dark:bg-slate-900/40">
+                <div className="px-4 py-3 flex items-center justify-end gap-2 bg-[#FAFAFA]/70 dark:bg-slate-900/40">
                   <button
                     type="button"
                     onClick={() => setParsedPreviewTrip(null)}
-                    className="min-h-[40px] px-3.5 py-2 rounded-xl border border-[#E5E2DC] dark:border-slate-700 text-slate-600 dark:text-slate-300 font-semibold text-xs hover:bg-white dark:hover:bg-slate-800 transition cursor-pointer"
+                    className="min-h-[40px] px-3.5 py-2 rounded-xl border border-[#E4E4E7] dark:border-slate-700 text-slate-600 dark:text-slate-300 font-semibold text-xs hover:bg-white dark:hover:bg-slate-800 transition cursor-pointer"
                   >
                     重新調整
                   </button>
@@ -710,16 +710,16 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
         {/* TAB 2: PRESET TRIPS */}
         {activeTab === 'presets' && (
           <IosInsetGroup
-            header="經典行程範本"
-            footer="點選任一範本即可建立獨立新副本並切換進入編輯，不會影響現有行程。"
+            header="示範行程"
+            footer="點選任一行程即可建立新副本開始編輯，不會影響現有行程。"
           >
             {TRIP_TEMPLATES.map((preset) => (
               <IosRow
                 key={preset.id}
                 onClick={() => handleLoadPreset(preset)}
                 icon={
-                  <div className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/70 text-teal-700 dark:text-teal-300 flex items-center justify-center">
-                    <Sparkles className="w-4 h-4" />
+                  <div className="w-9 h-9 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 flex items-center justify-center">
+                    <Bookmark className="w-4 h-4" />
                   </div>
                 }
                 label={preset.title}
@@ -815,7 +815,7 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
                 expanded={showAdvancedExportFormats}
                 onToggle={() => setShowAdvancedExportFormats((v) => !v)}
               >
-                <div className="divide-y divide-[#E5E2DC]/70 dark:divide-slate-800/80">
+                <div className="divide-y divide-[#E4E4E7]/70 dark:divide-slate-800/80">
                   <IosRow
                     onClick={() => exportTripToCSV(currentTrip)}
                     icon={

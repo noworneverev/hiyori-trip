@@ -77,13 +77,13 @@ export const NotesAndPrepTab: React.FC<NotesAndPrepTabProps> = ({
   return (
     <div className="space-y-4">
       {/* Ultra-Clean 2-Tab iOS Segmented Control: 待辦清單 / 預約憑證 */}
-      <div className="grid grid-cols-2 sm:inline-flex w-full sm:w-auto p-1 rounded-2xl bg-[#FAF9F6] dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-800 gap-1">
+      <div className="grid grid-cols-2 sm:inline-flex w-full sm:w-auto p-1 rounded-2xl bg-[#FAFAFA] dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 gap-1">
         <button
           type="button"
           onClick={() => setSubTab('checklist')}
           className={`min-h-[42px] sm:min-h-[38px] px-3 sm:px-5 py-1.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition whitespace-nowrap cursor-pointer ${
             subTab === 'checklist'
-              ? 'bg-white dark:bg-slate-800 text-teal-700 dark:text-teal-300 shadow-2xs border border-[#E5E2DC]/60 dark:border-slate-700'
+              ? 'bg-white dark:bg-slate-800 text-teal-700 dark:text-teal-300 shadow-2xs border border-[#E4E4E7]/60 dark:border-slate-700'
               : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
           }`}
         >
@@ -99,7 +99,7 @@ export const NotesAndPrepTab: React.FC<NotesAndPrepTabProps> = ({
           onClick={() => setSubTab('bookings')}
           className={`min-h-[42px] sm:min-h-[38px] px-3 sm:px-5 py-1.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition whitespace-nowrap cursor-pointer ${
             subTab === 'bookings'
-              ? 'bg-white dark:bg-slate-800 text-teal-700 dark:text-teal-300 shadow-2xs border border-[#E5E2DC]/60 dark:border-slate-700'
+              ? 'bg-white dark:bg-slate-800 text-teal-700 dark:text-teal-300 shadow-2xs border border-[#E4E4E7]/60 dark:border-slate-700'
               : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
           }`}
         >
@@ -151,7 +151,7 @@ export const NotesAndPrepTab: React.FC<NotesAndPrepTabProps> = ({
                 ? isZh ? '新增待辦' : 'Add to-do'
                 : isZh ? '新增預約憑證' : 'Add voucher'
             }
-            className="fixed right-4 sm:right-6 bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] sm:bottom-6 z-40 w-14 h-14 rounded-full bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white shadow-lg shadow-teal-900/25 flex items-center justify-center transition-transform active:scale-95 cursor-pointer"
+            className="fixed right-4 sm:right-6 bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] sm:bottom-6 z-40 w-13 h-13 rounded-full bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 shadow-lg flex items-center justify-center transition-transform active:scale-95 cursor-pointer"
           >
             <Plus className="w-6 h-6 stroke-[2.5]" />
           </button>,

@@ -16,7 +16,6 @@ import {
   GitMerge,
   Check,
   Clock,
-  Sparkles,
   Loader2,
   FileText,
 } from 'lucide-react';
@@ -134,24 +133,24 @@ export const ConflictResolutionModal: React.FC<ConflictResolutionModalProps> = (
             onClick={() => handleResolve('smart_merge')}
             disabled={isResolving}
             icon={
-              <div className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/70 text-teal-700 dark:text-teal-300 flex items-center justify-center">
+              <div className="w-9 h-9 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 flex items-center justify-center">
                 {isResolving && selectedStrategy === 'smart_merge' ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
-                  <Sparkles className="w-4 h-4" />
+                  <GitMerge className="w-4 h-4" />
                 )}
               </div>
             }
-            label={isZh ? '智慧雙向合併兩端紀錄' : 'Smart Merge Both Versions'}
+            label={isZh ? '合併兩端變更' : 'Merge Both Versions'}
             subtitle={
               isZh
-                ? '依項目自動合併雙方新增的景點、行李與記帳，互不覆蓋'
-                : 'Merge additions from both sides without overwriting'
+                ? '保留雙方新增的景點、待辦與記帳紀錄'
+                : 'Keep additions from both sides without overwriting'
             }
             trailing={
-              <span className="px-3 py-1.5 rounded-xl bg-teal-700 dark:bg-teal-600 text-white text-xs font-bold flex items-center gap-1 shrink-0">
+              <span className="px-3 py-1.5 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 text-xs font-semibold flex items-center gap-1 shrink-0">
                 <GitMerge className="w-3.5 h-3.5" />
-                <span>{isZh ? '智慧合併' : 'Merge'}</span>
+                <span>{isZh ? '合併' : 'Merge'}</span>
               </span>
             }
           />
@@ -287,7 +286,7 @@ export const ConflictResolutionModal: React.FC<ConflictResolutionModalProps> = (
             onToggle={() => setShowDetailedDiff((v) => !v)}
           >
             <div className="p-4 space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-3 pb-2 border-b border-[#E5E2DC]/75 dark:border-slate-800 text-[11px] font-bold text-slate-500 dark:text-slate-400">
+              <div className="grid grid-cols-2 gap-3 pb-2 border-b border-[#E4E4E7]/75 dark:border-slate-800 text-[11px] font-bold text-slate-500 dark:text-slate-400">
                 <span>本機版本</span>
                 <span>雲端版本</span>
               </div>

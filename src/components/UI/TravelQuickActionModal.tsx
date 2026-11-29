@@ -265,32 +265,32 @@ export const TravelQuickActionModal: React.FC<TravelQuickActionModalProps> = ({
         variant="grouped"
         fullHeightOnMobile
         disableBackdropClose={Boolean(previewImage)}
-        ariaLabel="旅途隨身手帖"
+        ariaLabel="快速記錄"
       >
         {!(activeTab === 'expense' && isSubPickerOpen) && (
           <>
             <IosNavBar
-              title="旅途隨身手帖"
+              title="快速記錄"
               leftLabel="關閉"
               onLeftClick={handleClose}
               rightLabel={activeTab === 'todos' ? '完成' : undefined}
               onRightClick={activeTab === 'todos' ? handleClose : undefined}
             />
 
-            {/* iOS Segmented Control */}
-            <div className="px-4 py-2.5 border-b border-[#E5E2DC]/80 dark:border-slate-800 bg-[#FAF9F6] dark:bg-[#0B1120] shrink-0">
-              <div className="grid grid-cols-2 p-1 rounded-xl bg-[#EFECE5] dark:bg-slate-800/90 gap-1">
+            {/* Segmented Control */}
+            <div className="px-4 py-2.5 border-b border-zinc-200/80 dark:border-zinc-800 bg-[#FAFAFA] dark:bg-[#0C0C0E] shrink-0">
+              <div className="grid grid-cols-2 p-1 rounded-xl bg-zinc-100 dark:bg-zinc-900 gap-1">
                 <button
                   type="button"
                   onClick={() => setActiveTab('expense')}
-                  className={`min-h-[38px] sm:min-h-[34px] px-2.5 rounded-lg font-semibold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                  className={`min-h-[38px] sm:min-h-[34px] px-2.5 rounded-lg font-medium text-xs transition flex items-center justify-center gap-1.5 cursor-pointer ${
                     activeTab === 'expense'
-                      ? 'bg-white dark:bg-[#111827] text-slate-900 dark:text-white shadow-xs font-bold'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                      ? 'bg-white dark:bg-[#161618] text-zinc-900 dark:text-white shadow-xs font-semibold'
+                      : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
                   }`}
                 >
-                  <DollarSign className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                  <span>一秒記帳</span>
+                  <DollarSign className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-300" />
+                  <span>記一筆</span>
                 </button>
 
                 <button
@@ -298,7 +298,7 @@ export const TravelQuickActionModal: React.FC<TravelQuickActionModalProps> = ({
                   onClick={() => setActiveTab('todos')}
                   className={`min-h-[38px] sm:min-h-[34px] px-2.5 rounded-lg font-semibold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer ${
                     activeTab === 'todos'
-                      ? 'bg-white dark:bg-[#111827] text-slate-900 dark:text-white shadow-xs font-bold'
+                      ? 'bg-white dark:bg-[#161618] text-slate-900 dark:text-white shadow-xs font-bold'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >

@@ -288,7 +288,7 @@ export const CollaborateModal: React.FC<CollaborateModalProps> = ({
           }
           footer={memberError ? <span className="text-rose-600 dark:text-rose-400 font-semibold">{memberError}</span> : undefined}
         >
-          <form onSubmit={handleAddMember} className="divide-y divide-[#E5E2DC]/75 dark:divide-slate-800/80">
+          <form onSubmit={handleAddMember} className="divide-y divide-[#E4E4E7]/75 dark:divide-slate-800/80">
             <div className="min-h-[48px] px-4 py-2 flex items-center gap-2.5">
               <UserPlus className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
               <input
@@ -314,7 +314,7 @@ export const CollaborateModal: React.FC<CollaborateModalProps> = ({
             {isOwner && (
               <div className="min-h-[44px] px-4 py-2 flex items-center justify-between text-xs">
                 <span className="text-slate-500 dark:text-slate-400 font-medium">預設邀請權限</span>
-                <div className="inline-flex rounded-xl bg-[#F3F1EC] dark:bg-slate-800 p-0.5">
+                <div className="inline-flex rounded-xl bg-[#F4F4F5] dark:bg-slate-800 p-0.5">
                   <button
                     type="button"
                     onClick={() => setRoleInput('editor')}
@@ -389,7 +389,7 @@ export const CollaborateModal: React.FC<CollaborateModalProps> = ({
                 expanded={isExpanded}
                 onToggle={() => setExpandedMemberEmail(isExpanded ? null : member.email)}
               >
-                <div className="divide-y divide-[#E5E2DC]/70 dark:divide-slate-800/80">
+                <div className="divide-y divide-[#E4E4E7]/70 dark:divide-slate-800/80">
                   <IosCheckmarkRow
                     inset
                     label="可編輯"
@@ -428,7 +428,7 @@ export const CollaborateModal: React.FC<CollaborateModalProps> = ({
             expanded={showAccessPicker}
             onToggle={() => setShowAccessPicker((v) => !v)}
           >
-            <div className="divide-y divide-[#E5E2DC]/70 dark:divide-slate-800/80">
+            <div className="divide-y divide-[#E4E4E7]/70 dark:divide-slate-800/80">
               {GENERAL_ACCESS_OPTIONS.map((opt) => (
                 <IosCheckmarkRow
                   key={opt.value}
@@ -476,7 +476,7 @@ export const CollaborateModal: React.FC<CollaborateModalProps> = ({
               onToggle={() => setShowQr((v) => !v)}
             >
               <div className="py-5 px-4 text-center space-y-2">
-                <div className="inline-block p-3 rounded-2xl bg-white shadow-xs border border-[#E5E2DC]">
+                <div className="inline-block p-3 rounded-2xl bg-white shadow-xs border border-[#E4E4E7]">
                   {qrSvg ? (
                     <svg
                       viewBox={`0 0 ${qrSvg.size} ${qrSvg.size}`}

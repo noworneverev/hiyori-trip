@@ -306,8 +306,8 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
           ${safeNotes ? `<div class="text-slate-500 dark:text-slate-400 line-clamp-2">${safeNotes}</div>` : ''}
         </div>
         <div class="pt-2 border-t border-slate-100 dark:border-slate-800">
-          <a href="${googleMapsUrl}" target="_blank" rel="noopener noreferrer" style="background-color: #0d9488 !important; color: #ffffff !important; text-decoration: none !important; white-space: nowrap !important;" class="w-full flex items-center justify-center gap-1 py-2 px-3 rounded-lg font-bold text-[11px] shadow-2xs hover:opacity-90 transition">
-            <span style="color: #ffffff !important; font-weight: 700; white-space: nowrap !important;">Google 地圖導航</span>
+          <a href="${googleMapsUrl}" target="_blank" rel="noopener noreferrer" style="background-color: #18181b !important; color: #ffffff !important; text-decoration: none !important; white-space: nowrap !important;" class="w-full flex items-center justify-center gap-1 py-2 px-3 rounded-lg font-semibold text-[11px] hover:opacity-90 transition">
+            <span style="color: #ffffff !important; font-weight: 600; white-space: nowrap !important;">Google 地圖導航</span>
           </a>
         </div>
       `;
@@ -333,10 +333,10 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
 
     if (rawRouteLatLngs.length > 1) {
       const polyline = L.polyline(rawRouteLatLngs, {
-        color: '#0f766e',
-        weight: 3.5,
-        opacity: 0.82,
-        dashArray: '8, 8',
+        color: '#27272a',
+        weight: 3,
+        opacity: 0.72,
+        dashArray: '6, 8',
       }).addTo(map);
       routeLineRef.current = polyline;
     }
@@ -377,7 +377,7 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
 
   return (
     <div
-      className={`relative isolate z-0 w-full ${heightClass} rounded-2xl overflow-hidden shadow-inner border border-[#E5E2DC] dark:border-slate-800 bg-[#FAF9F6] dark:bg-slate-950 ${
+      className={`relative isolate z-0 w-full ${heightClass} rounded-2xl overflow-hidden shadow-inner border border-[#E4E4E7] dark:border-slate-800 bg-[#FAFAFA] dark:bg-slate-950 ${
         !effectiveDragEnabled ? 'touch-pan-y' : ''
       }`}
     >
@@ -385,7 +385,7 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
 
       {/* Pick Mode Interactive Floating Bar (with explicit Cancel / Back to Form button!) */}
       {isPickMode && (
-        <div className="absolute top-3 inset-x-3 z-[450] flex items-center justify-between gap-2 bg-slate-900/95 dark:bg-[#111827]/95 text-white px-3.5 py-2 rounded-2xl text-xs font-semibold shadow-lg border border-teal-500/40 backdrop-blur-md">
+        <div className="absolute top-3 inset-x-3 z-[450] flex items-center justify-between gap-2 bg-slate-900/95 dark:bg-[#161618]/95 text-white px-3.5 py-2 rounded-2xl text-xs font-semibold shadow-lg border border-teal-500/40 backdrop-blur-md">
           <div className="flex items-center gap-2 min-w-0">
             <MapPin className="w-4 h-4 text-teal-400 shrink-0" />
             <span className="truncate">點擊地圖任意位置選取座標</span>
@@ -411,7 +411,7 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
           className={`absolute top-3 right-3 z-[450] min-h-[36px] px-3 py-1.5 rounded-full text-[11px] font-bold shadow-md border backdrop-blur-md flex items-center gap-1.5 transition cursor-pointer ${
             isTouchMapUnlocked
               ? 'bg-teal-700 text-white border-teal-600'
-              : 'bg-white/95 dark:bg-slate-900/95 text-slate-700 dark:text-slate-200 border-[#E5E2DC] dark:border-slate-700'
+              : 'bg-white/95 dark:bg-slate-900/95 text-slate-700 dark:text-slate-200 border-[#E4E4E7] dark:border-slate-700'
           }`}
         >
           {isTouchMapUnlocked ? (
@@ -434,7 +434,7 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
           type="button"
           onClick={handleFitBounds}
           aria-label="全景縮放"
-          className="absolute bottom-3 left-3 z-[450] min-h-[36px] px-2.5 py-1.5 rounded-xl bg-white/95 dark:bg-slate-900/95 text-slate-700 dark:text-slate-200 text-[11px] font-bold shadow-md border border-[#E5E2DC] dark:border-slate-700 flex items-center gap-1.5 hover:bg-white dark:hover:bg-slate-800 transition cursor-pointer"
+          className="absolute bottom-3 left-3 z-[450] min-h-[36px] px-2.5 py-1.5 rounded-xl bg-white/95 dark:bg-slate-900/95 text-slate-700 dark:text-slate-200 text-[11px] font-bold shadow-md border border-[#E4E4E7] dark:border-slate-700 flex items-center gap-1.5 hover:bg-white dark:hover:bg-slate-800 transition cursor-pointer"
         >
           <Maximize2 className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
           <span>全景</span>
@@ -443,7 +443,7 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
 
       {/* Empty coordinates notice (guards validIndexedItems, not just items.length) */}
       {validIndexedItems.length === 0 && !isPickMode && (
-        <div className="absolute inset-0 flex items-center justify-center bg-[#FAF9F6]/90 dark:bg-[#090D16]/85 backdrop-blur-[2px] z-[440] p-4 text-center">
+        <div className="absolute inset-0 flex items-center justify-center bg-[#FAFAFA]/90 dark:bg-[#0C0C0E]/85 backdrop-blur-[2px] z-[440] p-4 text-center">
           <div className="max-w-xs">
             <div className="w-10 h-10 rounded-2xl bg-slate-200/80 dark:bg-slate-800 flex items-center justify-center mx-auto mb-2 text-slate-500 dark:text-slate-400">
               <MapPin className="w-5 h-5" />

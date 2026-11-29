@@ -214,7 +214,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <img
                       src={currentUser.photoURL}
                       alt="Avatar"
-                      className="w-9 h-9 rounded-full object-cover border border-[#E5E2DC] dark:border-slate-700"
+                      className="w-9 h-9 rounded-full object-cover border border-[#E4E4E7] dark:border-slate-700"
                     />
                   ) : (
                     <div className="w-9 h-9 rounded-full bg-teal-700 text-white flex items-center justify-center">
@@ -311,7 +311,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             expanded={isScaleExpanded}
             onToggle={() => setIsScaleExpanded((v) => !v)}
           >
-            <div className="divide-y divide-[#E5E2DC]/70 dark:divide-slate-800/80">
+            <div className="divide-y divide-[#E4E4E7]/70 dark:divide-slate-800/80">
               {ACCESSIBILITY_OPTIONS.map((opt) => (
                 <IosCheckmarkRow
                   key={opt.id}
@@ -370,7 +370,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowConfirmReset(false)}
-                  className="min-h-[38px] px-3 rounded-xl bg-white dark:bg-slate-800 border border-[#E5E2DC] dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer"
+                  className="min-h-[38px] px-3 rounded-xl bg-white dark:bg-slate-800 border border-[#E4E4E7] dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer"
                 >
                   取消
                 </button>
@@ -410,8 +410,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             expanded={isImageHostExpanded}
             onToggle={() => setIsImageHostExpanded((v) => !v)}
           >
-            <div className="p-3.5 space-y-3 bg-[#FAF9F6]/70 dark:bg-slate-900/40">
-              <div className="grid grid-cols-3 p-1 rounded-xl bg-[#EFECE5] dark:bg-slate-800 gap-1">
+            <div className="p-3.5 space-y-3 bg-[#FAFAFA]/70 dark:bg-slate-900/40">
+              <div className="grid grid-cols-3 p-1 rounded-xl bg-[#F4F4F5] dark:bg-slate-800 gap-1">
                 {(
                   [
                     { id: 'default' as CloudImageProvider, label: isZh ? '預設 WebP' : 'Default' },
@@ -425,7 +425,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     onClick={() => setImageHostConfig((prev) => ({ ...prev, provider: opt.id }))}
                     className={`min-h-[34px] rounded-lg text-xs font-bold transition cursor-pointer ${
                       imageHostConfig.provider === opt.id
-                        ? 'bg-white dark:bg-[#111827] text-teal-700 dark:text-teal-300 shadow-2xs'
+                        ? 'bg-white dark:bg-[#161618] text-teal-700 dark:text-teal-300 shadow-2xs'
                         : 'text-slate-500 dark:text-slate-400 hover:text-slate-900'
                     }`}
                   >
@@ -443,7 +443,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       setImageHostConfig((prev) => ({ ...prev, cloudinaryCloudName: e.target.value }))
                     }
                     placeholder="Cloud Name（例：demo）"
-                    className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-[#E5E2DC] dark:border-slate-700 text-[16px] sm:text-xs font-mono outline-none focus:border-teal-600"
+                    className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-[#E4E4E7] dark:border-slate-700 text-[16px] sm:text-xs font-mono outline-none focus:border-teal-600"
                   />
                   <input
                     type="text"
@@ -452,7 +452,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       setImageHostConfig((prev) => ({ ...prev, cloudinaryUploadPreset: e.target.value }))
                     }
                     placeholder="Unsigned Upload Preset（例：hiyori_unsigned）"
-                    className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-[#E5E2DC] dark:border-slate-700 text-[16px] sm:text-xs font-mono outline-none focus:border-teal-600"
+                    className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-[#E4E4E7] dark:border-slate-700 text-[16px] sm:text-xs font-mono outline-none focus:border-teal-600"
                   />
                 </div>
               )}
@@ -466,7 +466,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       setImageHostConfig((prev) => ({ ...prev, r2UploadEndpoint: e.target.value }))
                     }
                     placeholder="Worker 上傳端點（https://upload.your-domain.workers.dev）"
-                    className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-[#E5E2DC] dark:border-slate-700 text-[16px] sm:text-xs font-mono outline-none focus:border-teal-600"
+                    className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-[#E4E4E7] dark:border-slate-700 text-[16px] sm:text-xs font-mono outline-none focus:border-teal-600"
                   />
                   <input
                     type="password"
@@ -475,7 +475,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       setImageHostConfig((prev) => ({ ...prev, r2AuthToken: e.target.value }))
                     }
                     placeholder="選填 Bearer Token"
-                    className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-[#E5E2DC] dark:border-slate-700 text-[16px] sm:text-xs font-mono outline-none focus:border-teal-600"
+                    className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-[#E4E4E7] dark:border-slate-700 text-[16px] sm:text-xs font-mono outline-none focus:border-teal-600"
                   />
                 </div>
               )}
@@ -505,13 +505,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             expanded={isByokExpanded}
             onToggle={() => setIsByokExpanded((v) => !v)}
           >
-            <div className="p-3.5 space-y-2.5 bg-[#FAF9F6]/70 dark:bg-slate-900/40">
+            <div className="p-3.5 space-y-2.5 bg-[#FAFAFA]/70 dark:bg-slate-900/40">
               <input
                 type="password"
                 value={byokKeyInput}
                 onChange={(e) => setByokKeyInput(e.target.value)}
                 placeholder="AIzaSy...（留空則清除）"
-                className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-[#E5E2DC] dark:border-slate-700 text-[16px] sm:text-xs font-mono outline-none focus:border-teal-600"
+                className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-[#E4E4E7] dark:border-slate-700 text-[16px] sm:text-xs font-mono outline-none focus:border-teal-600"
               />
               <button
                 type="button"
@@ -584,7 +584,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             href="https://github.com/noworneverev/hiyori-trip"
             target="_blank"
             rel="noopener noreferrer"
-            className="w-full min-h-[48px] px-4 py-2.5 flex items-center justify-between gap-3 hover:bg-[#FAF9F6] dark:hover:bg-slate-800/45 transition text-left"
+            className="w-full min-h-[48px] px-4 py-2.5 flex items-center justify-between gap-3 hover:bg-[#FAFAFA] dark:hover:bg-slate-800/45 transition text-left"
           >
             <div className="flex items-center gap-3 min-w-0">
               <Github className="w-4 h-4 text-slate-600 dark:text-slate-300 shrink-0" />

@@ -36,7 +36,7 @@ export const SwipeableActionRow: React.FC<SwipeableActionRowProps> = ({
   editLabel = '編輯',
   deleteLabel = '刪除',
   className = '',
-  containerClassName = 'bg-white dark:bg-[#111827]',
+  containerClassName = 'bg-white dark:bg-[#161618]',
   children,
 }) => {
   const actionCount = (onEdit ? 1 : 0) + (onDelete ? 1 : 0);
@@ -303,7 +303,7 @@ export const SwipeableActionRow: React.FC<SwipeableActionRowProps> = ({
                 onOpenChange(null);
                 onEdit();
               }}
-              className="w-[72px] min-h-[44px] bg-teal-600 active:bg-teal-700 text-white flex flex-col items-center justify-center gap-1 text-[11px] font-bold transition-colors cursor-pointer"
+              className="w-[72px] min-h-[44px] bg-zinc-800 active:bg-zinc-900 dark:bg-zinc-200 dark:active:bg-zinc-300 text-white dark:text-zinc-950 flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors cursor-pointer"
               aria-label={editLabel}
             >
               <Pencil className="w-4 h-4" />

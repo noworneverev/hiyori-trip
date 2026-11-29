@@ -632,18 +632,18 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                   key={day.id}
                   type="button"
                   onClick={() => setSelectedDayNumber(day.dayNumber)}
-                  className={`min-h-[42px] sm:min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-bold transition shrink-0 flex items-center gap-1.5 cursor-pointer ${
+                  className={`min-h-[42px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold transition shrink-0 flex items-center gap-1.5 cursor-pointer ${
                     isActive
-                      ? 'bg-teal-700 dark:bg-teal-600 text-white shadow-2xs'
+                      ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950'
                       : isDayToday
-                        ? 'bg-teal-50/80 dark:bg-teal-950/40 text-teal-800 dark:text-teal-300 border border-teal-400/70 dark:border-teal-700'
-                        : 'bg-white dark:bg-[#111827] hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border border-[#E5E2DC] dark:border-slate-800'
+                        ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border border-zinc-400 dark:border-zinc-500'
+                        : 'bg-white dark:bg-[#161618] hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-800'
                   }`}
                 >
                   <span>D{day.dayNumber}</span>
-                  <span className="opacity-75 font-mono tabular-nums text-[10px]">{formatMonthDaySlash(day.date)}</span>
+                  <span className="opacity-70 tabular-nums text-[10px]">{formatMonthDaySlash(day.date)}</span>
                   {isDayToday && (
-                    <span className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-teal-200' : 'bg-teal-600 dark:bg-teal-400'}`} />
+                    <span className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-white dark:bg-zinc-950' : 'bg-zinc-900 dark:bg-zinc-100'}`} />
                   )}
                 </button>
               );
@@ -651,13 +651,13 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
           </div>
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute right-0 top-0 bottom-1 w-6 bg-gradient-to-l from-[#FAF9F6] dark:from-[#090D16] to-transparent"
+            className="pointer-events-none absolute right-0 top-0 bottom-1 w-6 bg-gradient-to-l from-[#FAFAFA] dark:from-[#0C0C0E] to-transparent"
           />
         </div>
 
         {/* Local Destination Clock Badge */}
         <div
-          className="flex items-center gap-1 px-2.5 py-1.5 min-h-[38px] sm:min-h-[36px] rounded-xl bg-white dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-800 text-[11px] font-mono tabular-nums shrink-0"
+          className="flex items-center gap-1 px-2.5 py-1.5 min-h-[38px] sm:min-h-[36px] rounded-xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 text-[11px] font-mono tabular-nums shrink-0"
           title={destTzInfo.label}
         >
           <span>{destTzInfo.flag}</span>
@@ -667,7 +667,7 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
 
       {/* 1.5 Ultra-Slim 1-Line Pre-Trip Pill (Before Departure Date) */}
       {preTripReadiness && (
-        <div className="rounded-2xl bg-white dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-800 px-3.5 py-2.5 shadow-2xs flex items-center justify-between gap-2 flex-wrap">
+        <div className="rounded-2xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 px-3.5 py-2.5 shadow-2xs flex items-center justify-between gap-2 flex-wrap">
           <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-100">
             <CalendarClock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
             <span>
@@ -682,7 +682,7 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigateToPrep('checklist')}
-                className="min-h-[32px] px-2.5 py-1 rounded-lg bg-[#FAF9F6] dark:bg-slate-800 border border-[#E5E2DC] dark:border-slate-700 hover:border-teal-600 text-[11px] font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 transition cursor-pointer"
+                className="min-h-[32px] px-2.5 py-1 rounded-lg bg-[#FAFAFA] dark:bg-slate-800 border border-[#E4E4E7] dark:border-slate-700 hover:border-teal-600 text-[11px] font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 transition cursor-pointer"
               >
                 <CheckSquare className="w-3 h-3 text-teal-700 dark:text-teal-400" />
                 <span>{isZh ? `待辦 ${preTripReadiness.pendingTodos}` : `Todos ${preTripReadiness.pendingTodos}`}</span>
@@ -709,26 +709,23 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
       {/* Responsive Workbench: Left Column | Right Column */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div className="lg:col-span-5 space-y-3.5 lg:sticky lg:top-20">
-          {/* 1. Hero "Now / Up Next" Card — Refined Light & Dark Editorial Theme */}
+          {/* 1. Hero "Now / Up Next" Card — Minimalist Monochrome Editorial */}
           {nextItem ? (
-            <div className="rounded-3xl bg-gradient-to-br from-[#F0FDFA] via-white to-[#FAF9F6] dark:from-[#0E1E22] dark:via-[#111827] dark:to-[#0D1320] border border-teal-200/90 dark:border-teal-800/60 text-slate-900 dark:text-white p-5 sm:p-6 shadow-sm relative overflow-hidden">
-              {/* Top Teal Editorial Accent Bar */}
-              <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-teal-600 via-teal-500 to-emerald-500" />
-
-              <div className="flex items-center justify-between text-xs font-semibold mb-2 flex-wrap gap-2">
+            <div className="rounded-2xl bg-white dark:bg-[#161618] border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white p-5 sm:p-6 shadow-xs relative overflow-hidden">
+              <div className="flex items-center justify-between text-xs font-medium mb-2.5 flex-wrap gap-2">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-teal-700 dark:text-teal-400">
-                    <Navigation className="w-3.5 h-3.5" />
-                    <span>{liveStatusChip?.kind === 'now' ? (isZh ? '現在行程' : 'Now') : t.upNext}</span>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                    <Navigation className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
+                    <span>{liveStatusChip?.kind === 'now' ? (isZh ? '目前行程' : 'Now') : t.upNext}</span>
                   </span>
                   {liveStatusChip && (
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      className={`px-2 py-0.5 rounded-md text-[10px] font-semibold ${
                         liveStatusChip.kind === 'now'
-                          ? 'bg-teal-700 text-white'
+                          ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950'
                           : liveStatusChip.kind === 'soon'
-                            ? 'bg-teal-100 dark:bg-teal-900/60 text-teal-800 dark:text-teal-300'
-                            : 'bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300'
+                            ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200'
+                            : 'bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300'
                       }`}
                     >
                       {liveStatusChip.label}
@@ -831,7 +828,7 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                   href={getGoogleMapsNavigationUrl(nextItem)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs transition active:scale-95"
+                  className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 font-semibold text-xs flex items-center justify-center gap-1.5 transition active:scale-95"
                 >
                   <Navigation className="w-4 h-4 shrink-0" />
                   <span className="truncate">{t.navGoogle}</span>
@@ -843,7 +840,7 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                       <button
                         type="button"
                         onClick={() => onOpenEditItem(nextItem, activeDay.dayNumber)}
-                        className="min-h-[42px] py-2 px-3 rounded-xl bg-white dark:bg-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-100 font-bold text-xs flex items-center justify-center gap-1.5 border border-[#E5E2DC] dark:border-slate-700 transition active:scale-95 cursor-pointer"
+                        className="min-h-[42px] py-2 px-3 rounded-xl bg-white dark:bg-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-100 font-bold text-xs flex items-center justify-center gap-1.5 border border-[#E4E4E7] dark:border-slate-700 transition active:scale-95 cursor-pointer"
                       >
                         <Edit2 className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
                         <span>{isZh ? '編輯景點' : 'Edit'}</span>
@@ -871,14 +868,14 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
           )}
 
           {/* 2. Micro Weather Capsule (Visible error states, Day forecast support, Stale offline cache) */}
-          <div className="rounded-2xl bg-white dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-800 shadow-2xs overflow-hidden transition-all duration-200">
+          <div className="rounded-2xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 shadow-2xs overflow-hidden transition-all duration-200">
             <div className="p-3 sm:px-4 sm:py-3 flex items-center justify-between gap-2.5 flex-wrap">
               <button
                 type="button"
                 onClick={() => setIsWeatherExpanded(!isWeatherExpanded)}
                 className="flex items-center gap-2 min-w-0 text-left hover:opacity-85 transition group cursor-pointer flex-1"
               >
-                <span className="w-9 h-9 rounded-xl bg-[#FAF9F6] dark:bg-slate-800/90 border border-[#E5E2DC]/80 dark:border-slate-700/80 shrink-0 select-none flex items-center justify-center">
+                <span className="w-9 h-9 rounded-xl bg-[#FAFAFA] dark:bg-slate-800/90 border border-[#E4E4E7]/80 dark:border-slate-700/80 shrink-0 select-none flex items-center justify-center">
                   {renderCrispWeatherIcon(activeWeatherCode)}
                 </span>
                 <div className="flex items-center gap-1.5 flex-wrap text-xs text-slate-700 dark:text-slate-300 min-w-0">
@@ -921,7 +918,7 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                     type="button"
                     onClick={() => loadGpsWeather(true)}
                     disabled={isWeatherLoading}
-                    className="min-h-[38px] sm:min-h-[34px] px-2.5 py-1 rounded-xl border border-[#E5E2DC] dark:border-slate-700 bg-[#FAF9F6] dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs sm:text-[11px] font-semibold flex items-center gap-1 transition active:scale-95 cursor-pointer"
+                    className="min-h-[38px] sm:min-h-[34px] px-2.5 py-1 rounded-xl border border-[#E4E4E7] dark:border-slate-700 bg-[#FAFAFA] dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs sm:text-[11px] font-semibold flex items-center gap-1 transition active:scale-95 cursor-pointer"
                     title={t.useGpsLocation}
                   >
                     <LocateFixed className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
@@ -944,7 +941,7 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                   type="button"
                   onClick={() => (weatherMode === 'destination' ? loadDestinationWeather(true) : loadGpsWeather(true))}
                   disabled={isWeatherLoading}
-                  className="w-9 h-9 flex items-center justify-center rounded-xl border border-[#E5E2DC] dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 transition cursor-pointer"
+                  className="w-9 h-9 flex items-center justify-center rounded-xl border border-[#E4E4E7] dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 transition cursor-pointer"
                   title="重新整理氣象"
                   aria-label="重新整理氣象"
                 >
@@ -971,7 +968,7 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
             )}
 
             {isWeatherExpanded && (
-              <div className="px-4 pb-3.5 pt-2.5 border-t border-[#E5E2DC] dark:border-slate-800 space-y-2.5 animate-in fade-in duration-150">
+              <div className="px-4 pb-3.5 pt-2.5 border-t border-[#E4E4E7] dark:border-slate-800 space-y-2.5 animate-in fade-in duration-150">
                 {isWeatherLoading && !weather && !dayForecast ? (
                   <div className="py-3 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
                     <RefreshCw className="w-3.5 h-3.5 animate-spin text-teal-700 dark:text-teal-400" />
@@ -985,7 +982,7 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                         {dayForecast.source === 'archive' ? '歷史同期氣候' : `Day ${activeDay.dayNumber} 預報`}
                       </span>
                     </div>
-                    <div className="grid grid-cols-3 rounded-xl bg-[#FAF9F6] dark:bg-slate-900/60 border border-[#E5E2DC]/80 dark:border-slate-800 divide-x divide-[#E5E2DC]/70 dark:divide-slate-800 text-xs overflow-hidden">
+                    <div className="grid grid-cols-3 rounded-xl bg-[#FAFAFA] dark:bg-slate-900/60 border border-[#E4E4E7]/80 dark:border-slate-800 divide-x divide-[#E4E4E7]/70 dark:divide-slate-800 text-xs overflow-hidden">
                       <div className="px-3 py-2">
                         <span className="text-slate-400 text-[10px] block">最高 / 最低</span>
                         <span className="font-mono tabular-nums font-bold text-slate-800 dark:text-slate-200">
@@ -1006,7 +1003,7 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                       </div>
                     </div>
                     {weatherAdvice && (
-                      <div className="pt-2 border-t border-[#E5E2DC]/70 dark:border-slate-800 text-xs text-teal-800 dark:text-teal-200 flex items-center gap-1.5">
+                      <div className="pt-2 border-t border-[#E4E4E7]/70 dark:border-slate-800 text-xs text-teal-800 dark:text-teal-200 flex items-center gap-1.5">
                         <Info className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
                         <span className="truncate">{weatherAdvice}</span>
                       </div>
@@ -1020,8 +1017,8 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                         {weatherMode === 'gps' ? 'GPS 即時天氣' : '目的地即時天氣'}
                       </span>
                     </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 rounded-xl bg-[#FAF9F6] dark:bg-slate-900/60 border border-[#E5E2DC]/80 dark:border-slate-800 divide-y sm:divide-y-0 sm:divide-x divide-[#E5E2DC]/70 dark:divide-slate-800 text-xs overflow-hidden">
-                      <div className="px-3 py-2 max-sm:border-r max-sm:border-[#E5E2DC]/70 max-sm:dark:border-slate-800">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 rounded-xl bg-[#FAFAFA] dark:bg-slate-900/60 border border-[#E4E4E7]/80 dark:border-slate-800 divide-y sm:divide-y-0 sm:divide-x divide-[#E4E4E7]/70 dark:divide-slate-800 text-xs overflow-hidden">
+                      <div className="px-3 py-2 max-sm:border-r max-sm:border-[#E4E4E7]/70 max-sm:dark:border-slate-800">
                         <span className="text-slate-400 text-[10px] block">體感溫度</span>
                         <span className="font-mono tabular-nums font-bold text-slate-800 dark:text-slate-200">
                           {weather.apparentTemperature}°C
@@ -1033,7 +1030,7 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                           {weather.maxTemp}° / {weather.minTemp}°
                         </span>
                       </div>
-                      <div className="px-3 py-2 max-sm:border-r max-sm:border-[#E5E2DC]/70 max-sm:dark:border-slate-800">
+                      <div className="px-3 py-2 max-sm:border-r max-sm:border-[#E4E4E7]/70 max-sm:dark:border-slate-800">
                         <span className="text-slate-400 text-[10px] block">濕度</span>
                         <span className="font-mono tabular-nums font-bold text-slate-800 dark:text-slate-200">
                           {weather.humidity}%
@@ -1048,7 +1045,7 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                     </div>
 
                     {weatherAdvice && (
-                      <div className="pt-2 border-t border-[#E5E2DC]/70 dark:border-slate-800 text-xs text-teal-800 dark:text-teal-200 flex items-center justify-between gap-2">
+                      <div className="pt-2 border-t border-[#E4E4E7]/70 dark:border-slate-800 text-xs text-teal-800 dark:text-teal-200 flex items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5 min-w-0">
                           <Info className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
                           <span className="truncate">{weatherAdvice}</span>
@@ -1105,11 +1102,11 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
             if (dayBookings.length === 0) return null;
 
             return (
-              <div className="rounded-2xl bg-white dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-800 shadow-2xs overflow-hidden">
+              <div className="rounded-2xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 shadow-2xs overflow-hidden">
                 <button
                   type="button"
                   onClick={() => setIsBookingsExpanded((v) => !v)}
-                  className="w-full px-4 py-3 flex items-center justify-between text-xs font-bold text-slate-900 dark:text-white hover:bg-[#FAF9F6] dark:hover:bg-slate-800/40 transition cursor-pointer"
+                  className="w-full px-4 py-3 flex items-center justify-between text-xs font-bold text-slate-900 dark:text-white hover:bg-[#FAFAFA] dark:hover:bg-slate-800/40 transition cursor-pointer"
                 >
                   <span className="flex items-center gap-1.5">
                     <Ticket className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
@@ -1123,7 +1120,7 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                   </span>
                 </button>
                 {isBookingsExpanded && (
-                  <div className="border-t border-[#E5E2DC]/80 dark:border-slate-800 divide-y divide-[#E5E2DC]/75 dark:divide-slate-800 animate-in fade-in duration-150">
+                  <div className="border-t border-[#E4E4E7]/80 dark:border-slate-800 divide-y divide-[#E4E4E7]/75 dark:divide-slate-800 animate-in fade-in duration-150">
                     {dayBookings.map((entry) => (
                       <div
                         key={entry.id}
@@ -1144,7 +1141,7 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                           className={`min-h-[36px] sm:min-h-[34px] px-3 rounded-xl text-xs sm:text-[11px] font-bold flex items-center gap-1 shrink-0 transition cursor-pointer ${
                             copiedBookingKey === entry.id
                               ? 'bg-teal-700 text-white'
-                              : 'bg-[#FAF9F6] dark:bg-slate-800 border border-[#E5E2DC] dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-teal-600'
+                              : 'bg-[#FAFAFA] dark:bg-slate-800 border border-[#E4E4E7] dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-teal-600'
                           }`}
                         >
                           {copiedBookingKey === entry.id ? (
@@ -1169,8 +1166,8 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
         </div>
 
         {/* 4. Progress & Complete Day Itinerary Checklist (with integrated Day Theme & Notes) */}
-        <div className="lg:col-span-7 bg-white dark:bg-[#111827] rounded-3xl p-4 sm:p-6 border border-[#E5E2DC] dark:border-slate-800 shadow-2xs space-y-4">
-          <div className="space-y-2 pb-3 border-b border-[#E5E2DC] dark:border-slate-800">
+        <div className="lg:col-span-7 bg-white dark:bg-[#161618] rounded-3xl p-4 sm:p-6 border border-[#E4E4E7] dark:border-slate-800 shadow-2xs space-y-4">
+          <div className="space-y-2 pb-3 border-b border-[#E4E4E7] dark:border-slate-800">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <h4 className="font-bold text-slate-900 dark:text-slate-100 text-xs sm:text-sm">
                 {t.day.replace('{n}', String(activeDay.dayNumber))} ({formatDateSlash(activeDay.date)}) {isZh ? '行程清單' : 'Itinerary'}
@@ -1210,14 +1207,14 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                   value={focusThemeInput}
                   onChange={(e) => setFocusThemeInput(e.target.value)}
                   placeholder={isZh ? '當日主題（例：廣島城・宮島夕陽）' : 'Day focus title...'}
-                  className="w-full min-h-[40px] px-3 py-1.5 rounded-xl bg-[#FAF9F6] dark:bg-slate-900 border border-[#E5E2DC] dark:border-slate-700 text-[16px] sm:text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-teal-600"
+                  className="w-full min-h-[40px] px-3 py-1.5 rounded-xl bg-[#FAFAFA] dark:bg-slate-900 border border-[#E4E4E7] dark:border-slate-700 text-[16px] sm:text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-teal-600"
                 />
                 <textarea
                   rows={2}
                   value={focusNotesInput}
                   onChange={(e) => setFocusNotesInput(e.target.value)}
                   placeholder={isZh ? '當日重點備註或提醒...' : 'Day notes...'}
-                  className="w-full px-3 py-1.5 rounded-xl bg-[#FAF9F6] dark:bg-slate-900 border border-[#E5E2DC] dark:border-slate-700 text-[16px] sm:text-xs text-slate-700 dark:text-slate-200 outline-none focus:border-teal-600 resize-none"
+                  className="w-full px-3 py-1.5 rounded-xl bg-[#FAFAFA] dark:bg-slate-900 border border-[#E4E4E7] dark:border-slate-700 text-[16px] sm:text-xs text-slate-700 dark:text-slate-200 outline-none focus:border-teal-600 resize-none"
                 />
                 <div className="flex justify-end gap-2">
                   <button
@@ -1253,7 +1250,7 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
             ) : null}
           </div>
 
-          <div className="w-full bg-[#FAF9F6] dark:bg-slate-800 border border-[#E5E2DC]/60 dark:border-slate-700/50 h-2 rounded-full overflow-hidden">
+          <div className="w-full bg-[#FAFAFA] dark:bg-slate-800 border border-[#E4E4E7]/60 dark:border-slate-700/50 h-2 rounded-full overflow-hidden">
             <div
               className="bg-teal-700 dark:bg-teal-500 h-full transition-all duration-300 rounded-full"
               style={{ width: `${progressPercent}%` }}
@@ -1272,8 +1269,8 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                   key={item.id}
                   className={`rounded-2xl p-3.5 sm:p-4 border transition ${
                     item.completed
-                      ? 'bg-[#FAF9F6] dark:bg-slate-900/40 border-[#E5E2DC]/70 dark:border-slate-800 opacity-65'
-                      : 'bg-white dark:bg-[#111827] border-[#E5E2DC] dark:border-slate-800 shadow-2xs hover:border-teal-600/50 dark:hover:border-teal-500/50'
+                      ? 'bg-[#FAFAFA] dark:bg-slate-900/40 border-[#E4E4E7]/70 dark:border-slate-800 opacity-65'
+                      : 'bg-white dark:bg-[#161618] border-[#E4E4E7] dark:border-slate-800 shadow-2xs hover:border-teal-600/50 dark:hover:border-teal-500/50'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2.5">
@@ -1354,7 +1351,7 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                         <button
                           type="button"
                           onClick={() => onOpenEditItem(item, activeDay.dayNumber)}
-                          className="w-11 h-11 sm:w-9 sm:h-9 flex items-center justify-center rounded-xl bg-[#FAF9F6] dark:bg-slate-800 border border-[#E5E2DC] dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 hover:border-teal-500/60 transition active:scale-95 cursor-pointer"
+                          className="w-11 h-11 sm:w-9 sm:h-9 flex items-center justify-center rounded-xl bg-[#FAFAFA] dark:bg-slate-800 border border-[#E4E4E7] dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 hover:border-teal-500/60 transition active:scale-95 cursor-pointer"
                           title={isZh ? '編輯景點資訊' : 'Edit spot'}
                           aria-label={isZh ? '編輯景點資訊' : 'Edit spot'}
                         >
@@ -1365,7 +1362,7 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                         <button
                           type="button"
                           onClick={() => toggleItemExpanded(item.id)}
-                          className="w-11 h-11 sm:w-9 sm:h-9 flex items-center justify-center rounded-xl bg-[#FAF9F6] dark:bg-slate-800 border border-[#E5E2DC] dark:border-slate-700 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 transition cursor-pointer"
+                          className="w-11 h-11 sm:w-9 sm:h-9 flex items-center justify-center rounded-xl bg-[#FAFAFA] dark:bg-slate-800 border border-[#E4E4E7] dark:border-slate-700 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 transition cursor-pointer"
                           title={isExpanded ? '收合說明' : '展開說明'}
                         >
                           {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -1375,7 +1372,7 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                   </div>
 
                   {isExpanded && (item.notes || item.transportNote || item.cost || (item.memoryPhotos && item.memoryPhotos.length > 0)) && (
-                    <div className="mt-3 pt-2.5 border-t border-[#E5E2DC] dark:border-slate-800 divide-y divide-[#E5E2DC]/65 dark:divide-slate-800/80 text-xs">
+                    <div className="mt-3 pt-2.5 border-t border-[#E4E4E7] dark:border-slate-800 divide-y divide-[#E4E4E7]/65 dark:divide-slate-800/80 text-xs">
                       {item.notes && (
                         <div className="py-2 first:pt-0">
                           <div className="flex items-center gap-1 text-[11px] font-bold text-teal-700 dark:text-teal-400 mb-1">
@@ -1413,7 +1410,7 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                       )}
 
                       {item.memoryPhotos && item.memoryPhotos.length > 0 && (
-                        <div className="pt-2 border-t border-[#E5E2DC] dark:border-slate-800">
+                        <div className="pt-2 border-t border-[#E4E4E7] dark:border-slate-800">
                           <div className="flex items-center gap-1.5 text-[11px] font-bold text-teal-700 dark:text-teal-400 mb-1.5">
                             <Camera className="w-3.5 h-3.5" />
                             <span className="font-mono tabular-nums">打卡回憶相片 ({item.memoryPhotos.length})</span>
@@ -1427,7 +1424,7 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                                 collabId={trip.collabId}
                                 src={photo}
                                 alt="Memory photo"
-                                className="w-14 h-14 rounded-xl object-cover border border-[#E5E2DC] dark:border-slate-700 shadow-2xs shrink-0"
+                                className="w-14 h-14 rounded-xl object-cover border border-[#E4E4E7] dark:border-slate-700 shadow-2xs shrink-0"
                               />
                             ))}
                           </div>
@@ -1443,7 +1440,7 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
               <button
                 type="button"
                 onClick={() => setShowCompletedItems((prev) => !prev)}
-                className="w-full min-h-[40px] px-3 rounded-xl bg-[#FAF9F6] dark:bg-slate-900/50 border border-[#E5E2DC]/80 dark:border-slate-800 text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 flex items-center justify-center gap-1.5 transition cursor-pointer"
+                className="w-full min-h-[40px] px-3 rounded-xl bg-[#FAFAFA] dark:bg-slate-900/50 border border-[#E4E4E7]/80 dark:border-slate-800 text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 flex items-center justify-center gap-1.5 transition cursor-pointer"
               >
                 <CheckCircle2 className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
                 <span className="tabular-nums">
@@ -1459,7 +1456,7 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenAddItem(activeDay.dayNumber, getSuggestedNextStartTime(activeDay.items))}
-                className="w-full min-h-[44px] py-3 px-4 rounded-2xl border-2 border-dashed border-[#E5E2DC] dark:border-slate-700 hover:border-teal-600/60 dark:hover:border-teal-500/60 hover:bg-teal-50/40 dark:hover:bg-teal-950/20 text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-98 cursor-pointer"
+                className="w-full min-h-[44px] py-3 px-4 rounded-2xl border-2 border-dashed border-[#E4E4E7] dark:border-slate-700 hover:border-teal-600/60 dark:hover:border-teal-500/60 hover:bg-teal-50/40 dark:hover:bg-teal-950/20 text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-98 cursor-pointer"
               >
                 <Plus className="w-4 h-4 text-teal-700 dark:text-teal-400" />
                 <span>{isZh ? `新增 Day ${activeDay.dayNumber} 行程景點` : `Add Spot to Day ${activeDay.dayNumber}`}</span>

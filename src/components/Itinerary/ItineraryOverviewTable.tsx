@@ -235,10 +235,10 @@ export const ItineraryOverviewTable: React.FC<ItineraryOverviewTableProps> = ({
   }
 
   return (
-    <div className="bg-white dark:bg-[#111827] rounded-2xl border border-[#E5E2DC] dark:border-slate-800 shadow-2xs overflow-hidden transition-all duration-200">
+    <div className="bg-white dark:bg-[#161618] rounded-2xl border border-[#E4E4E7] dark:border-slate-800 shadow-2xs overflow-hidden transition-all duration-200">
       {/* Header bar */}
       <div
-        className="px-4 py-3.5 sm:px-5 sm:py-4 bg-[#FAF9F6] dark:bg-slate-900/60 border-b border-[#E5E2DC] dark:border-slate-800 flex items-center justify-between gap-3 cursor-pointer select-none group"
+        className="px-4 py-3.5 sm:px-5 sm:py-4 bg-[#FAFAFA] dark:bg-slate-900/60 border-b border-[#E4E4E7] dark:border-slate-800 flex items-center justify-between gap-3 cursor-pointer select-none group"
         onClick={() => setIsExpanded(!isExpanded)}
       >
         <div className="flex items-center gap-2.5 min-w-0">
@@ -280,8 +280,8 @@ export const ItineraryOverviewTable: React.FC<ItineraryOverviewTableProps> = ({
       {isExpanded && (
         <div className="p-3 sm:p-4 animate-in fade-in duration-150 space-y-3">
           {/* Single clean View Mode Segmented Switcher */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5 border-b border-[#E5E2DC] dark:border-slate-800">
-            <div className="inline-flex rounded-xl p-1 bg-[#FAF9F6] dark:bg-slate-900 border border-[#E5E2DC] dark:border-slate-800 text-xs self-start">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5 border-b border-[#E4E4E7] dark:border-slate-800">
+            <div className="inline-flex rounded-xl p-1 bg-[#FAFAFA] dark:bg-slate-900 border border-[#E4E4E7] dark:border-slate-800 text-xs self-start">
               <button
                 type="button"
                 onClick={() => setViewMode('table')}
@@ -334,10 +334,10 @@ export const ItineraryOverviewTable: React.FC<ItineraryOverviewTableProps> = ({
           {viewMode === 'table' && (
             <>
               {/* Desktop & Tablet Table */}
-              <div className="hidden md:block overflow-x-auto rounded-xl border border-[#E5E2DC] dark:border-slate-800">
+              <div className="hidden md:block overflow-x-auto rounded-xl border border-[#E4E4E7] dark:border-slate-800">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-[#FAF9F6] dark:bg-slate-900/80 text-slate-600 dark:text-slate-300 font-bold border-b border-[#E5E2DC] dark:border-slate-800">
+                    <tr className="bg-[#FAFAFA] dark:bg-slate-900/80 text-slate-600 dark:text-slate-300 font-bold border-b border-[#E4E4E7] dark:border-slate-800">
                       <th className="py-2.5 px-3 w-28 font-mono">天數 / 日期</th>
                       <th className="py-2.5 px-3 w-48">主題 / 城市路線</th>
                       <th className="py-2.5 px-3">景點串聯 (順序亮點)</th>
@@ -346,7 +346,7 @@ export const ItineraryOverviewTable: React.FC<ItineraryOverviewTableProps> = ({
                       <th className="py-2.5 px-3 w-28 text-right">動作</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E5E2DC]/70 dark:divide-slate-800/60">
+                  <tbody className="divide-y divide-[#E4E4E7]/70 dark:divide-slate-800/60">
                     {trip.days.map((day) => {
                       const isSelected = day.dayNumber === selectedDayNumber;
                       const weekday = getDayOfWeek(day.date, lang);
@@ -360,7 +360,7 @@ export const ItineraryOverviewTable: React.FC<ItineraryOverviewTableProps> = ({
                           className={`cursor-pointer transition group ${
                             isSelected
                               ? 'bg-teal-50/80 dark:bg-teal-950/30 text-slate-900 dark:text-white font-medium'
-                              : 'hover:bg-[#FAF9F6] dark:hover:bg-slate-900/50 text-slate-700 dark:text-slate-300'
+                              : 'hover:bg-[#FAFAFA] dark:hover:bg-slate-900/50 text-slate-700 dark:text-slate-300'
                           }`}
                         >
                           <td className="py-3 px-3 align-top font-mono tabular-nums">
@@ -369,7 +369,7 @@ export const ItineraryOverviewTable: React.FC<ItineraryOverviewTableProps> = ({
                                 className={`w-6 h-6 rounded-md flex items-center justify-center font-bold text-xs ${
                                   isSelected
                                     ? 'bg-teal-700 text-white'
-                                    : 'bg-[#FAF9F6] dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-[#E5E2DC] dark:border-slate-700 group-hover:border-teal-500/50 transition'
+                                    : 'bg-[#FAFAFA] dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-[#E4E4E7] dark:border-slate-700 group-hover:border-teal-500/50 transition'
                                 }`}
                               >
                                 D{day.dayNumber}
@@ -414,7 +414,7 @@ export const ItineraryOverviewTable: React.FC<ItineraryOverviewTableProps> = ({
                                         className={`min-h-[30px] px-2 py-0.5 rounded-md text-[11px] font-medium transition cursor-pointer flex items-center gap-1 ${
                                           isSelected
                                             ? 'bg-teal-100/80 dark:bg-teal-900/60 text-teal-900 dark:text-teal-200'
-                                            : 'bg-[#FAF9F6] dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-[#E5E2DC]/70 dark:border-slate-700/60 hover:text-teal-700 dark:hover:text-teal-300'
+                                            : 'bg-[#FAFAFA] dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-[#E4E4E7]/70 dark:border-slate-700/60 hover:text-teal-700 dark:hover:text-teal-300'
                                         }`}
                                         title={hasCoords ? '點擊在地圖定位此景點' : matchingItem.title}
                                       >
@@ -476,8 +476,8 @@ export const ItineraryOverviewTable: React.FC<ItineraryOverviewTableProps> = ({
                                 type="button"
                                 className={`px-2.5 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition cursor-pointer ${
                                   isSelected
-                                    ? 'bg-teal-700 dark:bg-teal-600 text-white'
-                                    : 'bg-[#FAF9F6] dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-[#E5E2DC] dark:border-slate-700 group-hover:bg-teal-700 group-hover:text-white group-hover:border-teal-700'
+                                    ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950'
+                                    : 'bg-[#FAFAFA] dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700 group-hover:bg-zinc-900 group-hover:text-white dark:group-hover:bg-zinc-100 dark:group-hover:text-zinc-950 group-hover:border-zinc-900 dark:group-hover:border-zinc-100'
                                 }`}
                               >
                                 <span>
@@ -497,7 +497,7 @@ export const ItineraryOverviewTable: React.FC<ItineraryOverviewTableProps> = ({
               </div>
 
               {/* Mobile Hairline-Divided Inset List Overview */}
-              <div className="md:hidden rounded-2xl bg-[#FAF9F6] dark:bg-slate-900/50 border border-[#E5E2DC] dark:border-slate-800 divide-y divide-[#E5E2DC]/80 dark:divide-slate-800 overflow-hidden">
+              <div className="md:hidden rounded-2xl bg-[#FAFAFA] dark:bg-slate-900/50 border border-[#E4E4E7] dark:border-slate-800 divide-y divide-[#E4E4E7]/80 dark:divide-slate-800 overflow-hidden">
                 {trip.days.map((day) => {
                   const isSelected = day.dayNumber === selectedDayNumber;
                   const weekday = getDayOfWeek(day.date, lang);
@@ -512,7 +512,7 @@ export const ItineraryOverviewTable: React.FC<ItineraryOverviewTableProps> = ({
                       className={`px-3.5 py-3 transition cursor-pointer ${
                         isSelected
                           ? 'bg-teal-50/65 dark:bg-teal-950/30'
-                          : 'bg-white dark:bg-[#111827] hover:bg-[#FAF9F6] dark:hover:bg-slate-900/70'
+                          : 'bg-white dark:bg-[#161618] hover:bg-[#FAFAFA] dark:hover:bg-slate-900/70'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2 mb-1">
@@ -562,7 +562,7 @@ export const ItineraryOverviewTable: React.FC<ItineraryOverviewTableProps> = ({
                       )}
 
                       {(lodging || transports.length > 0) && (
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 pt-1.5 border-t border-[#E5E2DC]/60 dark:border-slate-800/80 text-[11px] text-slate-500 dark:text-slate-400">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 pt-1.5 border-t border-[#E4E4E7]/60 dark:border-slate-800/80 text-[11px] text-slate-500 dark:text-slate-400">
                           {transports.length > 0 && (
                             <span className="flex items-center gap-1">
                               <Train className="w-3 h-3 text-teal-700 dark:text-teal-400 shrink-0" />

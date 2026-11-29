@@ -51,7 +51,7 @@ import {
   Users,
   Copy,
   UserPlus,
-  Sparkles,
+  CheckCircle2,
   Pencil,
   Wallet,
   Coins,
@@ -1324,8 +1324,8 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
   return (
     <div className="space-y-4 pb-24 sm:pb-8">
       {/* 1. 預算資訊與財務總覽卡 */}
-      <div className="rounded-3xl bg-white dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-800 p-4 sm:p-6 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#E5E2DC]/60 dark:border-slate-800">
+      <div className="rounded-3xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 p-4 sm:p-6 shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#E4E4E7]/60 dark:border-slate-800">
           <div>
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 flex items-center justify-center">
@@ -1452,26 +1452,26 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
         </div>
 
         {/* Unified Hairline-Divided 4-KPI Summary Strip (No cards-within-cards or pill clutter) */}
-        <div className="mt-4 rounded-2xl bg-[#FAF9F6] dark:bg-slate-900/50 border border-[#E5E2DC] dark:border-slate-800 grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-[#E5E2DC]/80 dark:divide-slate-800 overflow-hidden">
+        <div className="mt-4 rounded-2xl bg-[#FAFAFA] dark:bg-slate-900/50 border border-[#E4E4E7] dark:border-slate-800 grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-[#E4E4E7]/80 dark:divide-slate-800 overflow-hidden">
           {/* Metric 1: Grand Total */}
-          <div className="p-3.5 sm:p-4 bg-teal-50/40 dark:bg-teal-950/20 flex flex-col justify-between">
+          <div className="p-3.5 sm:p-4 bg-white dark:bg-[#161618] flex flex-col justify-between">
             <div>
-              <div className="flex items-center justify-between text-[11px] text-teal-900 dark:text-teal-300 font-semibold mb-1">
-                <span>{lang === 'zh' ? '累計支出總金額' : 'Total Spent'}</span>
-                <span className="font-mono text-teal-700 dark:text-teal-400">
+              <div className="flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400 font-medium mb-1">
+                <span>{lang === 'zh' ? '累計支出' : 'Total Spent'}</span>
+                <span className="font-mono text-zinc-500 dark:text-zinc-400">
                   {baseCurrency}
                 </span>
               </div>
-              <div className="font-black font-mono tabular-nums text-lg sm:text-2xl text-teal-950 dark:text-teal-100 tracking-tight truncate">
+              <div className="font-bold font-mono tabular-nums text-lg sm:text-2xl text-zinc-950 dark:text-white tracking-tight truncate">
                 {formatCurrencyAmount(totalSpentInBase, baseCurrency)}
               </div>
             </div>
             {baseCurrency !== 'TWD' ? (
-              <p className="text-[10px] text-teal-700 dark:text-teal-400 mt-1 font-mono tabular-nums truncate">
+              <p className="text-[10px] text-zinc-500 dark:text-zinc-400 mt-1 font-mono tabular-nums truncate">
                 ≈ {formatCurrencyAmount(convertAmount(totalSpentInBase, baseCurrency, 'TWD', trip.customExchangeRates), 'TWD')}
               </p>
             ) : (
-              <p className="text-[10px] text-teal-700 dark:text-teal-400 mt-1 font-mono tabular-nums truncate">
+              <p className="text-[10px] text-zinc-500 dark:text-zinc-400 mt-1 font-mono tabular-nums truncate">
                 ≈ {formatCurrencyAmount(convertAmount(totalSpentInBase, 'TWD', 'JPY', trip.customExchangeRates), 'JPY')}
               </p>
             )}
@@ -1509,7 +1509,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                   <span>剩餘 {formatCurrencyAmount(Math.max(0, roundForBase(budgetInBase - totalSpentInBase)), baseCurrency)}</span>
                   <span>{totalSpentInBase > budgetInBase ? '已超支' : '可支配'}</span>
                 </div>
-                <div className="w-full h-1.5 rounded-full bg-[#E5E2DC] dark:bg-slate-700 overflow-hidden">
+                <div className="w-full h-1.5 rounded-full bg-[#E4E4E7] dark:bg-slate-700 overflow-hidden">
                   <div
                     className={`h-full transition-all ${totalSpentInBase > budgetInBase ? 'bg-rose-500' : 'bg-teal-600'}`}
                     style={{ width: `${Math.min(100, (totalSpentInBase / budgetInBase) * 100)}%` }}
@@ -1533,7 +1533,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
             className={`p-3.5 sm:p-4 text-left transition flex flex-col justify-between cursor-pointer ${
               selectedDateFilter === 'today' && expenseSubTab === 'records'
                 ? 'bg-teal-50/75 dark:bg-teal-950/45'
-                : 'hover:bg-[#F3F1EC]/70 dark:hover:bg-slate-800/60'
+                : 'hover:bg-[#F4F4F5]/70 dark:hover:bg-slate-800/60'
             }`}
             title="點擊只檢視當日支出明細"
           >
@@ -1568,47 +1568,47 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
               setShowCashCurrencyPicker(false);
               setShowCashModal(true);
             }}
-            className="p-3.5 sm:p-4 text-left cursor-pointer hover:bg-[#F3F1EC]/70 dark:hover:bg-slate-800/60 transition flex flex-col justify-between group"
+            className="p-3.5 sm:p-4 text-left cursor-pointer hover:bg-[#F4F4F5]/70 dark:hover:bg-slate-800/60 transition flex flex-col justify-between group"
             title="點擊設定或修改手頭初始現金"
           >
             <div>
-              <div className="flex items-center justify-between text-[11px] text-emerald-800 dark:text-emerald-300 font-semibold mb-1">
+              <div className="flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400 font-medium mb-1">
                 <span className="flex items-center gap-1">
-                  <Wallet className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <Wallet className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
                   <span>手頭現金餘額</span>
                 </span>
-                <span className="text-emerald-700 dark:text-emerald-400 group-hover:underline flex items-center gap-0.5">
+                <span className="text-zinc-600 dark:text-zinc-300 group-hover:underline flex items-center gap-0.5">
                   <Pencil className="w-2.5 h-2.5" />
                   <span>{hasInitialCash ? '修改' : '設定'}</span>
                 </span>
               </div>
-              <div className={`font-black font-mono tabular-nums text-lg sm:text-2xl tracking-tight truncate ${
+              <div className={`font-bold font-mono tabular-nums text-lg sm:text-2xl tracking-tight truncate ${
                 hasInitialCash && remainingCash < 0
                   ? 'text-rose-600 dark:text-rose-400'
-                  : 'text-emerald-950 dark:text-emerald-100'
+                  : 'text-zinc-950 dark:text-white'
               }`}>
                 {hasInitialCash
                   ? formatCurrencyAmount(remainingCash, initialCashCur)
-                  : <span className="text-sm font-bold text-emerald-700 dark:text-emerald-400">+ 輸入初始現金</span>}
+                  : <span className="text-sm font-medium text-zinc-600 dark:text-zinc-300">+ 輸入初始現金</span>}
               </div>
             </div>
 
             {hasInitialCash ? (
               <div className="mt-1.5 space-y-1">
-                <div className="flex items-center justify-between gap-1 text-[10px] text-emerald-800 dark:text-emerald-300 font-mono tabular-nums">
+                <div className="flex items-center justify-between gap-1 text-[10px] text-zinc-500 dark:text-zinc-400 font-mono tabular-nums">
                   <span className="truncate">初始 {formatCurrencyAmount(initialCashAmt, initialCashCur)}</span>
                   <span className="truncate">已付 {formatCurrencyAmount(totalCashSpent, initialCashCur)}</span>
                 </div>
-                <div className="w-full h-1.5 rounded-full bg-emerald-100 dark:bg-emerald-950 overflow-hidden">
+                <div className="w-full h-1.5 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
                   <div
-                    className={`h-full transition-all ${remainingCash < 0 ? 'bg-rose-500' : 'bg-emerald-500'}`}
+                    className={`h-full transition-all ${remainingCash < 0 ? 'bg-rose-500' : 'bg-zinc-900 dark:bg-zinc-100'}`}
                     style={{ width: `${cashSpentPercent}%` }}
                   />
                 </div>
               </div>
             ) : (
-              <p className="text-[10px] text-emerald-600 dark:text-emerald-400 mt-1">
-                掌控錢包剩餘鈔票與硬幣
+              <p className="text-[10px] text-zinc-400 dark:text-zinc-500 mt-1">
+                追蹤錢包剩餘現金
               </p>
             )}
           </button>
@@ -1616,18 +1616,18 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
 
 
         {/* Navigation Segmented Control for Expenses: 明細 / 統計 / 分帳 */}
-        <div className="pt-4 border-t border-[#E5E2DC]/80 dark:border-slate-800 mt-4">
+        <div className="pt-4 border-t border-[#E4E4E7]/80 dark:border-slate-800 mt-4">
           <div
             className={`grid ${
               !trip.isSoloTrip && trip.isSplitEnabled ? 'grid-cols-3' : 'grid-cols-2'
-            } p-1 rounded-xl bg-[#EFECE5] dark:bg-slate-800/90 gap-1`}
+            } p-1 rounded-xl bg-[#F4F4F5] dark:bg-slate-800/90 gap-1`}
           >
             <button
               type="button"
               onClick={() => setExpenseSubTab('records')}
               className={`min-h-[38px] sm:min-h-[34px] px-2.5 rounded-lg text-xs transition flex items-center justify-center gap-1.5 cursor-pointer ${
                 effectiveSubTab === 'records'
-                  ? 'bg-white dark:bg-[#111827] text-teal-800 dark:text-teal-300 shadow-xs font-bold'
+                  ? 'bg-white dark:bg-[#161618] text-teal-800 dark:text-teal-300 shadow-xs font-bold'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 font-semibold'
               }`}
             >
@@ -1639,7 +1639,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
               onClick={() => setExpenseSubTab('stats')}
               className={`min-h-[38px] sm:min-h-[34px] px-2.5 rounded-lg text-xs transition flex items-center justify-center gap-1.5 cursor-pointer ${
                 effectiveSubTab === 'stats'
-                  ? 'bg-white dark:bg-[#111827] text-teal-800 dark:text-teal-300 shadow-xs font-bold'
+                  ? 'bg-white dark:bg-[#161618] text-teal-800 dark:text-teal-300 shadow-xs font-bold'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 font-semibold'
               }`}
             >
@@ -1652,7 +1652,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                 onClick={() => setExpenseSubTab('split')}
                 className={`min-h-[38px] sm:min-h-[34px] px-2.5 rounded-lg text-xs transition flex items-center justify-center gap-1.5 cursor-pointer ${
                   effectiveSubTab === 'split'
-                    ? 'bg-white dark:bg-[#111827] text-teal-800 dark:text-teal-300 shadow-xs font-bold'
+                    ? 'bg-white dark:bg-[#161618] text-teal-800 dark:text-teal-300 shadow-xs font-bold'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 font-semibold'
                 }`}
               >
@@ -1668,7 +1668,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
       {effectiveSubTab === 'split' && !trip.isSoloTrip && trip.isSplitEnabled && splitsResult && (
         <div className="space-y-4 animate-in fade-in duration-150">
           {/* Member Management Box */}
-          <div className="bg-white dark:bg-[#111827] rounded-3xl p-4 sm:p-5 border border-[#E5E2DC] dark:border-slate-800 shadow-xs space-y-3">
+          <div className="bg-white dark:bg-[#161618] rounded-3xl p-4 sm:p-5 border border-[#E4E4E7] dark:border-slate-800 shadow-xs space-y-3">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div>
                 <h4 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
@@ -1697,7 +1697,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
 
             {/* Add Companion Form */}
             {canEdit && showAddCompanionInput && (
-              <form onSubmit={handleAddCompanion} className="flex items-center gap-2 p-2 bg-[#FAF9F6] dark:bg-slate-800/60 rounded-2xl border border-[#E5E2DC] dark:border-slate-700">
+              <form onSubmit={handleAddCompanion} className="flex items-center gap-2 p-2 bg-[#FAFAFA] dark:bg-slate-800/60 rounded-2xl border border-[#E4E4E7] dark:border-slate-700">
                 <input
                   type="text"
                   value={newCompanionName}
@@ -1726,7 +1726,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
               {splitMembersList.map((m) => (
                 <div
                   key={m}
-                  className="px-3 py-1.5 rounded-2xl bg-[#FAF9F6] dark:bg-slate-800 border border-[#E5E2DC] dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2"
+                  className="px-3 py-1.5 rounded-2xl bg-[#FAFAFA] dark:bg-slate-800 border border-[#E4E4E7] dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2"
                 >
                   <User className="w-3 h-3 text-teal-600 dark:text-teal-400" />
                   <span>{m}</span>
@@ -1758,7 +1758,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
               return (
                 <div
                   key={m}
-                  className="rounded-2xl bg-white dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-800 shadow-2xs divide-y divide-[#E5E2DC]/75 dark:divide-slate-800 overflow-hidden"
+                  className="rounded-2xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 shadow-2xs divide-y divide-[#E4E4E7]/75 dark:divide-slate-800 overflow-hidden"
                 >
                   <div className="px-4 py-3 flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
@@ -1785,7 +1785,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-2 divide-x divide-[#E5E2DC]/75 dark:divide-slate-800 text-xs">
+                  <div className="grid grid-cols-2 divide-x divide-[#E4E4E7]/75 dark:divide-slate-800 text-xs">
                     <div className="px-4 py-2.5">
                       <span className="text-[10px] text-slate-400 block font-medium">公費代墊</span>
                       <span className="font-bold font-mono tabular-nums text-slate-800 dark:text-slate-100 text-sm mt-0.5 block truncate">
@@ -1813,7 +1813,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                   )}
 
                   {summary.personalExpense > 0 && (
-                    <div className="px-4 py-2.5 flex items-center justify-between text-[11px] text-slate-400 bg-[#FAF9F6]/60 dark:bg-slate-900/30">
+                    <div className="px-4 py-2.5 flex items-center justify-between text-[11px] text-slate-400 bg-[#FAFAFA]/60 dark:bg-slate-900/30">
                       <span className="flex items-center gap-1">
                         <ShoppingBag className="w-3 h-3 text-slate-500" />
                         <span>個人自費總計</span>
@@ -1829,15 +1829,15 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
           </div>
 
           {/* Settlement Recommendation Card */}
-          <div className="rounded-3xl bg-white dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-800 p-5 shadow-2xs space-y-4">
+          <div className="rounded-3xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 p-5 shadow-2xs space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h4 className="font-bold text-sm sm:text-base text-slate-900 dark:text-white flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-teal-600 dark:text-teal-400" />
-                  <span>最少轉帳次數 · 還款結算建議</span>
+                <h4 className="font-semibold text-sm sm:text-base text-zinc-900 dark:text-white flex items-center gap-2">
+                  <ArrowRightLeft className="w-4 h-4 text-zinc-500 dark:text-zinc-400" />
+                  <span>結算建議</span>
                 </h4>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  系統自動消除三角多角債務，計算出最簡潔的還款路徑
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                  已整理為最少轉帳次數的還款清單
                 </p>
               </div>
 
@@ -1845,17 +1845,17 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
               <button
                 type="button"
                 onClick={handleCopySplitSummary}
-                className="min-h-[44px] sm:min-h-[40px] px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs transition active:scale-95 shrink-0 cursor-pointer"
+                className="min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 font-semibold text-xs flex items-center gap-1.5 transition active:scale-95 shrink-0 cursor-pointer"
               >
                 {copiedSplitToast ? (
                   <>
-                    <Check className="w-4 h-4 text-white" />
-                    <span>已複製 LINE 明細！</span>
+                    <Check className="w-4 h-4" />
+                    <span>已複製明細</span>
                   </>
                 ) : (
                   <>
                     <Copy className="w-4 h-4" />
-                    <span>複製 LINE 分帳結算</span>
+                    <span>複製結算明細</span>
                   </>
                 )}
               </button>
@@ -1863,15 +1863,15 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
 
             {/* Pending Transfers + First-Class Settled Repayment Ledger */}
             {splitsResult.transfers.length === 0 ? (
-              <div className="py-6 px-4 rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-900/40 text-center space-y-1">
-                <Sparkles className="w-6 h-6 mx-auto text-teal-600 dark:text-teal-400 mb-1" />
-                <p className="font-bold text-slate-800 dark:text-slate-100 text-sm">
+              <div className="py-6 px-4 rounded-2xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800 text-center space-y-1">
+                <CheckCircle2 className="w-5 h-5 mx-auto text-emerald-600 dark:text-emerald-400 mb-1" />
+                <p className="font-semibold text-zinc-800 dark:text-zinc-100 text-sm">
                   {splitsResult.settledRecords.length > 0
-                    ? '太棒了！所有待轉帳款項已全數結清！'
-                    : '太棒了！大家的代墊與消費完全打平，目前無須轉帳！'}
+                    ? '所有待轉帳款項已結清'
+                    : '目前金額已打平，無須轉帳'}
                 </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  所有公費餘額皆已歸零平衡
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  公費餘額已歸零
                 </p>
               </div>
             ) : (
@@ -1884,7 +1884,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                     待轉帳 {splitsResult.transfers.length} 筆
                   </span>
                 </div>
-                <div className="rounded-2xl bg-[#FAF9F6] dark:bg-slate-900/40 border border-[#E5E2DC] dark:border-slate-800 divide-y divide-[#E5E2DC]/75 dark:divide-slate-800 overflow-hidden">
+                <div className="rounded-2xl bg-[#FAFAFA] dark:bg-slate-900/40 border border-[#E4E4E7] dark:border-slate-800 divide-y divide-[#E4E4E7]/75 dark:divide-slate-800 overflow-hidden">
                   {splitsResult.transfers.map((tr, idx) => (
                     <div
                       key={`${tr.from}-${tr.to}-${idx}`}
@@ -1921,7 +1921,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
 
             {/* Recorded Repayment Ledger (with 1-tap Undo) */}
             {splitsResult.settledRecords.length > 0 && (
-              <div className="space-y-2 pt-2 border-t border-[#E5E2DC]/70 dark:border-slate-800">
+              <div className="space-y-2 pt-2 border-t border-[#E4E4E7]/70 dark:border-slate-800">
                 <div className="flex items-center justify-between text-[11px] px-1">
                   <span className="font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
                     <Check className="w-3.5 h-3.5" />
@@ -1965,7 +1965,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                             <button
                               type="button"
                               onClick={() => handleUndoSettlement(rec.id)}
-                              className="min-h-[34px] px-2.5 rounded-xl bg-white dark:bg-slate-800 border border-[#E5E2DC] dark:border-slate-700 hover:border-rose-400 text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 text-[11px] font-bold flex items-center gap-1 transition cursor-pointer"
+                              className="min-h-[34px] px-2.5 rounded-xl bg-white dark:bg-slate-800 border border-[#E4E4E7] dark:border-slate-700 hover:border-rose-400 text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 text-[11px] font-bold flex items-center gap-1 transition cursor-pointer"
                               title="撤銷此筆還款紀錄"
                             >
                               <RotateCcw className="w-3 h-3" />
@@ -1988,7 +1988,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
         <>
           {/* 2. Unified Stats Section (Charts + Daily Summary Table combined) */}
           {effectiveSubTab === 'stats' && (
-      <div className="rounded-3xl bg-white dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-800 p-4 sm:p-6 shadow-xs">
+      <div className="rounded-3xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 p-4 sm:p-6 shadow-xs">
         <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 mb-4">
           <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
             <button
@@ -2050,13 +2050,13 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                     tickFormatter={(val) => `${val >= 1000 ? `${Math.round(val / 1000)}k` : val}`}
                   />
                   <RechartsTooltip
-                    cursor={{ fill: 'rgba(15, 118, 110, 0.08)' }}
+                    cursor={{ fill: 'rgba(113, 113, 122, 0.12)' }}
                     formatter={(val: any) => [`${formatCurrencyAmount(Number(val), baseCurrency)}`, '當日花費']}
                     labelFormatter={(label) => `日期: ${label}`}
                     contentStyle={{
-                      backgroundColor: 'rgba(15, 23, 42, 0.95)',
-                      border: 'none',
-                      borderRadius: '12px',
+                      backgroundColor: '#18181b',
+                      border: '1px solid rgba(255,255,255,0.1)',
+                      borderRadius: '10px',
                       color: '#fff',
                       fontSize: '12px',
                       padding: '8px 12px',
@@ -2064,16 +2064,16 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                   />
                   <Bar
                     dataKey="amount"
-                    fill="#0f766e"
-                    radius={[6, 6, 0, 0]}
-                    maxBarSize={48}
+                    fill="currentColor"
+                    radius={[5, 5, 0, 0]}
+                    maxBarSize={44}
                     isAnimationActive={false}
                     onClick={(entry: any) => {
                       if (entry && entry.date) {
                         setChartDateDetail((prev) => (prev === entry.date ? null : entry.date));
                       }
                     }}
-                    className="cursor-pointer hover:opacity-85 transition"
+                    className="text-zinc-900 dark:text-zinc-200 cursor-pointer hover:opacity-80 transition"
                   />
                 </BarChart>
               </ResponsiveContainer>
@@ -2298,7 +2298,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
 
           {/* 2.5 Daily Expense Table Section (shown right beneath Charts inside unified Stats tab) */}
           {effectiveSubTab === 'stats' && (
-            <div className="bg-white dark:bg-[#111827] rounded-3xl p-4 sm:p-6 border border-[#E5E2DC] dark:border-slate-800 shadow-xs space-y-4 animate-in fade-in duration-150">
+            <div className="bg-white dark:bg-[#161618] rounded-3xl p-4 sm:p-6 border border-[#E4E4E7] dark:border-slate-800 shadow-xs space-y-4 animate-in fade-in duration-150">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
                 <div>
                   <h4 className="font-bold text-slate-800 dark:text-slate-200 text-sm sm:text-base flex items-center gap-2">
@@ -2633,7 +2633,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
           {effectiveSubTab === 'records' && (
             <>
               {/* Card 3: 近期交易明細記錄卡 */}
-              <div className="rounded-3xl bg-white dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-800 p-4 sm:p-6 shadow-xs space-y-3">
+              <div className="rounded-3xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 p-4 sm:p-6 shadow-xs space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-2">
             <h4 className="font-bold text-slate-800 dark:text-slate-200 text-xs sm:text-sm tabular-nums">
@@ -2665,7 +2665,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
         <div className="flex items-center gap-2">
           {/* Instant Search Bar */}
           <div className="relative flex-1">
-            <div className="flex items-center gap-2 px-3 min-h-[44px] sm:min-h-[40px] rounded-xl bg-[#FAF9F6] dark:bg-slate-800/60 border border-[#E5E2DC] dark:border-slate-700/80 focus-within:ring-2 focus-within:ring-teal-500/40 focus-within:border-teal-600 transition">
+            <div className="flex items-center gap-2 px-3 min-h-[44px] sm:min-h-[40px] rounded-xl bg-[#FAFAFA] dark:bg-slate-800/60 border border-[#E4E4E7] dark:border-slate-700/80 focus-within:ring-2 focus-within:ring-teal-500/40 focus-within:border-teal-600 transition">
               <Search className="w-4 h-4 text-slate-400 shrink-0" />
               <input
                 type="text"
@@ -2692,7 +2692,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
             <button
               type="button"
               onClick={() => setShowCategoryManageModal(true)}
-              className="min-h-[44px] sm:min-h-[40px] px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0 border shadow-2xs active:scale-95 cursor-pointer bg-white dark:bg-slate-800 border-[#E5E2DC] dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-[#FAF9F6] dark:hover:bg-slate-700"
+              className="min-h-[44px] sm:min-h-[40px] px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0 border shadow-2xs active:scale-95 cursor-pointer bg-white dark:bg-slate-800 border-[#E4E4E7] dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-[#FAFAFA] dark:hover:bg-slate-700"
               title="新增、修改或還原記帳類別"
             >
               <Tag className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
@@ -2706,8 +2706,8 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
             onClick={() => setShowFilterDrawer(true)}
             className={`min-h-[44px] sm:min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0 border shadow-2xs active:scale-95 cursor-pointer ${
               activeFilterCount > 0
-                ? 'bg-teal-700 text-white border-teal-700 shadow-teal-600/20'
-                : 'bg-white dark:bg-slate-800 border-[#E5E2DC] dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-[#FAF9F6] dark:hover:bg-slate-700'
+                ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 border-zinc-900 dark:border-zinc-100'
+                : 'bg-white dark:bg-slate-800 border-[#E4E4E7] dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-[#FAFAFA] dark:hover:bg-slate-700'
             }`}
             title="開啟篩選抽屜"
           >
@@ -2888,7 +2888,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
         ) : (
           <div className="space-y-4 pt-1">
             {canEdit && !hasSeenSwipeHint && (
-              <div className="md:hidden flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#F3F1EC] dark:bg-slate-800/75 border border-[#E5E2DC] dark:border-slate-700/80 text-xs text-slate-600 dark:text-slate-300">
+              <div className="md:hidden flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#F4F4F5] dark:bg-slate-800/75 border border-[#E4E4E7] dark:border-slate-700/80 text-xs text-slate-600 dark:text-slate-300">
                 <div className="flex items-center gap-2 min-w-0">
                   <ChevronLeft className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0" />
                   <span className="truncate">
@@ -2920,7 +2920,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                 </div>
 
                 {/* Apple Wallet Grouped Inset Card */}
-                <div className="rounded-2xl bg-white dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-800 divide-y divide-[#E5E2DC]/60 dark:divide-slate-800 shadow-2xs overflow-hidden">
+                <div className="rounded-2xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 divide-y divide-[#E4E4E7]/60 dark:divide-slate-800 shadow-2xs overflow-hidden">
                   {group.items.map((item) => {
                     const catMeta = getCategoryMeta(item.category);
                     const payInfo = PAYMENT_LABELS[item.paymentMethod] || PAYMENT_LABELS.card;
@@ -2958,7 +2958,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                         onDelete={() => requestDeleteExpense(item)}
                         editLabel={lang === 'zh' || lang === 'zh-CN' ? '編輯' : 'Edit'}
                         deleteLabel={lang === 'zh' || lang === 'zh-CN' ? '刪除' : 'Delete'}
-                        className={`p-3 sm:px-4 md:hover:bg-[#FAF9F6] md:dark:hover:bg-slate-800/60 transition-colors flex items-center justify-between gap-3 group ${canEdit || allImages.length > 0 ? 'cursor-pointer' : ''}`}
+                        className={`p-3 sm:px-4 md:hover:bg-[#FAFAFA] md:dark:hover:bg-slate-800/60 transition-colors flex items-center justify-between gap-3 group ${canEdit || allImages.length > 0 ? 'cursor-pointer' : ''}`}
                       >
                         <div className="flex items-center gap-3 min-w-0 flex-1">
                           <div className="w-10 h-10 rounded-2xl bg-slate-100 dark:bg-white/10 flex items-center justify-center shrink-0 text-slate-700 dark:text-slate-200 md:group-hover:scale-105 transition-transform">
@@ -3305,7 +3305,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                 expanded={showCashCurrencyPicker}
                 onToggle={() => setShowCashCurrencyPicker((v) => !v)}
               >
-                <div className="divide-y divide-[#E5E2DC]/60 dark:divide-slate-800/70">
+                <div className="divide-y divide-[#E4E4E7]/60 dark:divide-slate-800/70">
                   {SUPPORTED_CURRENCIES.map((cur) => (
                     <IosCheckmarkRow
                       key={cur.code}
@@ -3341,7 +3341,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                 </div>
               </div>
 
-              <div className="px-4 py-2.5 flex items-center gap-1.5 flex-wrap bg-[#FAF9F6]/60 dark:bg-slate-900/30">
+              <div className="px-4 py-2.5 flex items-center gap-1.5 flex-wrap bg-[#FAFAFA]/60 dark:bg-slate-900/30">
                 <span className="text-[11px] text-slate-400 font-semibold mr-1">快速帶入：</span>
                 {(cashInputCur === 'JPY'
                   ? [30000, 50000, 100000, 150000, 200000]
@@ -3353,7 +3353,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                     key={quickVal}
                     type="button"
                     onClick={() => setCashInputAmt(String(quickVal))}
-                    className="min-h-[32px] px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 text-teal-800 dark:text-teal-300 border border-[#E5E2DC] dark:border-slate-700 hover:border-teal-600 font-mono tabular-nums text-[11px] font-bold transition cursor-pointer"
+                    className="min-h-[32px] px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 text-teal-800 dark:text-teal-300 border border-[#E4E4E7] dark:border-slate-700 hover:border-teal-600 font-mono tabular-nums text-[11px] font-bold transition cursor-pointer"
                   >
                     {quickVal.toLocaleString()}
                   </button>
@@ -3681,7 +3681,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
             }}
             aria-label={lang === 'zh' ? '新增記帳' : 'Add expense'}
             title={lang === 'zh' ? '記一筆' : 'Add expense'}
-            className="fixed right-4 sm:right-6 bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] sm:bottom-6 z-40 w-14 h-14 rounded-full bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white shadow-lg shadow-teal-900/25 flex items-center justify-center transition-transform active:scale-95 cursor-pointer"
+            className="fixed right-4 sm:right-6 bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] sm:bottom-6 z-40 w-13 h-13 rounded-full bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 shadow-lg flex items-center justify-center transition-transform active:scale-95 cursor-pointer"
           >
             <Plus className="w-6 h-6 stroke-[2.5]" />
           </button>,

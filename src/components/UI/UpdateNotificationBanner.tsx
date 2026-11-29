@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { performAppUpdate, UpdateState } from '../../utils/pwaUpdater';
-import { Sparkles, RotateCcw, X, ArrowUpCircle } from 'lucide-react';
+import { RotateCcw, X, ArrowUpCircle } from 'lucide-react';
 import { Language } from '../../utils/i18n';
 
 interface UpdateNotificationBannerProps {
@@ -90,20 +90,20 @@ export const UpdateNotificationBanner: React.FC<UpdateNotificationBannerProps> =
 
   return (
     <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] left-3 right-3 sm:left-auto sm:right-6 sm:bottom-6 sm:max-w-sm z-[60] animate-in fade-in slide-in-from-bottom-4 duration-250">
-      <div className="bg-slate-900/95 dark:bg-[#111827]/95 backdrop-blur-xl border border-teal-500/35 text-white rounded-3xl p-4 shadow-2xl flex flex-col gap-3">
+      <div className="bg-zinc-900/95 dark:bg-[#161618]/95 backdrop-blur-xl border border-zinc-700/80 text-white rounded-2xl p-4 shadow-2xl flex flex-col gap-3">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-teal-500/20 text-teal-300 border border-teal-400/30 flex items-center justify-center shrink-0">
-              <Sparkles className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-xl bg-white/10 text-zinc-100 flex items-center justify-center shrink-0">
+              <ArrowUpCircle className="w-4 h-4" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h4 className="font-bold text-sm text-white truncate">{copy.title}</h4>
-                <span className="px-1.5 py-0.5 rounded-full bg-teal-500/20 text-teal-300 text-[10px] font-mono font-bold border border-teal-400/30 shrink-0">
+                <h4 className="font-semibold text-sm text-white truncate">{copy.title}</h4>
+                <span className="px-1.5 py-0.5 rounded-md bg-white/10 text-zinc-200 text-[10px] font-mono font-medium shrink-0">
                   {copy.badge}
                 </span>
               </div>
-              <p className="text-xs text-slate-300 mt-1 leading-relaxed">{copy.desc}</p>
+              <p className="text-xs text-zinc-400 mt-1 leading-relaxed">{copy.desc}</p>
             </div>
           </div>
 

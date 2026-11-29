@@ -38,13 +38,13 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
         <select
           id={selectId}
           {...props}
-          className={`w-full min-h-[44px] appearance-none rounded-2xl border border-[#E5E2DC] dark:border-slate-700/80 bg-[#FAF9F6] dark:bg-[#111827] hover:bg-white dark:hover:bg-slate-800/80 text-sm sm:text-xs font-semibold text-slate-900 dark:text-slate-100 pr-9 pl-3.5 py-2.5 shadow-2xs focus:outline-hidden focus:ring-2 focus:ring-teal-500/25 focus:border-teal-500 transition cursor-pointer ${className}`}
+          className={`w-full min-h-[44px] appearance-none rounded-2xl border border-[#E4E4E7] dark:border-slate-700/80 bg-[#FAFAFA] dark:bg-[#161618] hover:bg-white dark:hover:bg-slate-800/80 text-sm sm:text-xs font-semibold text-slate-900 dark:text-slate-100 pr-9 pl-3.5 py-2.5 shadow-2xs focus:outline-hidden focus:ring-2 focus:ring-teal-500/25 focus:border-teal-500 transition cursor-pointer ${className}`}
         >
           {options.map((opt) => (
             <option
               key={opt.value}
               value={opt.value}
-              className="bg-white dark:bg-[#111827] text-slate-900 dark:text-slate-100 py-1"
+              className="bg-white dark:bg-[#161618] text-slate-900 dark:text-slate-100 py-1"
             >
               {opt.label}
             </option>

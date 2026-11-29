@@ -66,7 +66,6 @@ import {
   Wallet,
   CheckCircle,
   Camera,
-  Sparkles,
   Plane,
   ChevronDown,
   ChevronRight,
@@ -1835,30 +1834,30 @@ export default function App() {
   const mobileTabLabels = TAB_MOBILE_LABELS[lang] || TAB_MOBILE_LABELS.zh;
 
   return (
-    <div className="min-h-dvh flex flex-col bg-[#FAF9F6] dark:bg-[#090D16] text-slate-900 dark:text-slate-100 transition-colors overflow-x-clip">
+    <div className="min-h-dvh flex flex-col bg-[#FAFAFA] dark:bg-[#0C0C0E] text-zinc-900 dark:text-zinc-100 transition-colors overflow-x-clip">
       {/* Persistent iOS Safe-Area Status Bar Scrim (keeps Dynamic Island / clock crisp even when header hides) */}
       <div
         aria-hidden="true"
-        className="sm:hidden fixed top-0 inset-x-0 h-[env(safe-area-inset-top,0px)] bg-[#FAF9F6]/90 dark:bg-[#090D16]/90 backdrop-blur-xl z-[46] pointer-events-none"
+        className="sm:hidden fixed top-0 inset-x-0 h-[env(safe-area-inset-top,0px)] bg-white/92 dark:bg-[#0C0C0E]/92 backdrop-blur-xl z-[46] pointer-events-none"
       />
 
-      {/* Top Navigation Bar (Zero horizontal overflow on 360-390px mobile; spacious 3-zone bar on Desktop) */}
+      {/* Minimalist Top Navigation Bar (Notion / Airbnb / Flighty style: single quiet breadcrumb bar) */}
       <header
-        className={`sticky top-0 z-40 bg-white/90 dark:bg-[#111827]/90 backdrop-blur-xl border-b border-[#E5E2DC]/90 dark:border-slate-800/90 pt-[env(safe-area-inset-top,0px)] max-sm:transition-transform max-sm:duration-300 max-sm:ease-[cubic-bezier(0.32,0.72,0,1)] ios-chrome ${
+        className={`sticky top-0 z-40 bg-white/92 dark:bg-[#0C0C0E]/92 backdrop-blur-xl border-b border-zinc-200/80 dark:border-zinc-800/80 pt-[env(safe-area-inset-top,0px)] max-sm:transition-transform max-sm:duration-300 max-sm:ease-[cubic-bezier(0.32,0.72,0,1)] ios-chrome ${
           isNavHidden ? 'max-sm:-translate-y-full' : 'max-sm:translate-y-0'
         }`}
       >
         <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2 sm:gap-4">
-          {/* Left: Brand Logo + (Desktop Wordmark) */}
-          <div className="flex items-center gap-2 shrink-0">
-            <HiyoriLogo className="w-8 h-8 shrink-0" />
-            <h1 className="hidden sm:block font-bold text-base tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0">
-              {t.appName}
+          {/* Left: Brand Mark + Breadcrumb Divider + Borderless Trip Switcher */}
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
+            <HiyoriLogo className="w-7 h-7 shrink-0" />
+            <h1 className="hidden md:block font-semibold text-[15px] tracking-tight text-zinc-900 dark:text-zinc-100 whitespace-nowrap shrink-0">
+              {isZh ? '日和' : 'Hiyori'}
             </h1>
-          </div>
+            <span aria-hidden="true" className="hidden md:block text-zinc-300 dark:text-zinc-700 font-light select-none shrink-0">
+              /
+            </span>
 
-          {/* Center/Right: Trip Switcher (flex-1 on mobile so it NEVER overflows 390px!) + Actions */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5 flex-1 sm:flex-initial justify-end min-w-0">
             {/* Trip Switcher */}
             <div className="relative flex-1 sm:flex-initial min-w-0" ref={tripSwitcherRef}>
               <button
@@ -1866,21 +1865,21 @@ export default function App() {
                 onClick={() => setShowTripSwitcher(!showTripSwitcher)}
                 aria-expanded={showTripSwitcher}
                 aria-haspopup="listbox"
-                className="w-full sm:w-auto flex items-center justify-between sm:justify-start gap-1.5 h-11 sm:h-10 px-3 rounded-xl border border-[#E5E2DC] dark:border-slate-800 bg-[#FAF9F6] dark:bg-slate-900 hover:bg-[#F3F1EC] dark:hover:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-100 transition sm:max-w-[280px] lg:max-w-[380px] cursor-pointer active:scale-[0.98]"
+                className="w-full sm:w-auto flex items-center justify-between sm:justify-start gap-1.5 h-10 sm:h-9 px-2.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800/75 text-xs font-medium text-zinc-800 dark:text-zinc-100 transition sm:max-w-[300px] lg:max-w-[420px] cursor-pointer active:scale-[0.99]"
                 title={isZh ? '切換旅程' : 'Switch Trip'}
               >
                 <span className="flex items-center gap-2 min-w-0">
-                  <Plane className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
+                  <Plane className="w-3.5 h-3.5 text-zinc-400 dark:text-zinc-500 shrink-0 hidden xs:block sm:hidden" />
                   <span className="min-w-0 text-left leading-tight">
-                    <span className="block truncate font-bold text-xs text-slate-900 dark:text-white">
+                    <span className="block truncate font-semibold text-[13px] text-zinc-900 dark:text-zinc-100">
                       {currentTrip.title}
                     </span>
-                    <span className="block truncate text-[10px] font-mono tabular-nums font-medium text-slate-500 dark:text-slate-400">
+                    <span className="block truncate text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400">
                       {currentTrip.destination} · {formatDateSlash(currentTrip.startDate).slice(5)}–{formatDateSlash(currentTrip.endDate).slice(5)}
                     </span>
                   </span>
                 </span>
-                <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <ChevronDown className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
               </button>
 
               {(() => {
@@ -1898,7 +1897,7 @@ export default function App() {
                       className={`px-3.5 py-2.5 min-h-[54px] sm:min-h-[48px] transition text-xs flex items-center justify-between gap-2 ${
                         isActive
                           ? 'bg-teal-50/75 dark:bg-teal-950/35 text-teal-900 dark:text-teal-100'
-                          : 'hover:bg-[#FAF9F6] dark:hover:bg-slate-800/60 text-slate-700 dark:text-slate-300'
+                          : 'hover:bg-[#FAFAFA] dark:hover:bg-slate-800/60 text-slate-700 dark:text-slate-300'
                       }`}
                     >
                       <button
@@ -2004,13 +2003,13 @@ export default function App() {
                               setShowTripSwitcher(false);
                               setShowGlobalHubModal(true);
                             }}
-                            className="w-full min-h-[50px] px-4 py-2.5 flex items-center justify-between text-left hover:bg-[#FAF9F6] dark:hover:bg-slate-800/50 transition cursor-pointer"
+                            className="w-full min-h-[50px] px-4 py-2.5 flex items-center justify-between text-left hover:bg-[#FAFAFA] dark:hover:bg-slate-800/50 transition cursor-pointer"
                           >
-                            <span className="flex items-center gap-2.5 text-sm font-bold text-teal-700 dark:text-teal-300">
-                              <Compass className="w-4 h-4 shrink-0" />
-                              <span>{isZh ? '足跡時光庫' : 'Travel Footprint Hub'}</span>
+                            <span className="flex items-center gap-2.5 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                              <Compass className="w-4 h-4 text-zinc-500 dark:text-zinc-400 shrink-0" />
+                              <span>{isZh ? '所有足跡' : 'All Footprints'}</span>
                             </span>
-                            <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                            <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
                           </button>
                         </IosInsetGroup>
                       </div>
@@ -2019,10 +2018,10 @@ export default function App() {
                 }
 
                 return (
-                  <div className="absolute right-0 top-full mt-1.5 w-[348px] max-h-[80dvh] flex flex-col bg-[#FAF9F6] dark:bg-[#090D16] rounded-2xl shadow-2xl border border-[#E5E2DC] dark:border-slate-800 p-2.5 z-50 animate-in fade-in zoom-in-95 duration-150">
-                    <div className="px-2 pb-2 flex justify-between items-center text-[11px] font-bold text-slate-500 dark:text-slate-400 font-mono tabular-nums shrink-0">
+                  <div className="absolute left-0 top-full mt-1.5 w-[348px] max-h-[80dvh] flex flex-col bg-[#FAFAFA] dark:bg-[#0C0C0E] rounded-2xl shadow-xl border border-zinc-200 dark:border-zinc-800 p-2.5 z-50 animate-in fade-in zoom-in-95 duration-150">
+                    <div className="px-2 pb-2 flex justify-between items-center text-[11px] font-medium text-zinc-500 dark:text-zinc-400 tabular-nums shrink-0">
                       <span>
-                        {isZh ? '所有旅程' : 'All Trips'} ({trips.length})
+                        {isZh ? '所有旅程' : 'All Trips'} · {trips.length}
                       </span>
                       <button
                         type="button"
@@ -2031,14 +2030,14 @@ export default function App() {
                           setTripModalData(null);
                           setShowTripModal(true);
                         }}
-                        className="text-teal-700 dark:text-teal-400 hover:underline flex items-center gap-1 font-sans text-xs font-semibold cursor-pointer"
+                        className="text-zinc-900 dark:text-zinc-100 hover:underline flex items-center gap-1 text-xs font-semibold cursor-pointer"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         <span>{t.newTrip}</span>
                       </button>
                     </div>
 
-                    <div className="flex-1 max-h-72 overflow-y-auto overscroll-contain rounded-xl bg-white dark:bg-[#111827] border border-[#E5E2DC]/85 dark:border-slate-800 divide-y divide-[#E5E2DC]/70 dark:divide-slate-800">
+                    <div className="flex-1 max-h-72 overflow-y-auto overscroll-contain rounded-xl bg-white dark:bg-[#161618] border border-zinc-200/90 dark:border-zinc-800 divide-y divide-zinc-100 dark:divide-zinc-800">
                       {tripRows}
                     </div>
 
@@ -2049,37 +2048,40 @@ export default function App() {
                           setShowTripSwitcher(false);
                           setShowGlobalHubModal(true);
                         }}
-                        className="w-full min-h-[40px] py-2 px-3 rounded-xl bg-white hover:bg-[#F3F1EC] dark:bg-[#111827] dark:hover:bg-slate-800 border border-[#E5E2DC] dark:border-slate-800 text-teal-700 dark:text-teal-300 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
+                        className="w-full min-h-[38px] py-2 px-3 rounded-xl bg-white hover:bg-zinc-100 dark:bg-[#161618] dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 text-zinc-800 dark:text-zinc-200 font-medium text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
                       >
-                        <Compass className="w-3.5 h-3.5 shrink-0" />
-                        <span>{isZh ? '足跡時光庫' : 'Travel Footprint Hub'}</span>
+                        <Compass className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
+                        <span>{isZh ? '所有足跡' : 'All Footprints'}</span>
                       </button>
                     </div>
                   </div>
                 );
               })()}
             </div>
+          </div>
 
-            {/* Global Travel Hub (Desktop/Tablet) */}
+          {/* Right: Quiet Ghost Actions + Crisp Monochrome New Trip CTA */}
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            {/* Global Travel Footprints (Desktop/Tablet) */}
             <button
               type="button"
               onClick={() => setShowGlobalHubModal(true)}
-              className="hidden sm:flex h-9 items-center justify-center gap-1.5 px-3 rounded-xl border border-[#E5E2DC] dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-[#F3F1EC] dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition active:scale-95 text-xs font-semibold shrink-0 whitespace-nowrap cursor-pointer"
-              title={isZh ? '搜尋所有過往旅程與月曆足跡' : 'Browse all trips & footprint map'}
-              aria-label={isZh ? '足跡時光庫' : 'Travel Footprint Hub'}
+              className="hidden sm:flex h-8 items-center justify-center gap-1.5 px-2.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800/80 text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white transition text-xs font-medium shrink-0 whitespace-nowrap cursor-pointer"
+              title={isZh ? '瀏覽過往所有旅程與相片足跡' : 'Browse all trips & footprints'}
+              aria-label={isZh ? '足跡' : 'Footprints'}
             >
-              <Compass className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
-              <span>{isZh ? '足跡時光庫' : 'Hub'}</span>
+              <Compass className="w-3.5 h-3.5 shrink-0" />
+              <span>{isZh ? '足跡' : 'Archive'}</span>
             </button>
 
-            {/* Primary Action: New Trip (Desktop/Tablet) */}
+            {/* Primary Action: New Trip (Monochrome Inverted CTA) */}
             <button
               type="button"
               onClick={() => {
                 setTripModalData(null);
                 setShowTripModal(true);
               }}
-              className="hidden sm:flex h-9 items-center justify-center gap-1.5 px-3.5 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-xs font-bold transition active:scale-95 shrink-0 whitespace-nowrap cursor-pointer"
+              className="hidden sm:flex h-8 items-center justify-center gap-1 px-3 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 text-xs font-semibold transition active:scale-[0.98] shrink-0 whitespace-nowrap cursor-pointer"
               title={t.newTrip}
               aria-label={t.newTrip}
             >
@@ -2121,7 +2123,48 @@ export default function App() {
       </header>
 
       {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-3 sm:py-5 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] sm:pb-16 space-y-3 sm:space-y-4">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 pt-3 sm:pt-3 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] sm:pb-24 space-y-3 sm:space-y-4">
+        {/* Desktop Underline Tab Navigation (Fixed top position across all tabs — zero vertical shift when switching!) */}
+        <div
+          role="tablist"
+          aria-label={isZh ? '旅程功能分頁' : 'Trip sections'}
+          className="hidden sm:flex items-center gap-1 border-b border-zinc-200 dark:border-zinc-800 overflow-x-auto scrollbar-none ios-chrome"
+        >
+          {(
+            [
+              { id: 'timeline' as TabType, label: t.timeline, Icon: Route },
+              { id: 'live' as TabType, label: t.live, Icon: Compass },
+              { id: 'expenses' as TabType, label: t.expenses, Icon: Wallet },
+              { id: 'prep' as TabType, label: TAB_DESKTOP_PREP_LABELS[lang] || '待辦', Icon: CheckCircle },
+              { id: 'memories' as TabType, label: t.memories, Icon: Camera },
+            ] as const
+          ).map(({ id, label, Icon }) => {
+            const active = activeTab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => switchTab(id)}
+                className={`relative px-3.5 py-2.5 text-[13px] transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+                  active
+                    ? 'text-zinc-950 dark:text-white font-semibold'
+                    : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 font-medium'
+                }`}
+              >
+                <Icon className={`w-4 h-4 shrink-0 ${active ? 'stroke-[2.2]' : 'stroke-[1.75] opacity-75'}`} />
+                <span>{label}</span>
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-zinc-950 dark:bg-white"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
         {/* Collaborative Trip Connected Alert */}
         {collabBannerTrip && (
           <div className="bg-emerald-950/90 text-white px-3.5 py-2.5 rounded-2xl shadow-sm flex items-center justify-between gap-2.5 border border-emerald-800/80 animate-in fade-in duration-150">
@@ -2200,7 +2243,7 @@ export default function App() {
 
         {/* Slim Editorial Trip Ribbon (Shown ONLY on Timeline tab so Live/Expenses/Todos/Memories start immediately above the fold!) */}
         {activeTab === 'timeline' && (!isHeroExpanded ? (
-          <div className="rounded-2xl bg-white dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-800 px-3 py-2 sm:px-5 sm:py-3 flex items-center justify-between gap-2 animate-in fade-in duration-150">
+          <div className="rounded-2xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 px-3 py-2 sm:px-5 sm:py-3 flex items-center justify-between gap-2 animate-in fade-in duration-150">
             <button
               type="button"
               onClick={() => setIsHeroExpanded(true)}
@@ -2232,7 +2275,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setShowShareModal(true)}
-                className="w-11 h-11 sm:w-9 sm:h-9 rounded-xl border border-[#E5E2DC] dark:border-slate-800 hover:bg-[#F3F1EC] dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center transition cursor-pointer active:scale-95"
+                className="w-11 h-11 sm:w-9 sm:h-9 rounded-xl border border-[#E4E4E7] dark:border-slate-800 hover:bg-[#F4F4F5] dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center transition cursor-pointer active:scale-95"
                 title={isZh ? '分享行程' : 'Share Trip'}
                 aria-label={isZh ? '分享行程' : 'Share Trip'}
               >
@@ -2245,7 +2288,7 @@ export default function App() {
                     setTripModalData(currentTrip);
                     setShowTripModal(true);
                   }}
-                  className="w-11 h-11 sm:w-9 sm:h-9 rounded-xl border border-[#E5E2DC] dark:border-slate-800 hover:bg-[#F3F1EC] dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center transition cursor-pointer active:scale-95"
+                  className="w-11 h-11 sm:w-9 sm:h-9 rounded-xl border border-[#E4E4E7] dark:border-slate-800 hover:bg-[#F4F4F5] dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center transition cursor-pointer active:scale-95"
                   title={isZh ? '編輯行程' : 'Edit Trip'}
                   aria-label={isZh ? '編輯行程' : 'Edit Trip'}
                 >
@@ -2255,7 +2298,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setIsHeroExpanded(true)}
-                className="min-w-[44px] h-11 sm:min-w-0 sm:h-9 sm:px-3 rounded-xl text-xs font-semibold text-teal-700 dark:text-teal-300 bg-[#FAF9F6] dark:bg-slate-900 border border-[#E5E2DC] dark:border-slate-800 hover:bg-[#F3F1EC] dark:hover:bg-slate-800 flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition active:scale-95"
+                className="min-w-[44px] h-11 sm:min-w-0 sm:h-9 sm:px-3 rounded-xl text-xs font-semibold text-teal-700 dark:text-teal-300 bg-[#FAFAFA] dark:bg-slate-900 border border-[#E4E4E7] dark:border-slate-800 hover:bg-[#F4F4F5] dark:hover:bg-slate-800 flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition active:scale-95"
                 title={isZh ? '展開行程封面' : 'Expand Trip Details'}
                 aria-label={isZh ? '展開行程封面' : 'Expand Trip Details'}
               >
@@ -2266,7 +2309,7 @@ export default function App() {
           </div>
         ) : (
           /* Expanded Editorial Trip Cover Card */
-          <div className="rounded-3xl bg-white dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-800 p-4 sm:p-6 shadow-xs animate-in fade-in duration-150">
+          <div className="rounded-3xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 p-4 sm:p-6 shadow-xs animate-in fade-in duration-150">
             <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
               <div className="min-w-0 flex-1 space-y-2">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
@@ -2323,11 +2366,11 @@ export default function App() {
               </div>
 
               {/* Balanced Action Grid (44px+ touch targets, no orphaned second row) */}
-              <div className="w-full md:w-auto grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 pt-3 md:pt-0 border-t border-[#E5E2DC] dark:border-slate-800 md:border-0 shrink-0">
+              <div className="w-full md:w-auto grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 pt-3 md:pt-0 border-t border-[#E4E4E7] dark:border-slate-800 md:border-0 shrink-0">
                 <button
                   type="button"
                   onClick={() => setShowCollabModal(true)}
-                  className="min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-xl border border-[#E5E2DC] dark:border-slate-700 bg-[#FAF9F6] dark:bg-slate-900 hover:bg-[#F3F1EC] dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-xs flex items-center justify-center gap-1.5 transition whitespace-nowrap cursor-pointer"
+                  className="min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-xl border border-[#E4E4E7] dark:border-slate-700 bg-[#FAFAFA] dark:bg-slate-900 hover:bg-[#F4F4F5] dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-xs flex items-center justify-center gap-1.5 transition whitespace-nowrap cursor-pointer"
                 >
                   <ShieldCheck className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
                   <span>{currentTrip.isCollaborative ? (isZh ? '成員權限' : 'Members') : isZh ? '多人共編' : 'Collaborate'}</span>
@@ -2336,7 +2379,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setShowShareModal(true)}
-                  className="min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-xl border border-[#E5E2DC] dark:border-slate-700 bg-[#FAF9F6] dark:bg-slate-900 hover:bg-[#F3F1EC] dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-xs flex items-center justify-center gap-1.5 transition whitespace-nowrap cursor-pointer"
+                  className="min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-xl border border-[#E4E4E7] dark:border-slate-700 bg-[#FAFAFA] dark:bg-slate-900 hover:bg-[#F4F4F5] dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-xs flex items-center justify-center gap-1.5 transition whitespace-nowrap cursor-pointer"
                 >
                   <Share2 className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
                   <span>{isZh ? '分享行程' : 'Share'}</span>
@@ -2345,7 +2388,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setShowPDFExportModal(true)}
-                  className="min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-xl border border-[#E5E2DC] dark:border-slate-700 bg-[#FAF9F6] dark:bg-slate-900 hover:bg-[#F3F1EC] dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-xs flex items-center justify-center gap-1.5 transition whitespace-nowrap cursor-pointer"
+                  className="min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-xl border border-[#E4E4E7] dark:border-slate-700 bg-[#FAFAFA] dark:bg-slate-900 hover:bg-[#F4F4F5] dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-xs flex items-center justify-center gap-1.5 transition whitespace-nowrap cursor-pointer"
                 >
                   <Printer className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                   <span>{t.exportPDF}</span>
@@ -2358,7 +2401,7 @@ export default function App() {
                       setTripModalData(currentTrip);
                       setShowTripModal(true);
                     }}
-                    className="min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition whitespace-nowrap cursor-pointer"
+                    className="min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 font-semibold text-xs flex items-center justify-center gap-1.5 transition whitespace-nowrap cursor-pointer"
                   >
                     <Edit className="w-3.5 h-3.5" />
                     <span>{t.editTrip}</span>
@@ -2370,7 +2413,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={handleDeleteCurrentTrip}
-                      className="min-h-[44px] sm:min-h-[40px] px-3 rounded-xl border border-[#E5E2DC] dark:border-slate-700 hover:border-rose-300 dark:hover:border-rose-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-500 hover:text-rose-700 dark:text-slate-400 dark:hover:text-rose-300 flex items-center justify-center gap-1.5 text-xs font-semibold transition cursor-pointer"
+                      className="min-h-[44px] sm:min-h-[40px] px-3 rounded-xl border border-[#E4E4E7] dark:border-slate-700 hover:border-rose-300 dark:hover:border-rose-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-500 hover:text-rose-700 dark:text-slate-400 dark:hover:text-rose-300 flex items-center justify-center gap-1.5 text-xs font-semibold transition cursor-pointer"
                       title={t.deleteTrip}
                       aria-label={t.deleteTrip}
                     >
@@ -2382,7 +2425,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setIsHeroExpanded(false)}
-                    className="min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-[#F3F1EC] dark:hover:bg-slate-800 text-xs font-semibold transition flex items-center gap-1 whitespace-nowrap cursor-pointer ml-auto"
+                    className="min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-[#F4F4F5] dark:hover:bg-slate-800 text-xs font-semibold transition flex items-center gap-1 whitespace-nowrap cursor-pointer ml-auto"
                     title={isZh ? '收合封面' : 'Collapse'}
                   >
                     <span>{isZh ? '收合封面' : 'Collapse'}</span>
@@ -2396,7 +2439,7 @@ export default function App() {
 
         {/* Read-Only Collaborator Viewer Notice Banner */}
         {!permission.canEdit && currentTrip.isCollaborative && (
-          <div className="bg-white dark:bg-[#111827] text-slate-800 dark:text-slate-100 px-4 py-2.5 rounded-2xl border border-[#E5E2DC] dark:border-slate-800 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 animate-in fade-in duration-150">
+          <div className="bg-white dark:bg-[#161618] text-slate-800 dark:text-slate-100 px-4 py-2.5 rounded-2xl border border-[#E4E4E7] dark:border-slate-800 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 animate-in fade-in duration-150">
             <div className="flex items-center gap-2.5">
               <Eye className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
               <p className="text-slate-600 dark:text-slate-300 text-xs">
@@ -2419,42 +2462,6 @@ export default function App() {
             </button>
           </div>
         )}
-
-        {/* Desktop Tab Navigation Bar */}
-        <div
-          role="tablist"
-          aria-label={isZh ? '旅程功能分頁' : 'Trip sections'}
-          className="hidden sm:flex items-center gap-1 p-1.5 bg-white dark:bg-[#111827] rounded-2xl border border-[#E5E2DC] dark:border-slate-800 overflow-x-auto scrollbar-none ios-chrome"
-        >
-          {(
-            [
-              { id: 'timeline' as TabType, label: t.timeline, Icon: Route },
-              { id: 'live' as TabType, label: t.live, Icon: Sparkles },
-              { id: 'expenses' as TabType, label: t.expenses, Icon: Wallet },
-              { id: 'prep' as TabType, label: TAB_DESKTOP_PREP_LABELS[lang] || '待辦', Icon: CheckCircle },
-              { id: 'memories' as TabType, label: t.memories, Icon: Camera },
-            ] as const
-          ).map(({ id, label, Icon }) => {
-            const active = activeTab === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => switchTab(id)}
-                className={`flex-1 min-w-[96px] min-h-[40px] py-2 px-3 rounded-xl font-bold text-xs transition-all duration-150 flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
-                  active
-                    ? 'bg-teal-700 dark:bg-teal-600 text-white shadow-2xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:bg-[#F3F1EC] dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-slate-100'
-                }`}
-              >
-                <Icon className="w-4 h-4 shrink-0" />
-                <span>{label}</span>
-              </button>
-            );
-          })}
-        </div>
 
         {/* Smart 3-Phase Trip Context Strip (Shown on Timeline planner tab, persisted dismissal) */}
         {activeTab === 'timeline' &&
@@ -2604,31 +2611,31 @@ export default function App() {
       </main>
 
       {/* Footer - Desktop Only */}
-      <footer className="hidden sm:block mt-auto py-5 border-t border-[#E5E2DC] dark:border-slate-800 bg-white dark:bg-[#111827] text-center text-xs text-slate-500 dark:text-slate-400">
+      <footer className="hidden sm:block mt-auto py-5 border-t border-zinc-200/80 dark:border-zinc-800/80 bg-[#FAFAFA] dark:bg-[#0C0C0E] text-center text-xs text-zinc-500 dark:text-zinc-500">
         <div className="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <p>日和手帳 Hiyori © 2026 · {t.localPrivacy}</p>
+          <p>日和 Hiyori · {t.localPrivacy}</p>
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setShowImportExportModal(true)}
-              className="text-teal-700 dark:text-teal-400 hover:underline cursor-pointer"
+              className="text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition cursor-pointer"
             >
               {t.importBackup}
             </button>
-            <span aria-hidden="true">·</span>
+            <span aria-hidden="true" className="text-zinc-300 dark:text-zinc-700">·</span>
             <button
               type="button"
               onClick={() => setShowSettingsModal(true)}
-              className="text-teal-700 dark:text-teal-400 hover:underline cursor-pointer"
+              className="text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition cursor-pointer"
             >
               {t.settings}
             </button>
-            <span aria-hidden="true">·</span>
+            <span aria-hidden="true" className="text-zinc-300 dark:text-zinc-700">·</span>
             <a
               href="https://github.com/noworneverev/hiyori-trip"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center gap-1 hover:underline"
+              className="text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white flex items-center gap-1 transition"
             >
               <Github className="w-3.5 h-3.5" />
               <span>GitHub</span>
@@ -2637,16 +2644,16 @@ export default function App() {
         </div>
       </footer>
 
-      {/* Native iOS-Style Bottom Tab Bar (5 journey phases, crisp frosted glass, safe-area inset) */}
+      {/* Minimalist Bottom Tab Bar */}
       <nav
         aria-label={isZh ? '主要分頁導覽' : 'Primary navigation'}
         style={{ position: 'fixed', zIndex: 45 }}
-        className="sm:hidden fixed bottom-0 inset-x-0 bg-white/92 dark:bg-[#111827]/92 backdrop-blur-2xl border-t border-[#E5E2DC]/90 dark:border-slate-800/90 grid grid-cols-5 items-stretch h-[calc(3.6rem+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)] px-1 shadow-[0_-4px_20px_rgba(0,0,0,0.04)] dark:shadow-[0_-4px_24px_rgba(0,0,0,0.4)] ios-chrome"
+        className="sm:hidden fixed bottom-0 inset-x-0 bg-white/95 dark:bg-[#0C0C0E]/95 backdrop-blur-2xl border-t border-zinc-200/80 dark:border-zinc-800/80 grid grid-cols-5 items-stretch h-[calc(3.6rem+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)] px-1 ios-chrome"
       >
         {(
           [
             { id: 'timeline' as TabType, Icon: Route },
-            { id: 'live' as TabType, Icon: Sparkles },
+            { id: 'live' as TabType, Icon: Compass },
             { id: 'expenses' as TabType, Icon: Wallet },
             { id: 'prep' as TabType, Icon: CheckCircle },
             { id: 'memories' as TabType, Icon: Camera },
@@ -2659,26 +2666,26 @@ export default function App() {
               type="button"
               aria-current={active ? 'page' : undefined}
               onClick={() => switchTab(id)}
-              className={`relative flex flex-col items-center justify-center min-h-[48px] py-1 rounded-xl transition-all duration-150 active:scale-92 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/60 focus-visible:ring-inset ${
+              className={`relative flex flex-col items-center justify-center min-h-[48px] py-1 transition-all duration-150 active:scale-92 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/60 focus-visible:ring-inset ${
                 active
-                  ? 'text-teal-700 dark:text-teal-400'
-                  : 'text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+                  ? 'text-zinc-950 dark:text-white'
+                  : 'text-zinc-400 dark:text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300'
               }`}
             >
               {active && (
                 <span
                   aria-hidden="true"
-                  className="absolute top-0.5 w-6 h-[3px] rounded-full bg-teal-600 dark:bg-teal-400"
+                  className="absolute top-0 w-5 h-[2px] rounded-full bg-zinc-950 dark:bg-white"
                 />
               )}
               <Icon
-                className={`w-[21px] h-[21px] transition-transform ${
-                  active ? 'scale-105 stroke-[2.25]' : 'stroke-[1.75]'
+                className={`w-[20px] h-[20px] transition-transform ${
+                  active ? 'stroke-[2.25]' : 'stroke-[1.7]'
                 }`}
               />
               <span
                 className={`text-[10px] mt-0.5 tracking-tight ${
-                  active ? 'font-bold' : 'font-medium'
+                  active ? 'font-semibold' : 'font-medium'
                 }`}
               >
                 {mobileTabLabels[id]}
@@ -2923,7 +2930,7 @@ export default function App() {
             role="status"
             aria-live="polite"
             onClick={dismissToast}
-            className="fixed top-[max(0.85rem,env(safe-area-inset-top,0px))] sm:top-16 left-1/2 -translate-x-1/2 z-[120] max-w-[calc(100vw-2rem)] pl-3.5 pr-2 py-2 rounded-2xl bg-slate-900/95 dark:bg-[#111827]/95 text-white text-xs font-bold shadow-2xl border border-slate-700/80 flex items-center gap-2 animate-in fade-in slide-in-from-top-2 duration-200 backdrop-blur-xl pointer-events-auto cursor-pointer"
+            className="fixed top-[max(0.85rem,env(safe-area-inset-top,0px))] sm:top-16 left-1/2 -translate-x-1/2 z-[120] max-w-[calc(100vw-2rem)] pl-3.5 pr-2 py-2 rounded-2xl bg-slate-900/95 dark:bg-[#161618]/95 text-white text-xs font-bold shadow-2xl border border-slate-700/80 flex items-center gap-2 animate-in fade-in slide-in-from-top-2 duration-200 backdrop-blur-xl pointer-events-auto cursor-pointer"
           >
             <Check className="w-3.5 h-3.5 text-teal-400 shrink-0" />
             <span className="truncate">{toastMessage}</span>

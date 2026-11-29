@@ -6,7 +6,7 @@ import {
   Camera,
   MapPin,
   Play,
-  Sparkles,
+  Star,
   ArrowRight,
   Image as ImageIcon,
 } from 'lucide-react';
@@ -97,7 +97,7 @@ export const TravelHubGalleryView: React.FC<TravelHubGalleryViewProps> = ({
                   : 'text-slate-500 dark:text-slate-400'
               }`}
             >
-              <Sparkles className="w-3 h-3 text-amber-500" />
+              <Star className="w-3 h-3 text-amber-500" />
               <span>有故事附註</span>
             </button>
           </div>
@@ -116,7 +116,7 @@ export const TravelHubGalleryView: React.FC<TravelHubGalleryViewProps> = ({
 
       {/* Responsive Masonry Waterfall or Filter Empty State */}
       {visiblePhotos.length === 0 ? (
-        <div className="py-12 px-4 rounded-2xl bg-[#FAF9F6] dark:bg-slate-900/50 border border-[#E5E2DC] dark:border-slate-800 text-center space-y-2.5">
+        <div className="py-12 px-4 rounded-2xl bg-[#FAFAFA] dark:bg-slate-900/50 border border-[#E4E4E7] dark:border-slate-800 text-center space-y-2.5">
           <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
             目前沒有包含文字故事附註的相片
           </p>

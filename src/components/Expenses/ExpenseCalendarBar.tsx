@@ -227,14 +227,14 @@ export const ExpenseCalendarBar: React.FC<ExpenseCalendarBarProps> = ({
   const tripEnd = (trip.endDate || '').slice(0, 10);
 
   return (
-    <div className="rounded-2xl bg-[#FAF9F6] dark:bg-slate-900/60 border border-[#E5E2DC] dark:border-slate-800 overflow-hidden">
+    <div className="rounded-2xl bg-[#FAFAFA] dark:bg-slate-900/60 border border-[#E4E4E7] dark:border-slate-800 overflow-hidden">
       {/* Compact Collapsible Summary Bar */}
       <div className="px-3 py-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={() => setIsExpanded((v) => !v)}
-            className="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-[#E5E2DC] dark:border-slate-700 hover:border-teal-600/60 text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5 transition cursor-pointer shrink-0 shadow-2xs"
+            className="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-[#E4E4E7] dark:border-slate-700 hover:border-teal-600/60 text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5 transition cursor-pointer shrink-0 shadow-2xs"
             aria-expanded={isExpanded}
             title={isExpanded ? '收合月曆' : '展開月曆選擇日期'}
           >
@@ -267,7 +267,7 @@ export const ExpenseCalendarBar: React.FC<ExpenseCalendarBarProps> = ({
           <button
             type="button"
             onClick={() => handleStepDay(-1)}
-            className="min-w-[36px] min-h-[36px] rounded-xl border border-[#E5E2DC] dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition cursor-pointer"
+            className="min-w-[36px] min-h-[36px] rounded-xl border border-[#E4E4E7] dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition cursor-pointer"
             title="前一天"
             aria-label="前一天"
           >
@@ -276,7 +276,7 @@ export const ExpenseCalendarBar: React.FC<ExpenseCalendarBarProps> = ({
           <button
             type="button"
             onClick={() => handleStepDay(1)}
-            className="min-w-[36px] min-h-[36px] rounded-xl border border-[#E5E2DC] dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition cursor-pointer"
+            className="min-w-[36px] min-h-[36px] rounded-xl border border-[#E4E4E7] dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition cursor-pointer"
             title="後一天"
             aria-label="後一天"
           >
@@ -297,7 +297,7 @@ export const ExpenseCalendarBar: React.FC<ExpenseCalendarBarProps> = ({
 
       {/* Collapsible Month Calendar Grid */}
       {isExpanded && (
-        <div className="px-3 pb-3 pt-2 border-t border-[#E5E2DC]/80 dark:border-slate-800 bg-white dark:bg-[#111827] space-y-2.5 animate-in fade-in duration-150">
+        <div className="px-3 pb-3 pt-2 border-t border-[#E4E4E7]/80 dark:border-slate-800 bg-white dark:bg-[#161618] space-y-2.5 animate-in fade-in duration-150">
           {/* Month Header Controls */}
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1">
@@ -327,7 +327,7 @@ export const ExpenseCalendarBar: React.FC<ExpenseCalendarBarProps> = ({
                 <button
                   type="button"
                   onClick={() => setViewMonth(parseYearMonth(tripStart))}
-                  className="px-2 py-1 rounded-lg border border-[#E5E2DC] dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-[#FAF9F6] dark:hover:bg-slate-800 font-semibold transition cursor-pointer"
+                  className="px-2 py-1 rounded-lg border border-[#E4E4E7] dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-[#FAFAFA] dark:hover:bg-slate-800 font-semibold transition cursor-pointer"
                 >
                   行程月份
                 </button>
@@ -338,7 +338,7 @@ export const ExpenseCalendarBar: React.FC<ExpenseCalendarBarProps> = ({
                   setViewMonth(parseYearMonth(todayStr));
                   onSelectDateFilter(todayStr);
                 }}
-                className="px-2 py-1 rounded-lg border border-[#E5E2DC] dark:border-slate-700 text-teal-700 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/50 font-semibold transition cursor-pointer"
+                className="px-2 py-1 rounded-lg border border-[#E4E4E7] dark:border-slate-700 text-teal-700 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/50 font-semibold transition cursor-pointer"
               >
                 今天
               </button>
@@ -349,7 +349,7 @@ export const ExpenseCalendarBar: React.FC<ExpenseCalendarBarProps> = ({
                   className={`px-2 py-1 rounded-lg border font-semibold transition cursor-pointer ${
                     selectedDateFilter === 'pre'
                       ? 'bg-teal-700 border-teal-700 text-white'
-                      : 'border-[#E5E2DC] dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-[#FAF9F6] dark:hover:bg-slate-800'
+                      : 'border-[#E4E4E7] dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-[#FAFAFA] dark:hover:bg-slate-800'
                   }`}
                 >
                   行前
@@ -393,20 +393,20 @@ export const ExpenseCalendarBar: React.FC<ExpenseCalendarBarProps> = ({
                   }
                   className={`min-h-[48px] sm:min-h-[54px] px-0.5 py-1 rounded-xl flex flex-col items-center justify-between transition cursor-pointer select-none border ${
                     isSelected
-                      ? 'bg-teal-700 dark:bg-teal-600 border-teal-700 dark:border-teal-500 text-white shadow-xs'
+                      ? 'bg-zinc-900 dark:bg-zinc-100 border-zinc-900 dark:border-zinc-100 text-white dark:text-zinc-950'
                       : isInTrip
-                      ? 'bg-teal-50/55 dark:bg-teal-950/25 border-teal-200/60 dark:border-teal-900/40 text-slate-900 dark:text-slate-100 hover:border-teal-500'
-                      : 'bg-transparent border-transparent hover:bg-[#FAF9F6] dark:hover:bg-slate-800/70 text-slate-700 dark:text-slate-300'
+                      ? 'bg-zinc-100/75 dark:bg-zinc-800/50 border-zinc-200 dark:border-zinc-700/80 text-zinc-900 dark:text-zinc-100 hover:border-zinc-400'
+                      : 'bg-transparent border-transparent hover:bg-zinc-100/70 dark:hover:bg-zinc-800/60 text-zinc-700 dark:text-zinc-300'
                   }`}
                 >
                   <div className="flex items-center gap-0.5">
                     <span
                       className={`text-xs font-mono tabular-nums leading-none ${
                         isSelected
-                          ? 'font-bold text-white'
+                          ? 'font-bold text-white dark:text-zinc-950'
                           : isToday
-                          ? 'font-black text-teal-700 dark:text-teal-300 underline underline-offset-2'
-                          : 'font-semibold'
+                          ? 'font-bold text-zinc-950 dark:text-white underline underline-offset-2'
+                          : 'font-medium'
                       }`}
                     >
                       {cell.dayNum}
@@ -414,7 +414,7 @@ export const ExpenseCalendarBar: React.FC<ExpenseCalendarBarProps> = ({
                     {matchedDay && (
                       <span
                         className={`hidden sm:inline text-[9px] font-mono leading-none ${
-                          isSelected ? 'text-teal-100' : 'text-teal-600 dark:text-teal-400'
+                          isSelected ? 'text-zinc-300 dark:text-zinc-600' : 'text-zinc-500 dark:text-zinc-400'
                         }`}
                       >
                         D{matchedDay.dayNumber}
@@ -424,10 +424,10 @@ export const ExpenseCalendarBar: React.FC<ExpenseCalendarBarProps> = ({
 
                   {stat ? (
                     <span
-                      className={`text-[9px] sm:text-[10px] font-mono tabular-nums font-bold leading-tight truncate max-w-full px-0.5 ${
+                      className={`text-[9px] sm:text-[10px] font-mono tabular-nums font-semibold leading-tight truncate max-w-full px-0.5 ${
                         isSelected
-                          ? 'text-teal-50'
-                          : 'text-teal-700 dark:text-teal-300'
+                          ? 'text-zinc-200 dark:text-zinc-700'
+                          : 'text-zinc-800 dark:text-zinc-200'
                       }`}
                     >
                       {formatShortCalendarTotal(stat.total, baseCurrency)}

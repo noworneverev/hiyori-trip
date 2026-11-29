@@ -284,7 +284,7 @@ export const ShareTripModal: React.FC<ShareTripModalProps> = ({
                 onToggle={() => setShowQrCode((v) => !v)}
               >
                 <div className="py-5 px-4 text-center space-y-2">
-                  <div className="inline-block p-3 rounded-2xl bg-white shadow-xs border border-[#E5E2DC]">
+                  <div className="inline-block p-3 rounded-2xl bg-white shadow-xs border border-[#E4E4E7]">
                     {qrSvg ? (
                       <svg
                         viewBox={`0 0 ${qrSvg.size} ${qrSvg.size}`}

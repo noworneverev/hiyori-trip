@@ -64,8 +64,8 @@ export class ErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-dvh bg-[#FAF9F6] dark:bg-[#090D16] flex items-center justify-center p-4 pt-[max(1rem,env(safe-area-inset-top,0px))] pb-[max(1rem,env(safe-area-inset-bottom,0px))] text-slate-900 dark:text-slate-100">
-          <div className="max-w-md w-full rounded-3xl bg-white dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-800 p-6 shadow-xl text-center space-y-4">
+        <div className="min-h-dvh bg-[#FAFAFA] dark:bg-[#0C0C0E] flex items-center justify-center p-4 pt-[max(1rem,env(safe-area-inset-top,0px))] pb-[max(1rem,env(safe-area-inset-bottom,0px))] text-slate-900 dark:text-slate-100">
+          <div className="max-w-md w-full rounded-3xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 p-6 shadow-xl text-center space-y-4">
             <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto">
               <AlertTriangle className="w-6 h-6" />
             </div>
@@ -80,7 +80,7 @@ export class ErrorBoundary extends Component<Props, State> {
             </div>
 
             {this.state.error && (
-              <div className="p-3 rounded-xl bg-[#F3F1EC] dark:bg-slate-800/80 text-[11px] font-mono text-left text-slate-600 dark:text-slate-300 overflow-x-auto max-h-24">
+              <div className="p-3 rounded-xl bg-[#F4F4F5] dark:bg-slate-800/80 text-[11px] font-mono text-left text-slate-600 dark:text-slate-300 overflow-x-auto max-h-24">
                 {this.state.error.message}
               </div>
             )}
@@ -107,7 +107,7 @@ export class ErrorBoundary extends Component<Props, State> {
                 className={`w-full min-h-[44px] py-2.5 px-4 rounded-xl border font-semibold text-xs flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer ${
                   this.state.confirmReset
                     ? 'border-rose-600 bg-rose-600 hover:bg-rose-700 text-white font-bold'
-                    : 'border-[#E5E2DC] dark:border-slate-700 hover:bg-[#F3F1EC] dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300'
+                    : 'border-[#E4E4E7] dark:border-slate-700 hover:bg-[#F4F4F5] dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300'
                 }`}
               >
                 <Trash2 className="w-3.5 h-3.5" />

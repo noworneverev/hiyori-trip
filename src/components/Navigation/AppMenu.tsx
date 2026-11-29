@@ -183,7 +183,7 @@ export const AppMenu: React.FC<AppMenuProps> = ({
           expanded={showLangSubmenu}
           onToggle={() => setShowLangSubmenu((v) => !v)}
         >
-          <div className="divide-y divide-[#E5E2DC]/70 dark:divide-slate-800">
+          <div className="divide-y divide-[#E4E4E7]/70 dark:divide-slate-800">
             {LANGUAGE_OPTIONS.map((opt) => (
               <IosCheckmarkRow
                 key={opt.code}
@@ -207,7 +207,7 @@ export const AppMenu: React.FC<AppMenuProps> = ({
           expanded={showScaleSubmenu}
           onToggle={() => setShowScaleSubmenu((v) => !v)}
         >
-          <div className="divide-y divide-[#E5E2DC]/70 dark:divide-slate-800">
+          <div className="divide-y divide-[#E4E4E7]/70 dark:divide-slate-800">
             {ACCESSIBILITY_OPTIONS.map((item) => (
               <IosCheckmarkRow
                 key={item.id}
@@ -234,8 +234,8 @@ export const AppMenu: React.FC<AppMenuProps> = ({
               closeMenu();
             }}
             icon={<Compass className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
-            label={isZh ? '足跡時光庫' : 'Travel Footprint Hub'}
-            subtitle={isZh ? '所有旅程地圖、年鑑統計與全相片畫廊' : 'All trips map, analytics & gallery'}
+            label={isZh ? '所有足跡' : 'All Footprints'}
+            subtitle={isZh ? '跨旅程地圖、統計與相片總覽' : 'Trips map, stats & gallery'}
             trailing={<ChevronRight className="w-4 h-4 text-slate-400" />}
           />
         )}
@@ -431,7 +431,7 @@ export const AppMenu: React.FC<AppMenuProps> = ({
                 </button>
               )}
             </div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed pt-2 border-t border-[#E5E2DC]/70 dark:border-slate-800">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed pt-2 border-t border-[#E4E4E7]/70 dark:border-slate-800">
               {isZh
                 ? '警告：清除將永久刪除本機所有未同步的行程、記帳與照片；建議操作前先匯出 JSON 完整備份。'
                 : 'Warning: Erasing permanently deletes all unsynced local trips, expenses, and photos.'}
@@ -460,7 +460,7 @@ export const AppMenu: React.FC<AppMenuProps> = ({
         }}
         aria-expanded={isOpen}
         aria-haspopup="menu"
-        className="w-11 h-11 sm:w-9 sm:h-9 rounded-xl border border-[#E5E2DC] dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-[#F3F1EC] dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center transition active:scale-95 cursor-pointer shrink-0"
+        className="w-10 h-10 sm:w-8 sm:h-8 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800/80 text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white flex items-center justify-center transition cursor-pointer shrink-0"
         title={isZh ? '功能與設定' : 'Menu & Settings'}
         aria-label={isZh ? '功能與設定' : 'Menu & Settings'}
       >
@@ -502,8 +502,8 @@ export const AppMenu: React.FC<AppMenuProps> = ({
 
       {/* Desktop Popover Menu */}
       {isOpen && !isMobile && (
-        <div className="absolute right-0 top-full mt-2 w-[340px] max-h-[84dvh] flex flex-col overflow-hidden bg-[#FAF9F6] dark:bg-[#090D16] rounded-3xl shadow-2xl border border-[#E5E2DC] dark:border-slate-800 z-50 animate-in fade-in zoom-in-95 duration-150 text-xs">
-          <div className="px-4 py-3 border-b border-[#E5E2DC] dark:border-slate-800 bg-white/90 dark:bg-[#111827]/90 flex items-center justify-between shrink-0">
+        <div className="absolute right-0 top-full mt-2 w-[340px] max-h-[84dvh] flex flex-col overflow-hidden bg-[#FAFAFA] dark:bg-[#0C0C0E] rounded-3xl shadow-2xl border border-[#E4E4E7] dark:border-slate-800 z-50 animate-in fade-in zoom-in-95 duration-150 text-xs">
+          <div className="px-4 py-3 border-b border-[#E4E4E7] dark:border-slate-800 bg-white/90 dark:bg-[#161618]/90 flex items-center justify-between shrink-0">
             <div>
               <p className="font-bold text-xs text-slate-900 dark:text-slate-100">
                 {isZh ? '功能與設定' : 'Menu & Settings'}
@@ -631,7 +631,7 @@ export const AppMenu: React.FC<AppMenuProps> = ({
         typeof document !== 'undefined' &&
         createPortal(
           <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/70 backdrop-blur-xs touch-none overscroll-none px-4 pt-[max(1rem,env(safe-area-inset-top,0px))] pb-[max(1rem,env(safe-area-inset-bottom,0px))] animate-in fade-in duration-150">
-            <div className="bg-white dark:bg-[#111827] rounded-3xl p-6 shadow-2xl border border-[#E5E2DC] dark:border-slate-800 flex flex-col items-center gap-3 text-center max-w-xs animate-in zoom-in-95 duration-150">
+            <div className="bg-white dark:bg-[#161618] rounded-3xl p-6 shadow-2xl border border-[#E4E4E7] dark:border-slate-800 flex flex-col items-center gap-3 text-center max-w-xs animate-in zoom-in-95 duration-150">
               <div className="w-12 h-12 rounded-2xl bg-teal-50 dark:bg-teal-950/80 text-teal-700 dark:text-teal-400 flex items-center justify-center">
                 <RotateCcw className="w-6 h-6 animate-spin" />
               </div>

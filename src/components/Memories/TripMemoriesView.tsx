@@ -45,7 +45,6 @@ import {
   Camera,
   Upload,
   Printer,
-  Sparkles,
   Trash2,
   X,
   Plus,
@@ -1531,13 +1530,13 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
       <div className="no-print space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           {/* Left: Clean 2-Way Segmented Control (相片牆 / 景點足跡) */}
-          <div className="inline-flex p-1 rounded-2xl bg-[#EFECE5] dark:bg-slate-800/90 border border-[#E5E2DC]/80 dark:border-slate-800 gap-1">
+          <div className="inline-flex p-1 rounded-2xl bg-[#F4F4F5] dark:bg-slate-800/90 border border-[#E4E4E7]/80 dark:border-slate-800 gap-1">
             <button
               type="button"
               onClick={() => setViewMode('gallery')}
               className={`min-h-[36px] px-3.5 rounded-xl text-xs transition flex items-center gap-1.5 cursor-pointer ${
                 viewMode === 'gallery' || viewMode === 'polaroid'
-                  ? 'bg-white dark:bg-[#111827] text-teal-800 dark:text-teal-300 font-bold shadow-2xs'
+                  ? 'bg-white dark:bg-[#161618] text-teal-800 dark:text-teal-300 font-bold shadow-2xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-semibold'
               }`}
             >
@@ -1559,7 +1558,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
               onClick={() => setViewMode('itinerary')}
               className={`min-h-[36px] px-3.5 rounded-xl text-xs transition flex items-center gap-1.5 cursor-pointer ${
                 viewMode === 'itinerary'
-                  ? 'bg-white dark:bg-[#111827] text-teal-800 dark:text-teal-300 font-bold shadow-2xs'
+                  ? 'bg-white dark:bg-[#161618] text-teal-800 dark:text-teal-300 font-bold shadow-2xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-semibold'
               }`}
             >
@@ -1580,7 +1579,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
               <button
                 type="button"
                 onClick={handlePrintPolaroids}
-                className="min-h-[38px] px-3 rounded-full bg-white dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-800 text-teal-700 dark:text-teal-300 text-xs font-bold inline-flex items-center gap-1 shadow-2xs cursor-pointer"
+                className="min-h-[38px] px-3 rounded-full bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 text-teal-700 dark:text-teal-300 text-xs font-bold inline-flex items-center gap-1 shadow-2xs cursor-pointer"
                 title="列印拍立得"
               >
                 <Printer className="w-3.5 h-3.5" />
@@ -1594,8 +1593,8 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                 onClick={() => setShowDayFilterBar((v) => !v)}
                 className={`w-10 h-10 rounded-full border flex items-center justify-center transition cursor-pointer ${
                   showDayFilterBar || selectedDayFilter !== 'all'
-                    ? 'bg-teal-700 dark:bg-teal-600 border-teal-700 dark:border-teal-600 text-white shadow-2xs'
-                    : 'bg-white dark:bg-[#111827] border-[#E5E2DC] dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-400'
+                    ? 'bg-zinc-900 dark:bg-zinc-100 border-zinc-900 dark:border-zinc-100 text-white dark:text-zinc-950'
+                    : 'bg-white dark:bg-[#161618] border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white'
                 }`}
                 title={lang === 'zh' ? '依天數篩選' : 'Filter by day'}
                 aria-label={lang === 'zh' ? '依天數篩選' : 'Filter by day'}
@@ -1607,7 +1606,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
             <button
               type="button"
               onClick={() => setShowMoreMenu(true)}
-              className="w-10 h-10 rounded-full bg-white dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-400 flex items-center justify-center transition cursor-pointer"
+              className="w-10 h-10 rounded-full bg-white dark:bg-[#161618] border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white flex items-center justify-center transition cursor-pointer"
               title={lang === 'zh' ? '更多相簿選項' : 'More options'}
               aria-label={lang === 'zh' ? '更多相簿選項' : 'More options'}
             >
@@ -1616,16 +1615,16 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
           </div>
         </div>
 
-        {/* Collapsible Day Filter Strip (Hidden by default when 0 photos, never clutters above-the-fold) */}
+        {/* Collapsible Day Filter Strip */}
         {(showDayFilterBar || selectedDayFilter !== 'all') && (allMemories.length > 0 || viewMode === 'itinerary') && (
           <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar scroll-smooth animate-in fade-in duration-150">
             <button
               type="button"
               onClick={() => setSelectedDayFilter('all')}
-              className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-bold font-mono tabular-nums transition shrink-0 cursor-pointer ${
+              className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-semibold tabular-nums transition shrink-0 cursor-pointer ${
                 selectedDayFilter === 'all'
-                  ? 'bg-teal-700 dark:bg-teal-600 text-white shadow-2xs'
-                  : 'bg-white dark:bg-[#111827] text-slate-600 dark:text-slate-400 border border-[#E5E2DC] dark:border-slate-800'
+                  ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950'
+                  : 'bg-white dark:bg-[#161618] text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-800'
               }`}
             >
               全部 ({allMemories.length})
@@ -1634,10 +1633,10 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedDayFilter('custom')}
-                className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-bold font-mono tabular-nums transition shrink-0 cursor-pointer ${
+                className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-semibold tabular-nums transition shrink-0 cursor-pointer ${
                   selectedDayFilter === 'custom'
-                    ? 'bg-teal-700 dark:bg-teal-600 text-white shadow-2xs'
-                    : 'bg-white dark:bg-[#111827] text-teal-700 dark:text-teal-300 border border-[#E5E2DC] dark:border-slate-800'
+                    ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950'
+                    : 'bg-white dark:bg-[#161618] text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-800'
                 }`}
               >
                 隨拍 ({unassignedMemories.length})
@@ -1650,10 +1649,10 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                   key={day.dayNumber}
                   type="button"
                   onClick={() => setSelectedDayFilter(day.dayNumber)}
-                  className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-bold font-mono tabular-nums transition shrink-0 cursor-pointer ${
+                  className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-semibold tabular-nums transition shrink-0 cursor-pointer ${
                     selectedDayFilter === day.dayNumber
-                      ? 'bg-teal-700 dark:bg-teal-600 text-white shadow-2xs'
-                      : 'bg-white dark:bg-[#111827] text-slate-600 dark:text-slate-400 border border-[#E5E2DC] dark:border-slate-800'
+                      ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950'
+                      : 'bg-white dark:bg-[#161618] text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-800'
                   }`}
                 >
                   D{day.dayNumber}{countInDay > 0 ? ` (${countInDay})` : ''}
@@ -1667,7 +1666,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
         {trip.tripMode === 'memory' &&
           typeof trip.destinationLat !== 'number' &&
           !allMemories.some((m) => typeof m.lat === 'number' && typeof m.lng === 'number') && (
-            <div className="px-3.5 py-2.5 rounded-2xl bg-white dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            <div className="px-3.5 py-2.5 rounded-2xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300">
                 <MapPin className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
                 <span>
@@ -1681,7 +1680,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                   type="button"
                   onClick={handleQuickLocateCity}
                   disabled={isLocatingCity}
-                  className="min-h-[34px] px-3 py-1 rounded-xl bg-[#FAF9F6] dark:bg-slate-800 border border-[#E5E2DC] dark:border-slate-700 hover:border-teal-600 text-teal-700 dark:text-teal-300 font-bold text-[11px] flex items-center gap-1.5 shrink-0 self-start sm:self-auto transition cursor-pointer disabled:opacity-50"
+                  className="min-h-[34px] px-3 py-1 rounded-xl bg-[#FAFAFA] dark:bg-slate-800 border border-[#E4E4E7] dark:border-slate-700 hover:border-teal-600 text-teal-700 dark:text-teal-300 font-bold text-[11px] flex items-center gap-1.5 shrink-0 self-start sm:self-auto transition cursor-pointer disabled:opacity-50"
                 >
                   {isLocatingCity ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <MapPin className="w-3.5 h-3.5" />}
                   <span>{isLocatingCity ? '定位中...' : `定位「${trip.destination || trip.title}」`}</span>
@@ -1715,13 +1714,13 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
           {/* Quiet Inline Visited/All Filter Row (No bulky progress bar or duplicate add button) */}
           {allSpots.length > 0 && (
             <div className="flex items-center justify-between gap-2 px-1">
-              <div className="inline-flex items-center p-0.5 bg-[#EFECE5] dark:bg-slate-800/90 rounded-xl text-xs font-bold">
+              <div className="inline-flex items-center p-0.5 bg-[#F4F4F5] dark:bg-slate-800/90 rounded-xl text-xs font-bold">
                 <button
                   type="button"
                   onClick={() => setFilterVisitedOnly(true)}
                   className={`min-h-[32px] px-3 py-1 rounded-lg transition cursor-pointer flex items-center gap-1 text-[11px] font-mono tabular-nums ${
                     filterVisitedOnly
-                      ? 'bg-white dark:bg-[#111827] text-teal-800 dark:text-teal-300 shadow-2xs'
+                      ? 'bg-white dark:bg-[#161618] text-teal-800 dark:text-teal-300 shadow-2xs'
                       : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
@@ -1733,7 +1732,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                   onClick={() => setFilterVisitedOnly(false)}
                   className={`min-h-[32px] px-3 py-1 rounded-lg transition cursor-pointer flex items-center gap-1 text-[11px] font-mono tabular-nums ${
                     !filterVisitedOnly
-                      ? 'bg-white dark:bg-[#111827] text-teal-800 dark:text-teal-300 shadow-2xs'
+                      ? 'bg-white dark:bg-[#161618] text-teal-800 dark:text-teal-300 shadow-2xs'
                       : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
@@ -1748,8 +1747,8 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
 
           {/* Unassigned / All-trip Custom Snapshots (honors selectedDayFilter) */}
           {unassignedMemories.length > 0 && (selectedDayFilter === 'all' || selectedDayFilter === 'custom') && (
-            <div className="rounded-3xl bg-white dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-800 p-4 sm:p-5 shadow-2xs space-y-3">
-              <div className="flex items-center justify-between pb-2 border-b border-[#E5E2DC] dark:border-slate-800">
+            <div className="rounded-3xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 p-4 sm:p-5 shadow-2xs space-y-3">
+              <div className="flex items-center justify-between pb-2 border-b border-[#E4E4E7] dark:border-slate-800">
                 <div className="flex items-center gap-2">
                   <span className="w-8 h-8 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 flex items-center justify-center font-bold text-sm">
                     ✨
@@ -1849,7 +1848,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
             return (
               <div key={day.dayNumber} className="space-y-3">
                 {/* Day Header */}
-                <div className="flex items-center justify-between pb-1.5 border-b border-[#E5E2DC] dark:border-slate-800">
+                <div className="flex items-center justify-between pb-1.5 border-b border-[#E4E4E7] dark:border-slate-800">
                   <div className="flex items-center gap-2">
                     <span className="font-mono tabular-nums font-bold text-xs text-teal-700 dark:text-teal-400">
                       Day {day.dayNumber}
@@ -1976,7 +1975,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => setLightboxMemory(spotMems[3])}
-                                    className="w-12 h-12 rounded-xl border border-[#E5E2DC] dark:border-slate-700 bg-[#FAF9F6] dark:bg-slate-800 hover:border-teal-500 text-teal-700 dark:text-teal-300 font-mono font-bold text-xs flex items-center justify-center shrink-0 transition cursor-pointer"
+                                    className="w-12 h-12 rounded-xl border border-[#E4E4E7] dark:border-slate-700 bg-[#FAFAFA] dark:bg-slate-800 hover:border-teal-500 text-teal-700 dark:text-teal-300 font-mono font-bold text-xs flex items-center justify-center shrink-0 transition cursor-pointer"
                                     title={`查看全部 ${spotMems.length} 張相片`}
                                   >
                                     +{spotMems.length - 3}
@@ -2283,7 +2282,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
           })}
         </div>
       ) : filteredMemories.length === 0 ? (
-        <div className="rounded-3xl bg-white dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-800 px-6 py-16 text-center space-y-3 mb-24">
+        <div className="rounded-3xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 px-6 py-16 text-center space-y-3 mb-24">
           <div className="w-14 h-14 rounded-full bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-400 flex items-center justify-center mx-auto">
             <Camera className="w-7 h-7 stroke-[1.75]" />
           </div>
@@ -2304,7 +2303,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
           {filteredMemories.map((mem) => (
             <div
               key={mem.id}
-              className="group rounded-2xl sm:rounded-3xl bg-white dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-800 overflow-hidden shadow-2xs hover:shadow-lg transition flex flex-col"
+              className="group rounded-2xl sm:rounded-3xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 overflow-hidden shadow-2xs hover:shadow-lg transition flex flex-col"
             >
               {/* Image Container: Crisp Apple Photos square tile on mobile, 4:3 editorial on sm+ */}
               <div
@@ -2429,7 +2428,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
         /* ================= 2B. AUTHENTIC POLAROID STUDIO PRINT MODE ================= */
         <div id="polaroid-print-area">
           {/* Print Notice (Screen only) */}
-          <div className="no-print p-4 rounded-2xl bg-[#FAF9F6] dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-800 text-slate-800 dark:text-slate-200 text-xs flex items-center justify-between gap-3 mb-5">
+          <div className="no-print p-4 rounded-2xl bg-[#FAFAFA] dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 text-slate-800 dark:text-slate-200 text-xs flex items-center justify-between gap-3 mb-5">
             <div className="flex items-center gap-2.5">
               <Printer className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
               <div>
@@ -2453,7 +2452,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
             {filteredMemories.map((mem, index) => (
               <div
                 key={mem.id}
-                className="polaroid-card w-full max-w-[290px] bg-[#fbfaf5] dark:bg-[#111827] p-3.5 pb-8 rounded-xs shadow-xl border border-[#E5E2DC] dark:border-slate-800 transition-transform duration-300 hover:scale-[1.02] flex flex-col relative group"
+                className="polaroid-card w-full max-w-[290px] bg-[#fbfaf5] dark:bg-[#161618] p-3.5 pb-8 rounded-xs shadow-xl border border-[#E4E4E7] dark:border-slate-800 transition-transform duration-300 hover:scale-[1.02] flex flex-col relative group"
                 style={{
                   transform: `rotate(${(index % 3 - 1) * 0.8}deg)`,
                 }}
@@ -2504,8 +2503,8 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                     <span>
                       {mem.dayNumber ? `Day ${mem.dayNumber}` : 'Trip'} · {mem.date ? formatMonthDaySlash(mem.date) : ''}
                     </span>
-                    <span className="font-bold tracking-widest text-[9px] text-teal-800 dark:text-teal-400">
-                      HIYORI ARCHIVE
+                    <span className="font-medium tracking-wider text-[9px] text-zinc-400 dark:text-zinc-500">
+                      Hiyori
                     </span>
                   </div>
                 </div>
@@ -2679,7 +2678,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                     const existingPhotos = currentSpot?.memoryPhotos || [];
                     if (existingPhotos.length === 0) return null;
                     return (
-                      <div className="p-3 rounded-xl bg-[#FAF9F6] dark:bg-slate-800/60 border border-[#E5E2DC] dark:border-slate-700/80 space-y-2">
+                      <div className="p-3 rounded-xl bg-[#FAFAFA] dark:bg-slate-800/60 border border-[#E4E4E7] dark:border-slate-700/80 space-y-2">
                         <div className="flex items-center justify-between text-[11px]">
                           <span className="font-bold text-slate-700 dark:text-slate-300">
                             已儲存照片 ({existingPhotos.length})
@@ -2693,7 +2692,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                             return (
                               <div
                                 key={pIdx}
-                                className="relative aspect-square rounded-xl overflow-hidden border border-[#E5E2DC] dark:border-slate-700 group"
+                                className="relative aspect-square rounded-xl overflow-hidden border border-[#E4E4E7] dark:border-slate-700 group"
                               >
                                 <MediaImage
                                   tripId={trip.id}
@@ -2885,7 +2884,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                       <button
                         type="button"
                         onClick={() => !isProcessingImage && fileInputRef.current?.click()}
-                        className="w-full aspect-16/9 rounded-2xl border border-dashed border-[#D5D0C5] dark:border-slate-700 hover:border-teal-600 bg-[#FAF9F6] dark:bg-slate-800/40 flex flex-col items-center justify-center p-5 text-center cursor-pointer transition hover:bg-teal-50/30"
+                        className="w-full aspect-16/9 rounded-2xl border border-dashed border-[#D5D0C5] dark:border-slate-700 hover:border-teal-600 bg-[#FAFAFA] dark:bg-slate-800/40 flex flex-col items-center justify-center p-5 text-center cursor-pointer transition hover:bg-teal-50/30"
                       >
                         <div className="w-10 h-10 rounded-2xl bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-400 flex items-center justify-center mb-2">
                           {isProcessingImage ? <Loader2 className="w-5 h-5 animate-spin" /> : <Camera className="w-5 h-5" />}
@@ -2910,7 +2909,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
             <IosInsetGroup header="關聯行程與時間地點">
               {/* iOS Segmented Mode Switcher */}
               <div className="px-3.5 py-2.5">
-                <div className="grid grid-cols-2 p-1 rounded-xl bg-[#F3F1EC] dark:bg-slate-900 gap-1">
+                <div className="grid grid-cols-2 p-1 rounded-xl bg-[#F4F4F5] dark:bg-slate-900 gap-1">
                   <button
                     type="button"
                     onClick={() => {
@@ -2935,7 +2934,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                     }}
                     className={`min-h-[38px] px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
                       !isCustomSpot
-                        ? 'bg-white dark:bg-[#111827] text-teal-700 dark:text-teal-300 shadow-2xs'
+                        ? 'bg-white dark:bg-[#161618] text-teal-700 dark:text-teal-300 shadow-2xs'
                         : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
@@ -2951,12 +2950,12 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                     }}
                     className={`min-h-[38px] px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
                       isCustomSpot
-                        ? 'bg-white dark:bg-[#111827] text-teal-700 dark:text-teal-300 shadow-2xs'
+                        ? 'bg-white dark:bg-[#161618] text-teal-700 dark:text-teal-300 shadow-2xs'
                         : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>自訂隨拍打卡</span>
+                    <MapPin className="w-3.5 h-3.5" />
+                    <span>自訂地點</span>
                   </button>
                 </div>
               </div>
@@ -2973,7 +2972,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                   expanded={activeUploadPicker === 'spot'}
                   onToggle={() => setActiveUploadPicker((prev) => (prev === 'spot' ? 'none' : 'spot'))}
                 >
-                  <div className="max-h-56 overflow-y-auto divide-y divide-[#E5E2DC]/65 dark:divide-slate-800/70">
+                  <div className="max-h-56 overflow-y-auto divide-y divide-[#E4E4E7]/65 dark:divide-slate-800/70">
                     <IosCheckmarkRow
                       label="全行程通用打卡回憶"
                       selected={!uploadSpotId}
@@ -3028,7 +3027,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                     expanded={activeUploadPicker === 'day'}
                     onToggle={() => setActiveUploadPicker((prev) => (prev === 'day' ? 'none' : 'day'))}
                   >
-                    <div className="max-h-52 overflow-y-auto divide-y divide-[#E5E2DC]/65 dark:divide-slate-800/70">
+                    <div className="max-h-52 overflow-y-auto divide-y divide-[#E4E4E7]/65 dark:divide-slate-800/70">
                       <IosCheckmarkRow
                         label="自動依照片日期 / 全行程"
                         subtitle="多天批次上傳時自動對應行程天數"
@@ -3080,7 +3079,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                 expanded={activeUploadPicker === 'mood'}
                 onToggle={() => setActiveUploadPicker((prev) => (prev === 'mood' ? 'none' : 'mood'))}
               >
-                <div className="max-h-56 overflow-y-auto divide-y divide-[#E5E2DC]/65 dark:divide-slate-800/70">
+                <div className="max-h-56 overflow-y-auto divide-y divide-[#E4E4E7]/65 dark:divide-slate-800/70">
                   {PRESET_MOODS.map((m) => (
                     <IosCheckmarkRow
                       key={m.label}
@@ -3157,7 +3156,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
           onTouchEnd={(e) => e.stopPropagation()}
         >
           <div
-            className="max-w-4xl w-full bg-[#111827] rounded-3xl overflow-hidden shadow-2xl border border-slate-800 flex flex-col max-h-full sm:max-h-[95dvh] relative"
+            className="max-w-4xl w-full bg-[#161618] rounded-3xl overflow-hidden shadow-2xl border border-slate-800 flex flex-col max-h-full sm:max-h-[95dvh] relative"
             onClick={(e) => e.stopPropagation()}
             onTouchStart={handleLightboxTouchStart}
             onTouchEnd={handleLightboxTouchEnd}
@@ -3356,7 +3355,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
             )}
 
             {/* Caption & Info Bar */}
-            <div className="p-3.5 sm:p-4 bg-[#111827] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-slate-800">
+            <div className="p-3.5 sm:p-4 bg-[#161618] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-slate-800">
               <div className="space-y-0.5 min-w-0">
                 <div className="flex items-center gap-2">
                   <span className="text-base">{lightboxMemory.mood}</span>
@@ -3560,7 +3559,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                 expanded={editPicker === 'day'}
                 onToggle={() => setEditPicker((p) => (p === 'day' ? 'none' : 'day'))}
               >
-                <div className="max-h-48 overflow-y-auto divide-y divide-[#E5E2DC]/65 dark:divide-slate-800/70">
+                <div className="max-h-48 overflow-y-auto divide-y divide-[#E4E4E7]/65 dark:divide-slate-800/70">
                   <IosCheckmarkRow
                     label="自由漫遊（不綁定天數）"
                     selected={editDayNumber === 'all'}
@@ -3606,7 +3605,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                 expanded={editPicker === 'mood'}
                 onToggle={() => setEditPicker((p) => (p === 'mood' ? 'none' : 'mood'))}
               >
-                <div className="max-h-48 overflow-y-auto divide-y divide-[#E5E2DC]/65 dark:divide-slate-800/70">
+                <div className="max-h-48 overflow-y-auto divide-y divide-[#E4E4E7]/65 dark:divide-slate-800/70">
                   {PRESET_MOODS.map((m) => (
                     <IosCheckmarkRow
                       key={m.label}
@@ -3703,7 +3702,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
             ...(onOpenGlobalHub
               ? [
                   {
-                    label: lang === 'zh' ? '探索足跡時光庫（跨旅程地圖）' : 'World Travel Footprint Hub',
+                    label: lang === 'zh' ? '檢視所有足跡（跨旅程地圖）' : 'All Travel Footprints',
                     onClick: () => {
                       setShowMoreMenu(false);
                       onOpenGlobalHub();
@@ -3782,7 +3781,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
             onClick={() => handleTriggerUpload('', true)}
             aria-label={lang === 'zh' ? '上傳相片' : 'Add photo'}
             title={lang === 'zh' ? '上傳相片' : 'Add photo'}
-            className="no-print fixed right-4 sm:right-6 bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] sm:bottom-6 z-40 w-14 h-14 rounded-full bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white shadow-lg shadow-teal-900/25 flex items-center justify-center transition-transform active:scale-95 cursor-pointer"
+            className="no-print fixed right-4 sm:right-6 bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] sm:bottom-6 z-40 w-13 h-13 rounded-full bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 shadow-lg flex items-center justify-center transition-transform active:scale-95 cursor-pointer"
           >
             <Plus className="w-6 h-6 stroke-[2.5]" />
           </button>,

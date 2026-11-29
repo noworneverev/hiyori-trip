@@ -3,17 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
-    <title>日和手帳 Hiyori - 自由行隨身旅行手帖</title>
-    <meta name="description" content="日和手帳 Hiyori：自由行隨身旅行手帖。支援行程路線地圖導覽、隨行即時天氣、多幣別即時換算記帳、發票拍照管理、行前待辦與離線 PDF 隨行手冊。" />
-    <meta property="og:title" content="日和手帳 Hiyori - 自由行隨身旅行手帖" />
-    <meta property="og:description" content="日和手帳 Hiyori：自由行隨身旅行手帖。支援行程路線地圖導覽、隨行即時天氣、多幣別即時換算記帳、發票拍照管理、行前待辦與離線 PDF 隨行手冊。" />
+    <title>日和 Hiyori · 旅遊行程手帳</title>
+    <meta name="description" content="日和 Hiyori：簡潔的旅遊行程、地圖路線、多幣別記帳、待辦與相簿工具，支援雲端同步與離線使用。" />
+    <meta property="og:title" content="日和 Hiyori · 旅遊行程手帳" />
+    <meta property="og:description" content="日和 Hiyori：簡潔的旅遊行程、地圖路線、多幣別記帳、待辦與相簿工具，支援雲端同步與離線使用。" />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#FAF9F6" id="hiyori-theme-color" />
+    <meta name="theme-color" content="#FAFAFA" id="hiyori-theme-color" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="日和手帳" />
+    <meta name="apple-mobile-web-app-title" content="日和 Hiyori" />
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
     <link rel="icon" type="image/svg+xml" href="./icon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -21,12 +21,12 @@
     <link
       rel="preload"
       as="style"
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&display=swap"
       onload="this.onload=null;this.rel='stylesheet'"
     />
     <noscript>
       <link
-        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&display=swap"
         rel="stylesheet"
       />
     </noscript>
@@ -40,7 +40,7 @@
             ? savedDark === 'true'
             : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
           var root = document.documentElement;
-          var bg = isDark ? '#090D16' : '#FAF9F6';
+          var bg = isDark ? '#0C0C0E' : '#FAFAFA';
           if (isDark) {
             root.classList.add('dark');
             root.style.colorScheme = 'dark';
@@ -83,7 +83,7 @@
       })();
     </script>
   </head>
-  <body class="bg-[#FAF9F6] dark:bg-[#090D16] text-zinc-900 dark:text-slate-100 antialiased selection:bg-teal-600 selection:text-white">
+  <body class="bg-[#FAFAFA] dark:bg-[#0C0C0E] text-zinc-900 dark:text-zinc-100 antialiased selection:bg-zinc-900 selection:text-white dark:selection:bg-zinc-100 dark:selection:text-zinc-950">
     <div id="root">
       <style>
         .hiyori-splash {
@@ -92,28 +92,39 @@
           flex-direction: column;
           align-items: center;
           justify-content: center;
-          background-color: #FAF9F6;
+          background-color: #FAFAFA;
           color: #18181B;
-          font-family: -apple-system, BlinkMacSystemFont, "Plus Jakarta Sans", "Noto Sans TC", sans-serif;
+          font-family: "Inter", "Noto Sans TC", -apple-system, BlinkMacSystemFont, sans-serif;
           padding: max(24px, env(safe-area-inset-top, 0px)) 24px max(24px, env(safe-area-inset-bottom, 0px));
           text-align: center;
         }
+        .hiyori-splash-mark {
+          width: 48px;
+          height: 48px;
+          border-radius: 14px;
+          background: #18181B;
+          color: #FAFAFA;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          margin-bottom: 16px;
+        }
         .hiyori-splash-title { color: #18181B; }
-        .hiyori-splash-sub { color: #0F766E; }
-        html.dark .hiyori-splash { background-color: #090D16; color: #F8FAFC; }
-        html.dark .hiyori-splash-title { color: #F8FAFC; }
-        html.dark .hiyori-splash-sub { color: #2DD4BF; }
+        .hiyori-splash-sub { color: #71717A; }
+        html.dark .hiyori-splash { background-color: #0C0C0E; color: #F4F4F5; }
+        html.dark .hiyori-splash-mark { background: #F4F4F5; color: #09090B; }
+        html.dark .hiyori-splash-title { color: #F4F4F5; }
+        html.dark .hiyori-splash-sub { color: #71717A; }
       </style>
       <div class="hiyori-splash">
-        <div style="width: 64px; height: 64px; border-radius: 20px; background: linear-gradient(135deg, #0e2a2c, #0b1e2e); display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 25px -5px rgba(15, 118, 110, 0.22); margin-bottom: 20px; border: 1px solid rgba(255, 255, 255, 0.14);">
-          <svg width="36" height="36" viewBox="0 0 512 512" fill="none">
-            <circle cx="256" cy="220" r="76" fill="#f97316" />
-            <path d="M 40 432 Q 180 342 320 372 Q 400 388 472 442 L 472 512 L 40 512 Z" fill="#0f766e" />
-            <path d="M 256 315 C 250 350, 290 390, 240 440 C 205 475, 175 490, 155 512 L 212 512 C 235 490, 275 465, 295 435 C 335 385, 280 345, 256 315 Z" fill="#ffffff" opacity="0.9" />
+        <div class="hiyori-splash-mark">
+          <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
+            <circle cx="16" cy="11.5" r="3.5" fill="currentColor" />
+            <path d="M5 24.5C9.5 19.5 13 18 16 18C19 18 22.5 19.5 27 24.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
           </svg>
         </div>
-        <div class="hiyori-splash-title" style="font-weight: 800; font-size: 20px; letter-spacing: -0.01em; margin-bottom: 6px;">日和手帳 Hiyori</div>
-        <div class="hiyori-splash-sub" style="font-size: 13px; font-weight: 600;">自由行隨身手帖 · 載入中...</div>
+        <div class="hiyori-splash-title" style="font-weight: 600; font-size: 16px; letter-spacing: -0.02em; margin-bottom: 4px;">日和 Hiyori</div>
+        <div class="hiyori-splash-sub" style="font-size: 12px;">載入中</div>
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>

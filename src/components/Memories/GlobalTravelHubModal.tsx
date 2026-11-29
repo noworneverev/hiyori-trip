@@ -846,7 +846,7 @@ export const GlobalTravelHubModal: React.FC<GlobalTravelHubModalProps> = ({
             expanded={expandedFilterSection === 'trip'}
             onToggle={() => toggleFilterSection('trip')}
           >
-            <div className="divide-y divide-[#E5E2DC]/60 dark:divide-slate-800/70 max-h-56 overflow-y-auto">
+            <div className="divide-y divide-[#E4E4E7]/60 dark:divide-slate-800/70 max-h-56 overflow-y-auto">
               <IosCheckmarkRow
                 label={`全部旅程 (${uniqueTrips.length})`}
                 selected={selectedTripFilter === 'all'}
@@ -883,7 +883,7 @@ export const GlobalTravelHubModal: React.FC<GlobalTravelHubModalProps> = ({
             expanded={expandedFilterSection === 'dest'}
             onToggle={() => toggleFilterSection('dest')}
           >
-            <div className="divide-y divide-[#E5E2DC]/60 dark:divide-slate-800/70 max-h-56 overflow-y-auto">
+            <div className="divide-y divide-[#E4E4E7]/60 dark:divide-slate-800/70 max-h-56 overflow-y-auto">
               <IosCheckmarkRow
                 label={`全部城市 (${availableDestinations.length})`}
                 selected={selectedDestination === 'all'}
@@ -914,7 +914,7 @@ export const GlobalTravelHubModal: React.FC<GlobalTravelHubModalProps> = ({
           expanded={expandedFilterSection === 'year'}
           onToggle={() => toggleFilterSection('year')}
         >
-          <div className="divide-y divide-[#E5E2DC]/60 dark:divide-slate-800/70 max-h-56 overflow-y-auto">
+          <div className="divide-y divide-[#E4E4E7]/60 dark:divide-slate-800/70 max-h-56 overflow-y-auto">
             <IosCheckmarkRow
               label="全部年份"
               selected={selectedYear === 'all'}
@@ -950,7 +950,7 @@ export const GlobalTravelHubModal: React.FC<GlobalTravelHubModalProps> = ({
           expanded={expandedFilterSection === 'cat'}
           onToggle={() => toggleFilterSection('cat')}
         >
-          <div className="divide-y divide-[#E5E2DC]/60 dark:divide-slate-800/70 max-h-56 overflow-y-auto">
+          <div className="divide-y divide-[#E4E4E7]/60 dark:divide-slate-800/70 max-h-56 overflow-y-auto">
             <IosCheckmarkRow
               label="所有類別"
               selected={selectedCategory === 'all'}
@@ -1012,7 +1012,7 @@ export const GlobalTravelHubModal: React.FC<GlobalTravelHubModalProps> = ({
               </div>
               <div className="min-w-0">
                 <h2 className="font-bold text-base text-slate-900 dark:text-white tracking-tight truncate">
-                  足跡時光庫
+                  所有足跡
                 </h2>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums truncate">
                   {activeFilterCount > 0
@@ -1037,7 +1037,7 @@ export const GlobalTravelHubModal: React.FC<GlobalTravelHubModalProps> = ({
                 type="button"
                 onClick={onClose}
                 className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                aria-label="關閉足跡時光庫"
+                aria-label="關閉足跡檢視"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1103,20 +1103,20 @@ export const GlobalTravelHubModal: React.FC<GlobalTravelHubModalProps> = ({
         {/* Desktop Workbench Body (Left Filter Rail + Main Stage) */}
         <div className="flex-1 min-h-0 flex overflow-hidden">
           {viewMode !== 'review' && (
-            <aside className="hidden lg:flex flex-col w-[288px] shrink-0 border-r border-[#E5E2DC] dark:border-slate-800 bg-[#FAF9F6] dark:bg-[#0B1120] p-4 overflow-y-auto justify-between gap-6">
+            <aside className="hidden lg:flex flex-col w-[288px] shrink-0 border-r border-[#E4E4E7] dark:border-slate-800 bg-[#FAFAFA] dark:bg-[#121214] p-4 overflow-y-auto justify-between gap-6">
               {renderFilterControls()}
 
               {/* Compact Summary Ledger */}
-              <div className="pt-4 border-t border-[#E5E2DC] dark:border-slate-800 space-y-2.5">
+              <div className="pt-4 border-t border-[#E4E4E7] dark:border-slate-800 space-y-2.5">
                 <div className="text-[11px] font-bold text-slate-400">目前篩選結果</div>
                 <div className="grid grid-cols-2 gap-2 font-mono tabular-nums text-xs">
-                  <div className="p-2.5 rounded-xl bg-white dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-800">
+                  <div className="p-2.5 rounded-xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800">
                     <div className="text-[10px] font-sans text-slate-400">足跡行程點</div>
                     <div className="text-base font-bold text-slate-900 dark:text-white mt-0.5">
                       {filteredSpots.length}
                     </div>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-white dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-800">
+                  <div className="p-2.5 rounded-xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800">
                     <div className="text-[10px] font-sans text-slate-400">收錄相片</div>
                     <div className="text-base font-bold text-slate-900 dark:text-white mt-0.5">
                       {filteredGalleryPhotos.length}
@@ -1128,7 +1128,7 @@ export const GlobalTravelHubModal: React.FC<GlobalTravelHubModalProps> = ({
           )}
 
           {/* Main Scrollable Stage (div region avoids duplicate <main> landmark inside modal) */}
-          <div role="region" aria-label="足跡時光庫內容" className="flex-1 min-w-0 overflow-y-auto p-4 sm:p-6 lg:p-7 bg-[#FAF9F6]/60 dark:bg-slate-950/40">
+          <div role="region" aria-label="所有足跡內容" className="flex-1 min-w-0 overflow-y-auto p-4 sm:p-6 lg:p-7 bg-[#FAFAFA]/60 dark:bg-[#0C0C0E]/60">
             <div className="max-w-5xl mx-auto">
               {viewMode === 'map' && (
                 <TravelHubMapView
@@ -1221,7 +1221,7 @@ export const GlobalTravelHubModal: React.FC<GlobalTravelHubModalProps> = ({
                   </div>
 
                   {/* 7-column Grid */}
-                  <div className="bg-white dark:bg-[#111827] rounded-2xl border border-[#E5E2DC] dark:border-slate-800 overflow-hidden">
+                  <div className="bg-white dark:bg-[#161618] rounded-2xl border border-[#E4E4E7] dark:border-slate-800 overflow-hidden">
                     <div className="grid grid-cols-7 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 text-center py-2.5 text-[11px] font-bold text-slate-500 dark:text-slate-400">
                       <span className="text-rose-500">週日</span>
                       <span>週一</span>
@@ -1294,8 +1294,8 @@ export const GlobalTravelHubModal: React.FC<GlobalTravelHubModalProps> = ({
 
                   {/* Selected Date Details */}
                   {selectedCalendarDate && (
-                    <div className="bg-white dark:bg-[#111827] rounded-2xl p-4 sm:p-5 border border-teal-500/40 space-y-4">
-                      <div className="flex items-center justify-between border-b border-[#E5E2DC]/80 dark:border-slate-800 pb-3">
+                    <div className="bg-white dark:bg-[#161618] rounded-2xl p-4 sm:p-5 border border-teal-500/40 space-y-4">
+                      <div className="flex items-center justify-between border-b border-[#E4E4E7]/80 dark:border-slate-800 pb-3">
                         <div>
                           <h4 className="font-bold text-sm sm:text-base text-slate-900 dark:text-white font-mono tabular-nums">
                             {formatDateSlash(selectedCalendarDate)} ({getDayOfWeek(selectedCalendarDate, lang)})
@@ -1446,7 +1446,7 @@ export const GlobalTravelHubModal: React.FC<GlobalTravelHubModalProps> = ({
                     timelineGrouped.map(({ trip, days }) => (
                       <article
                         key={trip.id}
-                        className="bg-white dark:bg-[#111827] rounded-2xl border border-[#E5E2DC] dark:border-slate-800 overflow-hidden"
+                        className="bg-white dark:bg-[#161618] rounded-2xl border border-[#E4E4E7] dark:border-slate-800 overflow-hidden"
                       >
                         <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                           <div>

@@ -525,8 +525,8 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
   return (
     <div className="space-y-5 pb-24 sm:pb-12">
       {/* Header & Toolbar Card */}
-      <div className="rounded-3xl bg-white dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-800 p-5 sm:p-6 shadow-2xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E5E2DC] dark:border-slate-800">
+      <div className="rounded-3xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 p-5 sm:p-6 shadow-2xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E4E4E7] dark:border-slate-800">
           <div>
             <h3 className="font-bold text-slate-900 dark:text-white text-base flex items-center gap-2 flex-wrap">
               <Ticket className="w-5 h-5 text-teal-700 dark:text-teal-400" />
@@ -550,7 +550,7 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
             <button
               type="button"
               onClick={openCreateForm}
-              className="min-h-[44px] sm:min-h-[40px] px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-95 shrink-0 cursor-pointer"
+              className="min-h-[44px] sm:min-h-[40px] px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 font-semibold text-xs flex items-center justify-center gap-1.5 transition active:scale-95 shrink-0 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>{isZh ? '新增訂位憑證' : 'Add Voucher'}</span>
@@ -566,8 +566,8 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
               onClick={() => setFilterCat('all')}
               className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold border transition shrink-0 cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
                 filterCat === 'all'
-                  ? 'bg-teal-700 dark:bg-teal-600 text-white border-teal-700 dark:border-teal-600'
-                  : 'bg-[#FAF9F6] dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-[#E5E2DC] dark:border-slate-700 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 border-zinc-900 dark:border-zinc-100'
+                  : 'bg-[#FAFAFA] dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-[#E4E4E7] dark:border-slate-700 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <span>{isZh ? '全部' : 'All'}</span>
@@ -584,8 +584,8 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
                   onClick={() => setFilterCat(c.key)}
                   className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold border transition shrink-0 cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
                     isActive
-                      ? 'bg-teal-700 dark:bg-teal-600 text-white border-teal-700 dark:border-teal-600'
-                      : 'bg-[#FAF9F6] dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-[#E5E2DC] dark:border-slate-700 hover:text-slate-900 dark:hover:text-white'
+                      ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 border-zinc-900 dark:border-zinc-100'
+                      : 'bg-[#FAFAFA] dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-[#E4E4E7] dark:border-slate-700 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -605,7 +605,7 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={isZh ? '搜尋代號、航班或飯店...' : 'Search code, hotel, flight...'}
-              className="w-full min-h-[42px] sm:min-h-[38px] pl-8 pr-8 py-1.5 rounded-xl bg-[#FAF9F6] dark:bg-slate-900 border border-[#E5E2DC] dark:border-slate-700 text-[16px] sm:text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-teal-600"
+              className="w-full min-h-[42px] sm:min-h-[38px] pl-8 pr-8 py-1.5 rounded-xl bg-[#FAFAFA] dark:bg-slate-900 border border-[#E4E4E7] dark:border-slate-700 text-[16px] sm:text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-teal-600"
             />
             {searchQuery && (
               <button
@@ -662,7 +662,7 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
                   setExpandedFormPicker((prev) => (prev === 'category' ? null : 'category'))
                 }
               >
-                <div className="divide-y divide-[#E5E2DC]/60 dark:divide-slate-800/70">
+                <div className="divide-y divide-[#E4E4E7]/60 dark:divide-slate-800/70">
                   {BOOKING_CATEGORIES.map((c) => {
                     const Icon = c.icon;
                     return (
@@ -757,7 +757,7 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
                 {formVoucherImages.length > 0 && (
                   <div className="grid grid-cols-4 gap-2">
                     {formVoucherImages.map((imgRef, idx) => (
-                      <div key={idx} className="relative aspect-square rounded-xl overflow-hidden border border-[#E5E2DC] dark:border-slate-700 bg-slate-100 dark:bg-slate-900">
+                      <div key={idx} className="relative aspect-square rounded-xl overflow-hidden border border-[#E4E4E7] dark:border-slate-700 bg-slate-100 dark:bg-slate-900">
                         <MediaImage
                           tripId={trip.id}
                           ownerId={trip.ownerId}
@@ -796,7 +796,7 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
                     type="button"
                     disabled={isUploadingImage}
                     onClick={() => fileInputRef.current?.click()}
-                    className="w-full min-h-[44px] rounded-xl border-2 border-dashed border-[#E5E2DC] dark:border-slate-700 hover:border-teal-600 text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
+                    className="w-full min-h-[44px] rounded-xl border-2 border-dashed border-[#E4E4E7] dark:border-slate-700 hover:border-teal-600 text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
                   >
                     {isUploadingImage ? (
                       <>
@@ -828,7 +828,7 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
                   setExpandedFormPicker((prev) => (prev === 'day' ? null : 'day'))
                 }
               >
-                <div className="divide-y divide-[#E5E2DC]/60 dark:divide-slate-800/70 max-h-56 overflow-y-auto">
+                <div className="divide-y divide-[#E4E4E7]/60 dark:divide-slate-800/70 max-h-56 overflow-y-auto">
                   <IosCheckmarkRow
                     label={isZh ? '全程 / 不指定' : 'Whole trip'}
                     selected={!formDayNumber}
@@ -952,8 +952,8 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
 
       {/* Empty State */}
       {filteredEntries.length === 0 ? (
-        <div className="rounded-3xl bg-white dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-800 p-10 text-center space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-[#FAF9F6] dark:bg-slate-800 border border-[#E5E2DC] dark:border-slate-700 flex items-center justify-center mx-auto text-teal-700 dark:text-teal-400">
+        <div className="rounded-3xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 p-10 text-center space-y-3">
+          <div className="w-12 h-12 rounded-2xl bg-[#FAFAFA] dark:bg-slate-800 border border-[#E4E4E7] dark:border-slate-700 flex items-center justify-center mx-auto text-teal-700 dark:text-teal-400">
             <Ticket className="w-6 h-6" />
           </div>
           <div className="space-y-1">
@@ -1004,7 +1004,7 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
               return (
                 <div
                   key={v.id}
-                  className="rounded-2xl bg-white dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-800 shadow-2xs flex flex-col justify-between divide-y divide-[#E5E2DC]/75 dark:divide-slate-800 overflow-hidden"
+                  className="rounded-2xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 shadow-2xs flex flex-col justify-between divide-y divide-[#E4E4E7]/75 dark:divide-slate-800 overflow-hidden"
                 >
                   <div className="px-4 sm:px-5 pt-4 pb-3.5 space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
@@ -1059,7 +1059,7 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
                             })
                           }
                           title={isZh ? '全螢幕出示給櫃檯' : 'Show fullscreen card'}
-                          className="w-10 h-10 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center text-slate-500 hover:text-teal-700 dark:text-slate-400 dark:hover:text-teal-300 hover:bg-[#FAF9F6] dark:hover:bg-slate-800 transition cursor-pointer"
+                          className="w-10 h-10 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center text-slate-500 hover:text-teal-700 dark:text-slate-400 dark:hover:text-teal-300 hover:bg-[#FAFAFA] dark:hover:bg-slate-800 transition cursor-pointer"
                         >
                           <Maximize2 className="w-4 h-4" />
                         </button>
@@ -1069,7 +1069,7 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
                               type="button"
                               onClick={() => openEditForm(v)}
                               title={isZh ? '編輯憑證' : 'Edit voucher'}
-                              className="w-10 h-10 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-[#FAF9F6] dark:hover:bg-slate-800 transition cursor-pointer"
+                              className="w-10 h-10 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-[#FAFAFA] dark:hover:bg-slate-800 transition cursor-pointer"
                             >
                               <Edit2 className="w-4 h-4" />
                             </button>
@@ -1092,7 +1092,7 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
                   </div>
 
                   {/* Flat Hairline Code Band with 1-Tap Copy or Quick Fill */}
-                  <div className="px-4 sm:px-5 py-3 bg-[#FAF9F6]/65 dark:bg-slate-900/40 flex items-center justify-between gap-2.5">
+                  <div className="px-4 sm:px-5 py-3 bg-[#FAFAFA]/65 dark:bg-slate-900/40 flex items-center justify-between gap-2.5">
                     <div className="min-w-0">
                       <span className="text-[11px] text-slate-400 block">
                         {isZh ? '訂位代號 / 確認碼' : 'Booking Code'}
@@ -1124,7 +1124,7 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
                         className={`min-h-[42px] sm:min-h-[38px] px-3.5 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 shrink-0 transition active:scale-95 cursor-pointer ${
                           copiedKey === copyMainId
                             ? 'bg-teal-700 text-white'
-                            : 'bg-white dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:border-teal-600'
+                            : 'bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:border-teal-600'
                         }`}
                       >
                         {copiedKey === copyMainId ? (
@@ -1162,7 +1162,7 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
                               voucherImages: v.voucherImages,
                             })
                           }
-                          className="w-14 h-14 rounded-xl overflow-hidden border border-[#E5E2DC] dark:border-slate-700 shrink-0 hover:scale-105 transition cursor-pointer"
+                          className="w-14 h-14 rounded-xl overflow-hidden border border-[#E4E4E7] dark:border-slate-700 shrink-0 hover:scale-105 transition cursor-pointer"
                           title="點擊全螢幕出示截圖 / QR Code"
                         >
                           <MediaImage
@@ -1274,7 +1274,7 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
             return (
               <div
                 key={entry.id}
-                className="rounded-2xl bg-white dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-800 shadow-2xs flex flex-col justify-between divide-y divide-[#E5E2DC]/75 dark:divide-slate-800 overflow-hidden"
+                className="rounded-2xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 shadow-2xs flex flex-col justify-between divide-y divide-[#E4E4E7]/75 dark:divide-slate-800 overflow-hidden"
               >
                 <div className="px-4 sm:px-5 pt-4 pb-3.5 space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
@@ -1308,7 +1308,7 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
                         })
                       }
                       title={isZh ? '全螢幕出示給櫃檯' : 'Show fullscreen card'}
-                      className="w-10 h-10 sm:w-9 sm:h-9 -mr-1.5 rounded-lg flex items-center justify-center text-slate-500 hover:text-teal-700 hover:bg-[#FAF9F6] dark:hover:bg-slate-800 transition shrink-0 cursor-pointer"
+                      className="w-10 h-10 sm:w-9 sm:h-9 -mr-1.5 rounded-lg flex items-center justify-center text-slate-500 hover:text-teal-700 hover:bg-[#FAFAFA] dark:hover:bg-slate-800 transition shrink-0 cursor-pointer"
                     >
                       <Maximize2 className="w-4 h-4" />
                     </button>
@@ -1319,7 +1319,7 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
                   </h4>
                 </div>
 
-                <div className="px-4 sm:px-5 py-3 bg-[#FAF9F6]/65 dark:bg-slate-900/40 flex items-center justify-between gap-2.5">
+                <div className="px-4 sm:px-5 py-3 bg-[#FAFAFA]/65 dark:bg-slate-900/40 flex items-center justify-between gap-2.5">
                   <div className="min-w-0">
                     <span className="text-[11px] text-slate-400 block">
                       {isZh ? '行程預約代號' : 'Itinerary Booking Code'}
@@ -1335,7 +1335,7 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
                     className={`min-h-[42px] sm:min-h-[38px] px-3.5 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 shrink-0 transition active:scale-95 cursor-pointer ${
                       copiedKey === copyId
                         ? 'bg-teal-700 text-white'
-                        : 'bg-white dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:border-teal-600'
+                        : 'bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:border-teal-600'
                     }`}
                   >
                     {copiedKey === copyId ? (
@@ -1420,7 +1420,7 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
               {counterCard.title}
             </h3>
 
-            <div className="py-5 px-4 rounded-2xl bg-[#FAF9F6] dark:bg-slate-900/80 border border-[#E5E2DC] dark:border-slate-800 text-center space-y-2">
+            <div className="py-5 px-4 rounded-2xl bg-[#FAFAFA] dark:bg-slate-900/80 border border-[#E4E4E7] dark:border-slate-800 text-center space-y-2">
               <span className="text-[11px] font-bold tracking-wider text-slate-400 block">
                 {isZh ? '訂位確認編號 · BOOKING REFERENCE' : 'BOOKING REFERENCE'}
               </span>
@@ -1440,7 +1440,7 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
                 {counterCard.voucherImages.map((imgRef, idx) => (
                   <div
                     key={idx}
-                    className="rounded-2xl overflow-hidden bg-white p-3 border border-[#E5E2DC] shadow-xs"
+                    className="rounded-2xl overflow-hidden bg-white p-3 border border-[#E4E4E7] shadow-xs"
                   >
                     <MediaImage
                       tripId={trip.id}
@@ -1467,7 +1467,7 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
                       </span>
                     </button>
                     {showGeneratedQrInCounter && (
-                      <div className="mt-2 inline-flex flex-col items-center p-4 rounded-2xl bg-white border border-[#E5E2DC] shadow-xs">
+                      <div className="mt-2 inline-flex flex-col items-center p-4 rounded-2xl bg-white border border-[#E4E4E7] shadow-xs">
                         <svg
                           viewBox={`0 0 ${counterQr.size} ${counterQr.size}`}
                           className="w-44 h-44"
@@ -1483,7 +1483,7 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
                 )}
               </div>
             ) : counterQr ? (
-              <div className="flex flex-col items-center py-4 px-5 rounded-2xl bg-white border border-[#E5E2DC] shadow-xs space-y-2">
+              <div className="flex flex-col items-center py-4 px-5 rounded-2xl bg-white border border-[#E4E4E7] shadow-xs space-y-2">
                 <svg
                   viewBox={`0 0 ${counterQr.size} ${counterQr.size}`}
                   className="w-48 h-48 sm:w-52 sm:h-52"
@@ -1547,7 +1547,7 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
             <button
               type="button"
               onClick={() => handleCopy(counterCard.bookingCode, 'counter-modal-copy')}
-              className="w-full min-h-[48px] rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-bold text-sm flex items-center justify-center gap-2 transition active:scale-[0.99] cursor-pointer"
+              className="w-full min-h-[48px] rounded-xl bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 font-semibold text-sm flex items-center justify-center gap-2 transition active:scale-[0.99] cursor-pointer"
             >
               {copiedKey === 'counter-modal-copy' ? (
                 <>

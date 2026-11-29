@@ -34,22 +34,22 @@ export function useDarkMode() {
   useEffect(() => {
     const root = document.documentElement;
     const body = document.body;
-    const themeColor = isDark ? '#090D16' : '#FAF9F6';
+    const themeColor = isDark ? '#0C0C0E' : '#FAFAFA';
 
     if (isDark) {
       root.classList.add('dark');
-      root.style.backgroundColor = '#090D16';
+      root.style.backgroundColor = '#0C0C0E';
       root.style.colorScheme = 'dark';
       if (body) {
-        body.style.backgroundColor = '#090D16';
+        body.style.backgroundColor = '#0C0C0E';
         body.style.colorScheme = 'dark';
       }
     } else {
       root.classList.remove('dark');
-      root.style.backgroundColor = '#FAF9F6';
+      root.style.backgroundColor = '#FAFAFA';
       root.style.colorScheme = 'light';
       if (body) {
-        body.style.backgroundColor = '#FAF9F6';
+        body.style.backgroundColor = '#FAFAFA';
         body.style.colorScheme = 'light';
       }
     }

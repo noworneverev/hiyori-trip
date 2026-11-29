@@ -354,7 +354,7 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
         } transition-colors ${
           isFocused
             ? 'bg-teal-50/35 dark:bg-teal-950/20'
-            : 'md:hover:bg-[#FAF9F6] md:dark:hover:bg-slate-900/40'
+            : 'md:hover:bg-[#FAFAFA] md:dark:hover:bg-slate-900/40'
         }`}
       >
         {/* Left Circular Reminder Checkbox (44px touch target) */}
@@ -370,8 +370,8 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
           <span
             className={`w-[22px] h-[22px] rounded-full border-2 flex items-center justify-center transition-all ${
               todo.completed
-                ? 'bg-teal-700 dark:bg-teal-500 border-teal-700 dark:border-teal-500 text-white'
-                : 'border-slate-300 dark:border-slate-600 group-hover/chk:border-teal-600 dark:group-hover/chk:border-teal-400'
+                ? 'bg-zinc-900 dark:bg-zinc-100 border-zinc-900 dark:border-zinc-100 text-white dark:text-zinc-950'
+                : 'border-zinc-300 dark:border-zinc-600 group-hover/chk:border-zinc-700 dark:group-hover/chk:border-zinc-300'
             }`}
           >
             {todo.completed && <Check className="w-3.5 h-3.5 stroke-[2.75]" />}
@@ -467,7 +467,7 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
           canEdit={canEdit}
           onOpenChange={setOpenSwipeId}
           onDelete={() => handleDeleteTodo(todo.id)}
-          containerClassName="bg-white dark:bg-[#111827]"
+          containerClassName="bg-white dark:bg-[#161618]"
         >
           {rowInner}
         </SwipeableActionRow>
@@ -484,7 +484,7 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
         <div
           className={`flex items-center gap-1.5 ${
             compact ? 'px-3 py-2' : 'px-3.5 sm:px-5 py-2.5'
-          } border-b border-[#E5E2DC]/80 dark:border-slate-800 bg-[#FAF9F6]/60 dark:bg-slate-900/30`}
+          } border-b border-[#E4E4E7]/80 dark:border-slate-800 bg-[#FAFAFA]/60 dark:bg-slate-900/30`}
         >
           <div className="min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] -ml-2 flex items-center justify-center shrink-0">
             <span className="w-[22px] h-[22px] rounded-full bg-teal-700 dark:bg-teal-600 text-white flex items-center justify-center shadow-2xs">
@@ -536,14 +536,14 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
           </p>
         </div>
       ) : (
-        <div className="divide-y divide-[#E5E2DC]/70 dark:divide-slate-800/80">
+        <div className="divide-y divide-[#E4E4E7]/70 dark:divide-slate-800/80">
           {pendingTodos.map((todo) => renderReminderRow(todo, true))}
         </div>
       )}
 
       {/* Collapsible Completed Section */}
       {completedTodos.length > 0 && (
-        <div className="border-t border-[#E5E2DC] dark:border-slate-800 bg-[#FAF9F6]/70 dark:bg-slate-900/40">
+        <div className="border-t border-[#E4E4E7] dark:border-slate-800 bg-[#FAFAFA]/70 dark:bg-slate-900/40">
           <div className="px-4 sm:px-5 min-h-[44px] flex items-center justify-between">
             <button
               type="button"
@@ -568,7 +568,7 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
           </div>
 
           {showCompleted && (
-            <div className="divide-y divide-[#E5E2DC]/60 dark:divide-slate-800/60 border-t border-[#E5E2DC]/60 dark:border-slate-800/60 opacity-75">
+            <div className="divide-y divide-[#E4E4E7]/60 dark:divide-slate-800/60 border-t border-[#E4E4E7]/60 dark:border-slate-800/60 opacity-75">
               {completedTodos.map((todo) => renderReminderRow(todo, false))}
             </div>
           )}
@@ -651,7 +651,7 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
               />
 
               {detailHasDate && (
-                <div className="px-4 py-3 space-y-2.5 bg-[#FAF9F6]/65 dark:bg-slate-900/40 animate-in fade-in duration-150">
+                <div className="px-4 py-3 space-y-2.5 bg-[#FAFAFA]/65 dark:bg-slate-900/40 animate-in fade-in duration-150">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <button
                       type="button"
@@ -659,7 +659,7 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
                       className={`min-h-[38px] sm:min-h-[34px] px-3 py-1 rounded-xl text-xs font-semibold border transition cursor-pointer ${
                         detailDueDate === todayStr
                           ? 'bg-teal-700 text-white border-teal-700'
-                          : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-[#E5E2DC] dark:border-slate-700'
+                          : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-[#E4E4E7] dark:border-slate-700'
                       }`}
                     >
                       今天
@@ -670,7 +670,7 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
                       className={`min-h-[38px] sm:min-h-[34px] px-3 py-1 rounded-xl text-xs font-semibold border transition cursor-pointer ${
                         detailDueDate === tomorrowStr
                           ? 'bg-teal-700 text-white border-teal-700'
-                          : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-[#E5E2DC] dark:border-slate-700'
+                          : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-[#E4E4E7] dark:border-slate-700'
                       }`}
                     >
                       明天
@@ -682,7 +682,7 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
                         className={`min-h-[38px] sm:min-h-[34px] px-3 py-1 rounded-xl text-xs font-semibold border transition cursor-pointer ${
                           detailDueDate === dayBeforeTripStr
                             ? 'bg-teal-700 text-white border-teal-700'
-                            : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-[#E5E2DC] dark:border-slate-700'
+                            : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-[#E4E4E7] dark:border-slate-700'
                         }`}
                       >
                         出發前 1 天
@@ -706,7 +706,7 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
                     type="date"
                     value={detailDueDate}
                     onChange={(e) => setDetailDueDate(e.target.value)}
-                    className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-[#E5E2DC] dark:border-slate-700 text-[16px] sm:text-sm font-mono tabular-nums text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-teal-600"
+                    className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-[#E4E4E7] dark:border-slate-700 text-[16px] sm:text-sm font-mono tabular-nums text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-teal-600"
                   />
                 </div>
               )}
@@ -781,7 +781,7 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
                 }}
               />
               {addSheetHasDate && (
-                <div className="px-4 py-3 space-y-2.5 bg-[#FAF9F6]/70 dark:bg-slate-900/40 animate-in fade-in duration-150">
+                <div className="px-4 py-3 space-y-2.5 bg-[#FAFAFA]/70 dark:bg-slate-900/40 animate-in fade-in duration-150">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <button
                       type="button"
@@ -789,7 +789,7 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
                       className={`min-h-[38px] sm:min-h-[34px] px-3 py-1 rounded-xl text-xs font-semibold border transition cursor-pointer ${
                         addSheetDueDate === todayStr
                           ? 'bg-teal-700 text-white border-teal-700'
-                          : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-[#E5E2DC] dark:border-slate-700'
+                          : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-[#E4E4E7] dark:border-slate-700'
                       }`}
                     >
                       今天
@@ -800,7 +800,7 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
                       className={`min-h-[38px] sm:min-h-[34px] px-3 py-1 rounded-xl text-xs font-semibold border transition cursor-pointer ${
                         addSheetDueDate === tomorrowStr
                           ? 'bg-teal-700 text-white border-teal-700'
-                          : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-[#E5E2DC] dark:border-slate-700'
+                          : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-[#E4E4E7] dark:border-slate-700'
                       }`}
                     >
                       明天
@@ -812,7 +812,7 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
                         className={`min-h-[38px] sm:min-h-[34px] px-3 py-1 rounded-xl text-xs font-semibold border transition cursor-pointer ${
                           addSheetDueDate === dayBeforeTripStr
                             ? 'bg-teal-700 text-white border-teal-700'
-                            : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-[#E5E2DC] dark:border-slate-700'
+                            : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-[#E4E4E7] dark:border-slate-700'
                         }`}
                       >
                         出發前 1 天
@@ -823,7 +823,7 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
                     type="date"
                     value={addSheetDueDate}
                     onChange={(e) => setAddSheetDueDate(e.target.value)}
-                    className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-[#E5E2DC] dark:border-slate-700 text-[16px] sm:text-sm font-mono tabular-nums text-slate-900 dark:text-white outline-none focus:border-teal-600"
+                    className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-[#E4E4E7] dark:border-slate-700 text-[16px] sm:text-sm font-mono tabular-nums text-slate-900 dark:text-white outline-none focus:border-teal-600"
                   />
                 </div>
               )}

@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { Trip, TodoItem } from '../../types/itinerary';
 import { Language } from '../../utils/i18n';
-import { CheckSquare, Sparkles } from 'lucide-react';
+import { CheckSquare, ListPlus } from 'lucide-react';
 import { RemindersTodoList } from '../Todos/RemindersTodoList';
 
 interface PackingTabProps {
@@ -86,8 +86,8 @@ export const PackingTab: React.FC<PackingTabProps> = ({
   return (
     <div className="relative pb-24 max-w-3xl mx-auto">
       {/* Native iPhone Reminders-style To-Do Checklist */}
-      <div className="rounded-3xl bg-white dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-800 shadow-2xs overflow-hidden">
-        <div className="px-4 sm:px-5 py-3.5 border-b border-[#E5E2DC] dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5">
+      <div className="rounded-3xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 shadow-2xs overflow-hidden">
+        <div className="px-4 sm:px-5 py-3.5 border-b border-[#E4E4E7] dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-400 flex items-center justify-center shrink-0">
               <CheckSquare className="w-4 h-4" />
@@ -106,18 +106,18 @@ export const PackingTab: React.FC<PackingTabProps> = ({
             <button
               type="button"
               onClick={handleLoadRecommendedTodos}
-              className="min-h-[40px] sm:min-h-[36px] px-3 py-1.5 rounded-xl border border-[#E5E2DC] dark:border-slate-700 bg-[#FAF9F6] dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition cursor-pointer"
+              className="min-h-[40px] sm:min-h-[36px] px-3 py-1.5 rounded-xl border border-[#E4E4E7] dark:border-slate-700 bg-[#FAFAFA] dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition cursor-pointer"
             >
-              <Sparkles className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-              <span>{isZh ? '載入常用範本' : 'Load Defaults'}</span>
+              <ListPlus className="w-3.5 h-3.5 text-zinc-600 dark:text-zinc-400" />
+              <span>{isZh ? '常用清單' : 'Load Defaults'}</span>
             </button>
           )}
         </div>
 
         {todos.length > 0 && (
-          <div className="w-full bg-[#FAF9F6] dark:bg-slate-900 h-1 overflow-hidden">
+          <div className="w-full bg-[#FAFAFA] dark:bg-slate-900 h-1 overflow-hidden">
             <div
-              className="bg-teal-700 dark:bg-teal-500 h-full transition-all duration-300"
+              className="bg-zinc-900 dark:bg-zinc-100 h-full transition-all duration-300"
               style={{ width: `${progressPercent}%` }}
             />
           </div>

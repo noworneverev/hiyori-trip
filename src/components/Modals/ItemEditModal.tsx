@@ -36,7 +36,7 @@ import {
   Train,
   Hotel,
   ShoppingBag,
-  Sparkles,
+  Compass,
   Pin,
   Camera,
   Trash2,
@@ -77,7 +77,7 @@ const CATEGORIES: {
   { type: 'transport', label: '交通移動', icon: Train, color: 'text-sky-700 dark:text-sky-300' },
   { type: 'hotel', label: '住宿飯店', icon: Hotel, color: 'text-violet-700 dark:text-violet-300' },
   { type: 'shopping', label: '購物採買', icon: ShoppingBag, color: 'text-pink-700 dark:text-pink-300' },
-  { type: 'activity', label: '特色體驗', icon: Sparkles, color: 'text-rose-700 dark:text-rose-300' },
+  { type: 'activity', label: '體驗活動', icon: Compass, color: 'text-rose-700 dark:text-rose-300' },
   { type: 'other', label: '其他行程', icon: Pin, color: 'text-slate-700 dark:text-slate-300' },
 ];
 
@@ -522,7 +522,7 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
             expanded={categoryExpanded}
             onToggle={() => setCategoryExpanded((v) => !v)}
           >
-            <div className="divide-y divide-[#E5E2DC]/70 dark:divide-slate-800/80">
+            <div className="divide-y divide-[#E4E4E7]/70 dark:divide-slate-800/80">
               {CATEGORIES.map((cat) => {
                 const CatIcon = cat.icon;
                 return (
@@ -572,7 +572,7 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
                     type="time"
                     value={startTime}
                     onChange={(e) => setStartTime(e.target.value)}
-                    className="w-full min-h-[42px] px-3 py-1.5 rounded-xl border border-[#E5E2DC] dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-mono tabular-nums font-bold text-[16px] sm:text-xs outline-none focus:border-teal-600"
+                    className="w-full min-h-[42px] px-3 py-1.5 rounded-xl border border-[#E4E4E7] dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-mono tabular-nums font-bold text-[16px] sm:text-xs outline-none focus:border-teal-600"
                   />
                 </div>
 
@@ -586,7 +586,7 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
                         type="time"
                         value={endTime}
                         onChange={(e) => setEndTime(e.target.value)}
-                        className="w-full min-h-[42px] px-3 py-1.5 rounded-xl border border-[#E5E2DC] dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-mono tabular-nums font-bold text-[16px] sm:text-xs outline-none focus:border-teal-600"
+                        className="w-full min-h-[42px] px-3 py-1.5 rounded-xl border border-[#E4E4E7] dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-mono tabular-nums font-bold text-[16px] sm:text-xs outline-none focus:border-teal-600"
                       />
                       <button
                         type="button"
@@ -606,7 +606,7 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setShowEndTimeInput(true)}
-                      className="min-h-[42px] px-3 py-2 rounded-xl border border-dashed border-[#E5E2DC] dark:border-slate-700 hover:border-teal-600 text-slate-600 dark:text-slate-300 text-xs font-semibold transition cursor-pointer"
+                      className="min-h-[42px] px-3 py-2 rounded-xl border border-dashed border-[#E4E4E7] dark:border-slate-700 hover:border-teal-600 text-slate-600 dark:text-slate-300 text-xs font-semibold transition cursor-pointer"
                     >
                       + 結束時間
                     </button>
@@ -635,7 +635,7 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
                     key={btn.label}
                     type="button"
                     onClick={btn.onClick}
-                    className="min-h-[34px] px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-[#E5E2DC] dark:border-slate-700 hover:border-teal-600 text-slate-700 dark:text-slate-200 font-mono tabular-nums font-semibold shrink-0 cursor-pointer"
+                    className="min-h-[34px] px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-[#E4E4E7] dark:border-slate-700 hover:border-teal-600 text-slate-700 dark:text-slate-200 font-mono tabular-nums font-semibold shrink-0 cursor-pointer"
                   >
                     {btn.label}
                   </button>
@@ -687,7 +687,7 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
                       }
                     }}
                     placeholder="搜尋地名，或貼上 Google Maps 連結..."
-                    className="min-w-0 flex-1 min-h-[40px] px-3 py-1.5 text-[16px] sm:text-xs bg-white dark:bg-slate-900 rounded-xl border border-[#E5E2DC] dark:border-slate-700 text-slate-900 dark:text-slate-100 outline-none focus:border-teal-600"
+                    className="min-w-0 flex-1 min-h-[40px] px-3 py-1.5 text-[16px] sm:text-xs bg-white dark:bg-slate-900 rounded-xl border border-[#E4E4E7] dark:border-slate-700 text-slate-900 dark:text-slate-100 outline-none focus:border-teal-600"
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') {
                         e.preventDefault();
@@ -747,7 +747,7 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
                 )}
 
                 {searchResults.length > 0 && (
-                  <div className="bg-white dark:bg-slate-900 rounded-xl border border-[#E5E2DC] dark:border-slate-700 max-h-44 overflow-y-auto divide-y divide-[#E5E2DC]/60 dark:divide-slate-800">
+                  <div className="bg-white dark:bg-slate-900 rounded-xl border border-[#E4E4E7] dark:border-slate-700 max-h-44 overflow-y-auto divide-y divide-[#E4E4E7]/60 dark:divide-slate-800">
                     {searchResults.map((res, i) => (
                       <button
                         type="button"
@@ -766,7 +766,7 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
                 )}
               </div>
 
-              <div className="rounded-xl bg-white dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-800 divide-y divide-[#E5E2DC]/75 dark:divide-slate-800">
+              <div className="rounded-xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 divide-y divide-[#E4E4E7]/75 dark:divide-slate-800">
                 <div className="px-3.5 py-2 space-y-1 sm:space-y-0 sm:flex sm:items-center sm:justify-between sm:gap-3">
                   <label className="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 shrink-0 block">
                     地標名稱
@@ -821,7 +821,7 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
                     value={latText}
                     onChange={(e) => setLatText(e.target.value)}
                     placeholder="緯度 (-90 ~ 90)"
-                    className="w-full min-h-[40px] px-2.5 bg-white dark:bg-slate-900 rounded-xl border border-[#E5E2DC] dark:border-slate-700 font-mono text-[16px] sm:text-xs outline-none focus:border-teal-600"
+                    className="w-full min-h-[40px] px-2.5 bg-white dark:bg-slate-900 rounded-xl border border-[#E4E4E7] dark:border-slate-700 font-mono text-[16px] sm:text-xs outline-none focus:border-teal-600"
                   />
                   <input
                     type="text"
@@ -829,7 +829,7 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
                     value={lngText}
                     onChange={(e) => setLngText(e.target.value)}
                     placeholder="經度 (-180 ~ 180)"
-                    className="w-full min-h-[40px] px-2.5 bg-white dark:bg-slate-900 rounded-xl border border-[#E5E2DC] dark:border-slate-700 font-mono text-[16px] sm:text-xs outline-none focus:border-teal-600"
+                    className="w-full min-h-[40px] px-2.5 bg-white dark:bg-slate-900 rounded-xl border border-[#E4E4E7] dark:border-slate-700 font-mono text-[16px] sm:text-xs outline-none focus:border-teal-600"
                   />
                 </div>
               )}
@@ -853,7 +853,7 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
                     key={chip}
                     type="button"
                     onClick={() => appendTransitChip(chip)}
-                    className="min-h-[32px] px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-[#E5E2DC] dark:border-slate-700 hover:border-teal-600 text-[11px] font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+                    className="min-h-[32px] px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-[#E4E4E7] dark:border-slate-700 hover:border-teal-600 text-[11px] font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
                   >
                     +{chip}
                   </button>
@@ -864,7 +864,7 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
                 value={transportNote}
                 onChange={(e) => setTransportNote(e.target.value)}
                 placeholder="例如：地鐵 7 號出口直達、步行 3 分鐘..."
-                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E5E2DC] dark:border-slate-700 bg-white dark:bg-slate-900 text-[16px] sm:text-xs outline-none focus:border-teal-600"
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E4E4E7] dark:border-slate-700 bg-white dark:bg-slate-900 text-[16px] sm:text-xs outline-none focus:border-teal-600"
               />
             </div>
           </IosDisclosureRow>
@@ -916,7 +916,7 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="例如：門票須出示護照、必點招牌餐點、最後入場時間..."
-              className="w-full p-3 rounded-xl border border-[#E5E2DC] dark:border-slate-700 bg-[#FAF9F6] dark:bg-slate-900/70 text-[16px] sm:text-xs text-slate-900 dark:text-slate-100 outline-none focus:border-teal-600 leading-relaxed"
+              className="w-full p-3 rounded-xl border border-[#E4E4E7] dark:border-slate-700 bg-[#FAFAFA] dark:bg-slate-900/70 text-[16px] sm:text-xs text-slate-900 dark:text-slate-100 outline-none focus:border-teal-600 leading-relaxed"
             />
           </div>
         </IosInsetGroup>
@@ -945,7 +945,7 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
                     className={`w-8 h-8 rounded-xl text-sm flex items-center justify-center transition shrink-0 cursor-pointer ${
                       memoryMood === emoji
                         ? 'bg-teal-700 text-white shadow-2xs scale-105'
-                        : 'bg-white dark:bg-slate-800 border border-[#E5E2DC] dark:border-slate-700'
+                        : 'bg-white dark:bg-slate-800 border border-[#E4E4E7] dark:border-slate-700'
                     }`}
                   >
                     {emoji}
@@ -967,7 +967,7 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
                     type="button"
                     onClick={() => photoInputRef.current?.click()}
                     disabled={isUploadingPhoto || memoryPhotos.length >= 3}
-                    className="w-full min-h-[42px] px-3 border border-dashed border-[#E5E2DC] dark:border-slate-700 hover:border-teal-600 disabled:opacity-50 bg-white dark:bg-slate-800/80 rounded-xl flex items-center justify-center gap-2 text-teal-700 dark:text-teal-300 text-xs font-semibold transition cursor-pointer"
+                    className="w-full min-h-[42px] px-3 border border-dashed border-[#E4E4E7] dark:border-slate-700 hover:border-teal-600 disabled:opacity-50 bg-white dark:bg-slate-800/80 rounded-xl flex items-center justify-center gap-2 text-teal-700 dark:text-teal-300 text-xs font-semibold transition cursor-pointer"
                   >
                     <ImageIcon className="w-4 h-4" />
                     <span>
@@ -991,7 +991,7 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
                   {memoryPhotos.map((photo, idx) => (
                     <div
                       key={idx}
-                      className="relative rounded-xl overflow-hidden border border-[#E5E2DC] dark:border-slate-700 aspect-square"
+                      className="relative rounded-xl overflow-hidden border border-[#E4E4E7] dark:border-slate-700 aspect-square"
                     >
                       <MediaImage
                         src={photo}
@@ -1016,7 +1016,7 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
                 </div>
               )}
 
-              <div className="pt-2 border-t border-[#E5E2DC]/75 dark:border-slate-800 space-y-1.5">
+              <div className="pt-2 border-t border-[#E4E4E7]/75 dark:border-slate-800 space-y-1.5">
                 <div className="flex items-center justify-between text-[11px]">
                   <span className="font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1">
                     <ExternalLink className="w-3 h-3 text-teal-700 dark:text-teal-400" />
@@ -1039,7 +1039,7 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
                   value={googlePhotosUrl}
                   onChange={(e) => setGooglePhotosUrl(e.target.value)}
                   placeholder="https://photos.app.goo.gl/..."
-                  className="w-full min-h-[40px] px-3 py-1.5 rounded-xl border border-[#E5E2DC] dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-[16px] sm:text-xs outline-none focus:border-teal-600"
+                  className="w-full min-h-[40px] px-3 py-1.5 rounded-xl border border-[#E4E4E7] dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-[16px] sm:text-xs outline-none focus:border-teal-600"
                 />
               </div>
             </div>

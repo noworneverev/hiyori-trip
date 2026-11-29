@@ -25,7 +25,7 @@ import {
   X,
   Calendar,
   MapPin,
-  Sparkles,
+  FileText,
   Loader2,
   ClipboardPaste,
   Image as ImageIcon,
@@ -790,13 +790,13 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y p-4 sm:p-5 space-y-5 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))]">
         {/* Creation Mode Switcher: Plan New Trip vs Quick Memory Archive */}
         {!isEditing && (
-          <div className="grid grid-cols-2 p-1 rounded-xl bg-[#EFECE5] dark:bg-slate-800/90 gap-1">
+          <div className="grid grid-cols-2 p-1 rounded-xl bg-[#F4F4F5] dark:bg-slate-800/90 gap-1">
             <button
               type="button"
               onClick={() => setTripMode('planner')}
               className={`min-h-[38px] sm:min-h-[34px] px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
                 tripMode === 'planner'
-                  ? 'bg-white dark:bg-[#111827] text-slate-900 dark:text-white shadow-xs font-bold'
+                  ? 'bg-white dark:bg-[#161618] text-slate-900 dark:text-white shadow-xs font-bold'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
@@ -808,7 +808,7 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
               onClick={() => setTripMode('memory')}
               className={`min-h-[38px] sm:min-h-[34px] px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
                 tripMode === 'memory'
-                  ? 'bg-white dark:bg-[#111827] text-slate-900 dark:text-white shadow-xs font-bold'
+                  ? 'bg-white dark:bg-[#161618] text-slate-900 dark:text-white shadow-xs font-bold'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
@@ -851,7 +851,7 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
                 className={`p-4 text-center transition cursor-pointer ${
                   isDraggingPhotos
                     ? 'bg-teal-50/70 dark:bg-teal-950/40'
-                    : 'hover:bg-[#FAF9F6] dark:hover:bg-slate-800/40'
+                    : 'hover:bg-[#FAFAFA] dark:hover:bg-slate-800/40'
                 }`}
               >
                 {isProcessingPhotos ? (
@@ -953,7 +953,7 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
                     {batchPhotos.map((p) => (
                       <div
                         key={p.id}
-                        className="relative aspect-square rounded-xl overflow-hidden border border-[#E5E2DC] dark:border-slate-700 bg-slate-100 dark:bg-slate-800"
+                        className="relative aspect-square rounded-xl overflow-hidden border border-[#E4E4E7] dark:border-slate-700 bg-slate-100 dark:bg-slate-800"
                       >
                         <MediaImage
                           tripId={draftTripId}
@@ -1040,7 +1040,7 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
               )}
 
               {geoSearchDone && geoResults.length > 0 && (
-                <div className="rounded-xl border border-[#E5E2DC] dark:border-slate-700 bg-[#FAF9F6] dark:bg-slate-900 divide-y divide-[#E5E2DC]/60 dark:divide-slate-800 max-h-32 overflow-y-auto">
+                <div className="rounded-xl border border-[#E4E4E7] dark:border-slate-700 bg-[#FAFAFA] dark:bg-slate-900 divide-y divide-[#E4E4E7]/60 dark:divide-slate-800 max-h-32 overflow-y-auto">
                   {geoResults.map((g, i) => (
                     <button
                       key={i}
@@ -1100,7 +1100,7 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
                           setStartDate(e.target.value);
                           if (e.target.value > endDate) setEndDate(e.target.value);
                         }}
-                        className="w-full min-h-[42px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-[#E5E2DC] dark:border-slate-700 text-[16px] sm:text-xs text-slate-900 dark:text-slate-100 font-mono tabular-nums outline-none focus:border-teal-600"
+                        className="w-full min-h-[42px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-[#E4E4E7] dark:border-slate-700 text-[16px] sm:text-xs text-slate-900 dark:text-slate-100 font-mono tabular-nums outline-none focus:border-teal-600"
                       />
                     </div>
                     <div className="space-y-1">
@@ -1115,7 +1115,7 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
                           setHasUserEditedDates(true);
                           setEndDate(e.target.value);
                         }}
-                        className="w-full min-h-[42px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-[#E5E2DC] dark:border-slate-700 text-[16px] sm:text-xs text-slate-900 dark:text-slate-100 font-mono tabular-nums outline-none focus:border-teal-600"
+                        className="w-full min-h-[42px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-[#E4E4E7] dark:border-slate-700 text-[16px] sm:text-xs text-slate-900 dark:text-slate-100 font-mono tabular-nums outline-none focus:border-teal-600"
                       />
                     </div>
                   </div>
@@ -1137,7 +1137,7 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="記錄這趟旅程的主題、交通票券重點或航班備註..."
-                className="w-full px-3 py-2 rounded-xl bg-[#FAF9F6] dark:bg-slate-900 border border-[#E5E2DC] dark:border-slate-700 text-[16px] sm:text-xs text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:border-teal-600 leading-relaxed resize-y"
+                className="w-full px-3 py-2 rounded-xl bg-[#FAFAFA] dark:bg-slate-900 border border-[#E4E4E7] dark:border-slate-700 text-[16px] sm:text-xs text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:border-teal-600 leading-relaxed resize-y"
               />
             </div>
           </IosInsetGroup>
@@ -1162,7 +1162,7 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
               expanded={currencyExpanded}
               onToggle={() => setCurrencyExpanded((v) => !v)}
             >
-              <div className="divide-y divide-[#E5E2DC]/70 dark:divide-slate-800/80">
+              <div className="divide-y divide-[#E4E4E7]/70 dark:divide-slate-800/80">
                 {CURRENCIES.map((cur) => (
                   <IosCheckmarkRow
                     key={cur.value}
@@ -1215,7 +1215,7 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
               expanded={themeExpanded}
               onToggle={() => setThemeExpanded((v) => !v)}
             >
-              <div className="divide-y divide-[#E5E2DC]/70 dark:divide-slate-800/80">
+              <div className="divide-y divide-[#E4E4E7]/70 dark:divide-slate-800/80">
                 {GRADIENTS.map((g) => (
                   <IosCheckmarkRow
                     key={g.label}
@@ -1250,7 +1250,7 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
                     placeholder="https://photos.app.goo.gl/..."
                     value={googlePhotosAlbumUrl}
                     onChange={(e) => setGooglePhotosAlbumUrl(e.target.value)}
-                    className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-[#E5E2DC] dark:border-slate-700 text-slate-900 dark:text-white text-[16px] sm:text-xs outline-none focus:border-teal-600"
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-[#E4E4E7] dark:border-slate-700 text-slate-900 dark:text-white text-[16px] sm:text-xs outline-none focus:border-teal-600"
                   />
                   {sanitizeExternalUrl(googlePhotosAlbumUrl) && (
                     <a
@@ -1271,23 +1271,23 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
 
         {/* Collapsible Advanced Creation Tools (Planner create mode only) */}
         {!isEditing && tripMode === 'planner' && (
-          <IosInsetGroup header="智慧建立助手">
+          <IosInsetGroup header="快速建立">
             <IosDisclosureRow
-              icon={<Sparkles className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
-              label={aiMode !== 'local_only' ? 'AI 規劃 · 貼上筆記 · 經典範本' : '貼上筆記 · 經典範本'}
+              icon={<FileText className="w-4 h-4 text-zinc-600 dark:text-zinc-400" />}
+              label={aiMode !== 'local_only' ? '自動排程 · 貼上文字 · 示範行程' : '貼上文字 · 示範行程'}
               value={showAdvanced ? '收合' : '展開'}
               expanded={showAdvanced}
               onToggle={() => setShowAdvanced((v) => !v)}
             >
               <div className="p-3.5 space-y-3.5">
-                <div className={`grid ${aiMode !== 'local_only' ? 'grid-cols-3' : 'grid-cols-2'} gap-1 p-1 bg-[#EFECE5] dark:bg-slate-800 rounded-xl`}>
+                <div className={`grid ${aiMode !== 'local_only' ? 'grid-cols-3' : 'grid-cols-2'} gap-1 p-1 bg-[#F4F4F5] dark:bg-slate-800 rounded-xl`}>
                   {aiMode !== 'local_only' && (
                     <button
                       type="button"
                       onClick={() => setAdvancedSubTab('ai')}
                       className={`min-h-[34px] text-xs font-semibold rounded-lg transition cursor-pointer ${
                         advancedSubTab === 'ai'
-                          ? 'bg-white dark:bg-[#111827] text-teal-700 dark:text-teal-300 shadow-2xs font-bold'
+                          ? 'bg-white dark:bg-[#161618] text-teal-700 dark:text-teal-300 shadow-2xs font-bold'
                           : 'text-slate-600 dark:text-slate-400'
                       }`}
                     >
@@ -1299,7 +1299,7 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
                     onClick={() => setAdvancedSubTab('paste')}
                     className={`min-h-[34px] text-xs font-semibold rounded-lg transition cursor-pointer ${
                       advancedSubTab === 'paste'
-                        ? 'bg-white dark:bg-[#111827] text-teal-700 dark:text-teal-300 shadow-2xs font-bold'
+                        ? 'bg-white dark:bg-[#161618] text-teal-700 dark:text-teal-300 shadow-2xs font-bold'
                         : 'text-slate-600 dark:text-slate-400'
                     }`}
                   >
@@ -1310,7 +1310,7 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
                     onClick={() => setAdvancedSubTab('preset')}
                     className={`min-h-[34px] text-xs font-semibold rounded-lg transition cursor-pointer ${
                       advancedSubTab === 'preset'
-                        ? 'bg-white dark:bg-[#111827] text-teal-700 dark:text-teal-300 shadow-2xs font-bold'
+                        ? 'bg-white dark:bg-[#161618] text-teal-700 dark:text-teal-300 shadow-2xs font-bold'
                         : 'text-slate-600 dark:text-slate-400'
                     }`}
                   >
@@ -1320,14 +1320,14 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
 
                 {aiMode !== 'local_only' && advancedSubTab === 'ai' && (
                   <div className="space-y-3">
-                    <div className="rounded-xl bg-white dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-800 overflow-hidden divide-y divide-[#E5E2DC]/75 dark:divide-slate-800">
+                    <div className="rounded-xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 overflow-hidden divide-y divide-[#E4E4E7]/75 dark:divide-slate-800">
                       <IosDisclosureRow
                         label="偏好風格"
                         value={selectedAiStyleLabel}
                         expanded={aiStyleExpanded}
                         onToggle={() => setAiStyleExpanded((v) => !v)}
                       >
-                        <div className="divide-y divide-[#E5E2DC]/70 dark:divide-slate-800">
+                        <div className="divide-y divide-[#E4E4E7]/70 dark:divide-slate-800">
                           {AI_STYLES.map((st) => (
                             <IosCheckmarkRow
                               key={st.value}
@@ -1364,17 +1364,17 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
                       type="button"
                       disabled={isAiGenerating}
                       onClick={handleAiSubmit}
-                      className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition disabled:opacity-50 cursor-pointer"
+                      className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 font-semibold text-xs flex items-center justify-center gap-1.5 transition disabled:opacity-50 cursor-pointer"
                     >
                       {isAiGenerating ? (
                         <>
                           <Loader2 className="w-4 h-4 animate-spin" />
-                          <span>AI 正在規劃日程...</span>
+                          <span>產生行程中...</span>
                         </>
                       ) : (
                         <>
-                          <Sparkles className="w-4 h-4" />
-                          <span>使用 AI 產生完整行程</span>
+                          <FileText className="w-4 h-4" />
+                          <span>自動產生行程草稿</span>
                         </>
                       )}
                     </button>
@@ -1388,7 +1388,7 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
                       placeholder="在此貼上 LINE 訊息、部落格或文字行程..."
                       value={pastedText}
                       onChange={(e) => setPastedText(e.target.value)}
-                      className="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-700 text-[16px] sm:text-xs text-slate-800 dark:text-slate-100 outline-none focus:border-teal-600"
+                      className="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-700 text-[16px] sm:text-xs text-slate-800 dark:text-slate-100 outline-none focus:border-teal-600"
                     />
                     {pasteError && (
                       <p className="text-xs text-rose-600 dark:text-rose-400 font-medium">{pasteError}</p>
@@ -1415,7 +1415,7 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
                 )}
 
                 {advancedSubTab === 'preset' && (
-                  <div className="rounded-xl bg-white dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-800 overflow-hidden divide-y divide-[#E5E2DC]/75 dark:divide-slate-800 max-h-56 overflow-y-auto">
+                  <div className="rounded-xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 overflow-hidden divide-y divide-[#E4E4E7]/75 dark:divide-slate-800 max-h-56 overflow-y-auto">
                     {PRESET_TRIPS.map((preset) => (
                       <IosRow
                         key={preset.id}

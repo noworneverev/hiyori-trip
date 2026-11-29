@@ -565,7 +565,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
   // ================= SUB-PICKER PANEL VIEWS (iOS Push Lists inside Sheet) =================
   if (activePicker !== 'none') {
     return (
-      <div className="flex-1 flex flex-col min-h-0 overflow-hidden bg-[#FAF9F6] dark:bg-[#0B1120]">
+      <div className="flex-1 flex flex-col min-h-0 overflow-hidden bg-[#FAFAFA] dark:bg-[#121214]">
         {activePicker === 'date' && (
           <>
             <IosNavBar
@@ -769,7 +769,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                       className={`flex items-center transition ${
                         isSel
                           ? 'bg-teal-50/65 dark:bg-teal-950/35'
-                          : 'hover:bg-[#F3F1EC]/65 dark:hover:bg-slate-800/40'
+                          : 'hover:bg-[#F4F4F5]/65 dark:hover:bg-slate-800/40'
                       }`}
                     >
                       <button
@@ -909,7 +909,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                         className={`flex items-center transition ${
                           isSel
                             ? 'bg-teal-50/65 dark:bg-teal-950/35'
-                            : 'hover:bg-[#F3F1EC]/65 dark:hover:bg-slate-800/40'
+                            : 'hover:bg-[#F4F4F5]/65 dark:hover:bg-slate-800/40'
                         }`}
                       >
                         <button
@@ -1225,7 +1225,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
 
   // ================= MAIN TIANTIAN BOOKKEEPING ROW LAYOUT =================
   return (
-    <form onSubmit={handleFormSubmit} className="flex-1 flex flex-col min-h-0 overflow-hidden bg-white dark:bg-[#111827]">
+    <form onSubmit={handleFormSubmit} className="flex-1 flex flex-col min-h-0 overflow-hidden bg-white dark:bg-[#161618]">
       {saveStatusToast && (
         <div className="px-4 py-2 bg-teal-50 dark:bg-teal-950/70 border-b border-teal-200 dark:border-teal-800 text-xs font-semibold text-teal-800 dark:text-teal-200 flex items-center gap-1.5 shrink-0 animate-in fade-in duration-150">
           <Check className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
@@ -1233,12 +1233,12 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto divide-y divide-[#E5E2DC]/80 dark:divide-slate-800 overscroll-contain touch-pan-y">
+      <div className="flex-1 overflow-y-auto divide-y divide-[#E4E4E7]/80 dark:divide-slate-800 overscroll-contain touch-pan-y">
         {/* 1. 日期 */}
         <button
           type="button"
           onClick={() => setActivePicker('date')}
-          className="w-full min-h-[50px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 hover:bg-[#FAF9F6] dark:hover:bg-slate-800/40 transition text-left cursor-pointer"
+          className="w-full min-h-[50px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 hover:bg-[#FAFAFA] dark:hover:bg-slate-800/40 transition text-left cursor-pointer"
         >
           <span className="w-20 shrink-0 text-xs font-semibold text-slate-500 dark:text-slate-400">
             日期
@@ -1259,7 +1259,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
         </button>
 
         {/* 2. 金額 */}
-        <div className="px-4 sm:px-5 py-3 space-y-2 bg-[#FAF9F6]/60 dark:bg-slate-900/30">
+        <div className="px-4 sm:px-5 py-3 space-y-2 bg-[#FAFAFA]/60 dark:bg-slate-900/30">
           <div className="flex items-center gap-2.5">
             <span className="w-20 shrink-0 text-xs font-semibold text-slate-500 dark:text-slate-400">
               金額
@@ -1268,7 +1268,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
             <button
               type="button"
               onClick={() => setActivePicker('currency')}
-              className="min-h-[36px] px-2.5 py-1 rounded-xl bg-white dark:bg-slate-800 border border-[#E5E2DC] dark:border-slate-700 hover:border-teal-600 text-xs font-bold font-mono text-slate-800 dark:text-slate-100 flex items-center gap-1 shrink-0 cursor-pointer transition"
+              className="min-h-[36px] px-2.5 py-1 rounded-xl bg-white dark:bg-slate-800 border border-[#E4E4E7] dark:border-slate-700 hover:border-teal-600 text-xs font-bold font-mono text-slate-800 dark:text-slate-100 flex items-center gap-1 shrink-0 cursor-pointer transition"
               title="切換幣別"
             >
               <span>{currencyMeta?.flag}</span>
@@ -1389,7 +1389,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                       onChangeDraft((prev) => ({ ...prev, amount: String(nextVal) }));
                     }
                   }}
-                  className="min-h-[30px] px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-[#E5E2DC] dark:border-slate-700 hover:border-teal-600 disabled:opacity-35 text-[11px] font-semibold font-mono tabular-nums text-slate-700 dark:text-slate-200 hover:text-teal-700 dark:hover:text-teal-300 shrink-0 transition cursor-pointer"
+                  className="min-h-[30px] px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-[#E4E4E7] dark:border-slate-700 hover:border-teal-600 disabled:opacity-35 text-[11px] font-semibold font-mono tabular-nums text-slate-700 dark:text-slate-200 hover:text-teal-700 dark:hover:text-teal-300 shrink-0 transition cursor-pointer"
                 >
                   {chip.label}
                 </button>
@@ -1402,7 +1402,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
         <button
           type="button"
           onClick={() => setActivePicker('category')}
-          className="w-full min-h-[50px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 hover:bg-[#FAF9F6] dark:hover:bg-slate-800/40 transition text-left cursor-pointer"
+          className="w-full min-h-[50px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 hover:bg-[#FAFAFA] dark:hover:bg-slate-800/40 transition text-left cursor-pointer"
         >
           <span className="w-20 shrink-0 text-xs font-semibold text-slate-500 dark:text-slate-400">
             類別
@@ -1420,7 +1420,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
         <button
           type="button"
           onClick={() => setActivePicker('account')}
-          className="w-full min-h-[50px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 hover:bg-[#FAF9F6] dark:hover:bg-slate-800/40 transition text-left cursor-pointer"
+          className="w-full min-h-[50px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 hover:bg-[#FAFAFA] dark:hover:bg-slate-800/40 transition text-left cursor-pointer"
         >
           <span className="w-20 shrink-0 text-xs font-semibold text-slate-500 dark:text-slate-400">
             帳戶
@@ -1436,7 +1436,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
         <button
           type="button"
           onClick={() => setActivePicker('member')}
-          className="w-full min-h-[50px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 hover:bg-[#FAF9F6] dark:hover:bg-slate-800/40 transition text-left cursor-pointer"
+          className="w-full min-h-[50px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 hover:bg-[#FAFAFA] dark:hover:bg-slate-800/40 transition text-left cursor-pointer"
         >
           <span className="w-20 shrink-0 text-xs font-semibold text-slate-500 dark:text-slate-400">
             成員
@@ -1452,7 +1452,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
         <button
           type="button"
           onClick={() => setActivePicker('tags')}
-          className="w-full min-h-[50px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 hover:bg-[#FAF9F6] dark:hover:bg-slate-800/40 transition text-left cursor-pointer"
+          className="w-full min-h-[50px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 hover:bg-[#FAFAFA] dark:hover:bg-slate-800/40 transition text-left cursor-pointer"
         >
           <span className="w-20 shrink-0 text-xs font-semibold text-slate-500 dark:text-slate-400">
             標籤
@@ -1494,7 +1494,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                 type="button"
                 onClick={() => receiptInputRef.current?.click()}
                 disabled={isCompressingReceipts || draft.receiptImages.length >= 5}
-                className="min-h-[38px] px-3 py-1.5 rounded-xl border border-[#E5E2DC] dark:border-slate-700 bg-[#FAF9F6] dark:bg-slate-800 hover:border-teal-600 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition disabled:opacity-50 cursor-pointer ml-auto"
+                className="min-h-[38px] px-3 py-1.5 rounded-xl border border-[#E4E4E7] dark:border-slate-700 bg-[#FAFAFA] dark:bg-slate-800 hover:border-teal-600 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition disabled:opacity-50 cursor-pointer ml-auto"
               >
                 {isCompressingReceipts ? (
                   <>
@@ -1525,7 +1525,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                 {draft.receiptImages.map((imgUrl, idx) => (
                   <div
                     key={`${imgUrl}-${idx}`}
-                    className="relative shrink-0 w-16 h-16 rounded-xl overflow-hidden border border-[#E5E2DC] dark:border-slate-700 shadow-2xs"
+                    className="relative shrink-0 w-16 h-16 rounded-xl overflow-hidden border border-[#E4E4E7] dark:border-slate-700 shadow-2xs"
                   >
                     <MediaImage
                       src={imgUrl}
@@ -1559,14 +1559,14 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
             onChange={(e) => onChangeDraft((prev) => ({ ...prev, description: e.target.value }))}
             placeholder={`輸入消費品項或備註（選填，預設：${catMeta.label}）`}
             aria-label="消費品項或備註"
-            className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF9F6] dark:bg-slate-900 border border-[#E5E2DC] dark:border-slate-700 text-[16px] sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-hidden focus:ring-2 focus:ring-teal-600 resize-none"
+            className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAFAFA] dark:bg-slate-900 border border-[#E4E4E7] dark:border-slate-700 text-[16px] sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-hidden focus:ring-2 focus:ring-teal-600 resize-none"
           />
         </div>
       </div>
 
       {/* 9. 底部操作區 */}
       {(!hideFooterSaveCancel || (isEditing && onDelete) || !isEditing) && (
-        <div className="px-4 sm:px-5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:pb-3 border-t border-[#E5E2DC] dark:border-slate-800 bg-[#FAF9F6] dark:bg-slate-900/90 flex items-center justify-between gap-2.5 shrink-0">
+        <div className="px-4 sm:px-5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:pb-3 border-t border-[#E4E4E7] dark:border-slate-800 bg-[#FAFAFA] dark:bg-slate-900/90 flex items-center justify-between gap-2.5 shrink-0">
           {isEditing ? (
             <>
               <div>
@@ -1605,7 +1605,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                   <button
                     type="button"
                     onClick={onCancel}
-                    className="min-h-[42px] px-4 py-2 rounded-xl border border-[#E5E2DC] dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer transition"
+                    className="min-h-[42px] px-4 py-2 rounded-xl border border-[#E4E4E7] dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer transition"
                   >
                     取消
                   </button>
@@ -1635,7 +1635,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                 <button
                   type="submit"
                   disabled={!canEdit || parsedAmount <= 0}
-                  className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 disabled:opacity-40 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 shadow-xs cursor-pointer transition active:scale-98"
+                  className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white disabled:opacity-40 text-white dark:text-zinc-950 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition active:scale-98"
                 >
                   <Check className="w-4 h-4" />
                   <span>儲存</span>

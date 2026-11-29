@@ -3,9 +3,35 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: "Plus Jakarta Sans", "Noto Sans TC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Inter", "Noto Sans TC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --breakpoint-xs: 26.25rem;
+
+  /* Neutralize blue-tinted Tailwind slate into crisp Notion/Airbnb carbon & zinc */
+  --color-slate-50: #fafafa;
+  --color-slate-100: #f4f4f5;
+  --color-slate-200: #e4e4e7;
+  --color-slate-300: #d4d4d8;
+  --color-slate-400: #a1a1aa;
+  --color-slate-500: #71717a;
+  --color-slate-600: #52525b;
+  --color-slate-700: #3f3f46;
+  --color-slate-800: #27272a;
+  --color-slate-900: #18181b;
+  --color-slate-950: #09090b;
+
+  /* Replace default AI neon-teal utility scale with restrained monochrome ink */
+  --color-teal-50: #f4f4f5;
+  --color-teal-100: #e4e4e7;
+  --color-teal-200: #d4d4d8;
+  --color-teal-300: #e4e4e7;
+  --color-teal-400: #d4d4d8;
+  --color-teal-500: #71717a;
+  --color-teal-600: #3f3f46;
+  --color-teal-700: #18181b;
+  --color-teal-800: #27272a;
+  --color-teal-900: #18181b;
+  --color-teal-950: #18181b;
 }
 
 @utility pt-safe {
@@ -116,29 +142,29 @@
 
 :root {
   --app-font-multiplier: 1.0;
-  --bg-canvas: #FAF9F6;
+  --bg-canvas: #FAFAFA;
   --bg-surface: #FFFFFF;
-  --bg-subtle: #F3F1EC;
-  --border-hairline: #E5E2DC;
+  --bg-subtle: #F4F4F5;
+  --border-hairline: #E4E4E7;
   --text-primary: #18181B;
   --text-secondary: #52525B;
   --text-muted: #71717A;
-  --accent-primary: #0F766E;
-  --accent-hover: #0D5D57;
-  --accent-soft: #F0FDFA;
+  --accent-primary: #18181B;
+  --accent-hover: #27272A;
+  --accent-soft: #F4F4F5;
 }
 
 html.dark {
-  --bg-canvas: #090D16;
-  --bg-surface: #111827;
-  --bg-subtle: #1A2234;
-  --border-hairline: #1F2937;
-  --text-primary: #F8FAFC;
-  --text-secondary: #CBD5E1;
-  --text-muted: #94A3B8;
-  --accent-primary: #14B8A6;
-  --accent-hover: #2DD4BF;
-  --accent-soft: rgba(15, 118, 110, 0.16);
+  --bg-canvas: #0C0C0E;
+  --bg-surface: #161618;
+  --bg-subtle: #202023;
+  --border-hairline: #27272A;
+  --text-primary: #F4F4F5;
+  --text-secondary: #A1A1AA;
+  --text-muted: #71717A;
+  --accent-primary: #FAFAFA;
+  --accent-hover: #E4E4E7;
+  --accent-soft: rgba(255, 255, 255, 0.06);
 }
 
 html {
@@ -177,11 +203,22 @@ a,
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Native iOS feel: suppress mouse/tap focus ring while preserving keyboard focus-visible */
+/* Native iOS feel: suppress mouse/tap focus ring while preserving clean neutral keyboard focus-visible */
 button:focus:not(:focus-visible),
 a:focus:not(:focus-visible),
-[role="button"]:focus:not(:focus-visible) {
+[role="button"]:focus:not(:focus-visible),
+[role="tab"]:focus:not(:focus-visible),
+svg:focus,
+.recharts-wrapper *:focus {
   outline: none;
+}
+
+button:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible,
+[role="tab"]:focus-visible {
+  outline: 2px solid rgba(113, 113, 122, 0.45);
+  outline-offset: 2px;
 }
 
 header,

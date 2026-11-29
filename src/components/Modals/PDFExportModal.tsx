@@ -225,14 +225,14 @@ export const PDFExportModal: React.FC<PDFExportModalProps> = ({ trip, lang, onCl
       )}
 
       {/* Control Strip */}
-      <div className="px-3 sm:px-5 py-2.5 border-b border-[#E5E2DC]/80 dark:border-slate-800 bg-[#FAF9F6] dark:bg-[#0B1120] space-y-2 shrink-0 no-print">
-        <div className="grid grid-cols-3 p-1 rounded-xl bg-[#EFECE5] dark:bg-slate-800/90 gap-1">
+      <div className="px-3 sm:px-5 py-2.5 border-b border-[#E4E4E7]/80 dark:border-slate-800 bg-[#FAFAFA] dark:bg-[#121214] space-y-2 shrink-0 no-print">
+        <div className="grid grid-cols-3 p-1 rounded-xl bg-[#F4F4F5] dark:bg-slate-800/90 gap-1">
           <button
             type="button"
             onClick={applyPresetCompact}
             className={`min-h-[36px] sm:min-h-[32px] px-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
               activePreset === 'compact'
-                ? 'bg-white dark:bg-[#111827] text-slate-900 dark:text-white shadow-xs font-bold'
+                ? 'bg-white dark:bg-[#161618] text-slate-900 dark:text-white shadow-xs font-bold'
                 : 'text-slate-600 dark:text-slate-400'
             }`}
           >
@@ -243,7 +243,7 @@ export const PDFExportModal: React.FC<PDFExportModalProps> = ({ trip, lang, onCl
             onClick={applyPresetDailyOnly}
             className={`min-h-[36px] sm:min-h-[32px] px-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
               activePreset === 'daily'
-                ? 'bg-white dark:bg-[#111827] text-slate-900 dark:text-white shadow-xs font-bold'
+                ? 'bg-white dark:bg-[#161618] text-slate-900 dark:text-white shadow-xs font-bold'
                 : 'text-slate-600 dark:text-slate-400'
             }`}
           >
@@ -254,7 +254,7 @@ export const PDFExportModal: React.FC<PDFExportModalProps> = ({ trip, lang, onCl
             onClick={applyPresetFull}
             className={`min-h-[36px] sm:min-h-[32px] px-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
               activePreset === 'full'
-                ? 'bg-white dark:bg-[#111827] text-slate-900 dark:text-white shadow-xs font-bold'
+                ? 'bg-white dark:bg-[#161618] text-slate-900 dark:text-white shadow-xs font-bold'
                 : 'text-slate-600 dark:text-slate-400'
             }`}
           >
@@ -270,7 +270,7 @@ export const PDFExportModal: React.FC<PDFExportModalProps> = ({ trip, lang, onCl
             expanded={showOptionsPanel}
             onToggle={() => setShowOptionsPanel((v) => !v)}
           >
-            <div className="divide-y divide-[#E5E2DC]/70 dark:divide-slate-800/80 max-h-56 overflow-y-auto">
+            <div className="divide-y divide-[#E4E4E7]/70 dark:divide-slate-800/80 max-h-56 overflow-y-auto">
               <IosToggleRow label={isZh ? '行程總覽大表' : 'Master Overview'} checked={includeOverviewTable} onChange={setIncludeOverviewTable} />
               <IosToggleRow label={isZh ? '訂位憑證編號' : 'Booking Vouchers'} checked={includeBookings} onChange={setIncludeBookings} />
               <IosToggleRow label={isZh ? '每日詳細日程' : 'Daily Schedule'} checked={includeDailyDetails} onChange={setIncludeDailyDetails} />
@@ -285,7 +285,7 @@ export const PDFExportModal: React.FC<PDFExportModalProps> = ({ trip, lang, onCl
       </div>
 
       {/* Document Preview Scroll Area */}
-      <div className="flex-1 min-h-0 overflow-y-auto bg-[#EFECE5] dark:bg-slate-950 p-3 sm:p-6 overscroll-contain touch-pan-y pb-[max(1.5rem,env(safe-area-inset-bottom,0px))]">
+      <div className="flex-1 min-h-0 overflow-y-auto bg-[#F4F4F5] dark:bg-slate-950 p-3 sm:p-6 overscroll-contain touch-pan-y pb-[max(1.5rem,env(safe-area-inset-bottom,0px))]">
         <div
           id="printable-itinerary-booklet"
           ref={printRef}

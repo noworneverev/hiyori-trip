@@ -25,7 +25,8 @@ import {
   Utensils,
   Hotel,
   ShoppingBag,
-  Sparkles,
+  Compass,
+  FileText,
   Lock,
   Unlock,
 } from 'lucide-react';
@@ -87,7 +88,7 @@ const CATEGORY_LABELS: Record<string, { zh: string; en: string; icon: any }> = {
   transport: { zh: '交通', en: 'Transit', icon: Train },
   hotel: { zh: '住宿', en: 'Stay', icon: Hotel },
   shopping: { zh: '購物', en: 'Shop', icon: ShoppingBag },
-  activity: { zh: '活動', en: 'Activity', icon: Sparkles },
+  activity: { zh: '體驗', en: 'Activity', icon: Compass },
   other: { zh: '其他', en: 'Other', icon: Pin },
 };
 
@@ -405,7 +406,7 @@ export const TripOverviewMap: React.FC<TripOverviewMapProps> = ({
   return (
     <div className="space-y-3">
       {/* 1. Overview Control Bar: Search & Filters */}
-      <div className="bg-white dark:bg-[#111827] rounded-2xl border border-[#E5E2DC] dark:border-slate-800 p-3 sm:p-4 shadow-2xs space-y-3">
+      <div className="bg-white dark:bg-[#161618] rounded-2xl border border-[#E4E4E7] dark:border-slate-800 p-3 sm:p-4 shadow-2xs space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-teal-700 dark:bg-teal-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
@@ -430,7 +431,7 @@ export const TripOverviewMap: React.FC<TripOverviewMapProps> = ({
 
           <div className="flex items-center gap-1.5 self-start sm:self-center shrink-0">
             <span className="text-[11px] text-slate-400 font-medium">色彩：</span>
-            <div className="inline-flex rounded-xl p-0.5 bg-[#FAF9F6] dark:bg-slate-900 border border-[#E5E2DC] dark:border-slate-700 text-xs">
+            <div className="inline-flex rounded-xl p-0.5 bg-[#FAFAFA] dark:bg-slate-900 border border-[#E4E4E7] dark:border-slate-700 text-xs">
               <button
                 type="button"
                 onClick={() => setColorMode('day')}
@@ -458,7 +459,7 @@ export const TripOverviewMap: React.FC<TripOverviewMapProps> = ({
         </div>
 
         {/* Filter Buttons & Search */}
-        <div className="space-y-2 pt-2.5 border-t border-[#E5E2DC] dark:border-slate-800">
+        <div className="space-y-2 pt-2.5 border-t border-[#E4E4E7] dark:border-slate-800">
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none text-xs">
             <span className="text-[11px] text-slate-400 font-bold shrink-0 mr-1">日程:</span>
             <button
@@ -467,7 +468,7 @@ export const TripOverviewMap: React.FC<TripOverviewMapProps> = ({
               className={`min-h-[34px] px-2.5 py-1 rounded-xl text-xs font-bold transition shrink-0 cursor-pointer tabular-nums ${
                 selectedDayFilter === 'all'
                   ? 'bg-teal-700 dark:bg-teal-600 text-white shadow-2xs'
-                  : 'bg-[#FAF9F6] dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-[#E5E2DC] dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  : 'bg-[#FAFAFA] dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-[#E4E4E7] dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
               全部 ({allSpots.length})
@@ -484,7 +485,7 @@ export const TripOverviewMap: React.FC<TripOverviewMapProps> = ({
                   className={`min-h-[34px] px-2.5 py-1 rounded-xl text-xs font-bold transition shrink-0 flex items-center gap-1 cursor-pointer ${
                     isCurrent
                       ? 'text-white shadow-2xs'
-                      : 'bg-[#FAF9F6] dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-[#E5E2DC] dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      : 'bg-[#FAFAFA] dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-[#E4E4E7] dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                   style={isCurrent ? { backgroundColor: dayColor } : {}}
                 >
@@ -504,7 +505,7 @@ export const TripOverviewMap: React.FC<TripOverviewMapProps> = ({
                 className={`min-h-[32px] px-2.5 py-1 rounded-lg text-[11px] font-bold transition shrink-0 cursor-pointer ${
                   selectedCategoryFilter === 'all'
                     ? 'bg-teal-700 dark:bg-teal-600 text-white'
-                    : 'bg-[#FAF9F6] dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-[#E5E2DC] dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    : 'bg-[#FAFAFA] dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-[#E4E4E7] dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
               >
                 全類別
@@ -521,7 +522,7 @@ export const TripOverviewMap: React.FC<TripOverviewMapProps> = ({
                     className={`min-h-[32px] px-2.5 py-1 rounded-lg text-[11px] font-bold transition shrink-0 flex items-center gap-1 cursor-pointer ${
                       isSelected
                         ? 'bg-teal-700 dark:bg-teal-600 text-white'
-                        : 'bg-[#FAF9F6] dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-[#E5E2DC] dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        : 'bg-[#FAFAFA] dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-[#E4E4E7] dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
                     }`}
                   >
                     <span>{isZh ? catMeta.zh : catMeta.en}</span>
@@ -538,7 +539,7 @@ export const TripOverviewMap: React.FC<TripOverviewMapProps> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="搜尋景點名稱、城市、地址..."
-                className="w-full min-h-[36px] pl-8 pr-7 py-1.5 text-xs rounded-xl bg-[#FAF9F6] dark:bg-slate-900 text-slate-800 dark:text-slate-200 border border-[#E5E2DC] dark:border-slate-700 focus:outline-none focus:ring-1 focus:ring-teal-600"
+                className="w-full min-h-[36px] pl-8 pr-7 py-1.5 text-xs rounded-xl bg-[#FAFAFA] dark:bg-slate-900 text-slate-800 dark:text-slate-200 border border-[#E4E4E7] dark:border-slate-700 focus:outline-none focus:ring-1 focus:ring-teal-600"
               />
               {searchQuery && (
                 <button
@@ -556,7 +557,7 @@ export const TripOverviewMap: React.FC<TripOverviewMapProps> = ({
 
       {/* 2. Interactive Map Container */}
       <div
-        className={`relative isolate z-0 w-full ${heightClass} rounded-2xl overflow-hidden shadow-inner border border-[#E5E2DC] dark:border-slate-800 bg-[#FAF9F6] dark:bg-slate-950 ${
+        className={`relative isolate z-0 w-full ${heightClass} rounded-2xl overflow-hidden shadow-inner border border-[#E4E4E7] dark:border-slate-800 bg-[#FAFAFA] dark:bg-slate-950 ${
           !effectiveDragEnabled ? 'touch-pan-y' : ''
         }`}
       >
@@ -570,7 +571,7 @@ export const TripOverviewMap: React.FC<TripOverviewMapProps> = ({
             className={`absolute top-3 right-3 z-[450] min-h-[36px] px-3 py-1.5 rounded-full text-[11px] font-bold shadow-md border backdrop-blur-md flex items-center gap-1.5 transition cursor-pointer ${
               isTouchMapUnlocked
                 ? 'bg-teal-700 text-white border-teal-600'
-                : 'bg-white/95 dark:bg-slate-900/95 text-slate-700 dark:text-slate-200 border-[#E5E2DC] dark:border-slate-700'
+                : 'bg-white/95 dark:bg-slate-900/95 text-slate-700 dark:text-slate-200 border-[#E4E4E7] dark:border-slate-700'
             }`}
           >
             {isTouchMapUnlocked ? (
@@ -589,7 +590,7 @@ export const TripOverviewMap: React.FC<TripOverviewMapProps> = ({
 
         {/* Empty notice */}
         {filteredSpots.length === 0 && (
-          <div className="absolute inset-0 flex items-center justify-center bg-[#FAF9F6]/90 dark:bg-[#090D16]/85 backdrop-blur-[2px] z-[440] p-4 text-center">
+          <div className="absolute inset-0 flex items-center justify-center bg-[#FAFAFA]/90 dark:bg-[#0C0C0E]/85 backdrop-blur-[2px] z-[440] p-4 text-center">
             <div className="max-w-xs">
               <div className="w-10 h-10 rounded-2xl bg-slate-200/80 dark:bg-slate-800 flex items-center justify-center mx-auto mb-2 text-slate-500">
                 <MapPin className="w-5 h-5" />
@@ -624,7 +625,7 @@ export const TripOverviewMap: React.FC<TripOverviewMapProps> = ({
                 map.fitBounds(bounds, { padding: [44, 44], maxZoom: 15 });
               }
             }}
-            className="absolute bottom-4 left-4 z-[450] bg-white/95 dark:bg-[#111827]/95 text-slate-700 dark:text-slate-200 px-3 py-1.5 rounded-xl text-xs font-bold shadow-md border border-[#E5E2DC] dark:border-slate-700 hover:bg-white dark:hover:bg-slate-800 flex items-center gap-1.5 transition cursor-pointer"
+            className="absolute bottom-4 left-4 z-[450] bg-white/95 dark:bg-[#161618]/95 text-slate-700 dark:text-slate-200 px-3 py-1.5 rounded-xl text-xs font-bold shadow-md border border-[#E4E4E7] dark:border-slate-700 hover:bg-white dark:hover:bg-slate-800 flex items-center gap-1.5 transition cursor-pointer"
           >
             <MapIcon className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
             <span>全景縮放</span>
@@ -633,7 +634,7 @@ export const TripOverviewMap: React.FC<TripOverviewMapProps> = ({
 
         {/* Clean Floating Bottom Preview Card (zero Leaflet popup clipping or double modal clash!) */}
         {previewSpot && (
-          <div className="absolute bottom-3 left-3 right-3 z-[460] bg-white/96 dark:bg-[#111827]/96 backdrop-blur-md rounded-2xl border border-[#E5E2DC] dark:border-slate-700 shadow-xl p-3 animate-in slide-in-from-bottom-4 duration-150">
+          <div className="absolute bottom-3 left-3 right-3 z-[460] bg-white/96 dark:bg-[#161618]/96 backdrop-blur-md rounded-2xl border border-[#E4E4E7] dark:border-slate-700 shadow-xl p-3 animate-in slide-in-from-bottom-4 duration-150">
             <div className="flex items-start justify-between gap-2 mb-2">
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 text-[11px] mb-0.5">
@@ -685,7 +686,7 @@ export const TripOverviewMap: React.FC<TripOverviewMapProps> = ({
                 href={getGoogleMapsNavigationUrl(previewSpot.item)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-[#FAF9F6] dark:bg-slate-800 border border-[#E5E2DC] dark:border-slate-700 text-slate-800 dark:text-slate-100 text-[11px] font-bold flex items-center justify-center gap-1 hover:bg-slate-100 dark:hover:bg-slate-700 transition"
+                className="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-[#FAFAFA] dark:bg-slate-800 border border-[#E4E4E7] dark:border-slate-700 text-slate-800 dark:text-slate-100 text-[11px] font-bold flex items-center justify-center gap-1 hover:bg-slate-100 dark:hover:bg-slate-700 transition"
               >
                 <Navigation className="w-3 h-3 text-teal-600 dark:text-teal-400" />
                 <span>Google 導航</span>
@@ -697,7 +698,7 @@ export const TripOverviewMap: React.FC<TripOverviewMapProps> = ({
 
       {/* 3. Horizontal Carousel of Spots for Quick Navigation */}
       {filteredSpots.length > 0 && (
-        <div className="bg-white dark:bg-[#111827] rounded-2xl border border-[#E5E2DC] dark:border-slate-800 p-3 shadow-2xs">
+        <div className="bg-white dark:bg-[#161618] rounded-2xl border border-[#E4E4E7] dark:border-slate-800 p-3 shadow-2xs">
           <div className="flex items-center justify-between mb-2 px-1">
             <span className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5 tabular-nums">
               <Layers className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
@@ -716,7 +717,7 @@ export const TripOverviewMap: React.FC<TripOverviewMapProps> = ({
                   className={`min-w-[184px] max-w-[205px] p-2.5 rounded-xl border transition cursor-pointer shrink-0 select-none ${
                     isSelected
                       ? 'border-teal-600 dark:border-teal-500 bg-teal-50/70 dark:bg-teal-950/40 shadow-2xs'
-                      : 'border-[#E5E2DC] dark:border-slate-800 bg-[#FAF9F6] dark:bg-slate-900/50 hover:bg-slate-100/70 dark:hover:bg-slate-800'
+                      : 'border-[#E4E4E7] dark:border-slate-800 bg-[#FAFAFA] dark:bg-slate-900/50 hover:bg-slate-100/70 dark:hover:bg-slate-800'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1 mb-1">
@@ -754,7 +755,7 @@ export const TripOverviewMap: React.FC<TripOverviewMapProps> = ({
           onClick={() => setDetailModalSpot(null)}
         >
           <div
-            className="bg-white dark:bg-[#111827] rounded-t-3xl sm:rounded-3xl max-w-lg w-full max-h-[88dvh] overflow-y-auto border border-[#E5E2DC] dark:border-slate-800 shadow-2xl p-5 sm:p-6 space-y-4 animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-150 relative text-left"
+            className="bg-white dark:bg-[#161618] rounded-t-3xl sm:rounded-3xl max-w-lg w-full max-h-[88dvh] overflow-y-auto border border-[#E4E4E7] dark:border-slate-800 shadow-2xl p-5 sm:p-6 space-y-4 animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-150 relative text-left"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
@@ -798,7 +799,7 @@ export const TripOverviewMap: React.FC<TripOverviewMapProps> = ({
               )}
             </div>
 
-            <div className="space-y-2.5 bg-[#FAF9F6] dark:bg-slate-900/60 p-4 rounded-2xl border border-[#E5E2DC] dark:border-slate-800 text-xs">
+            <div className="space-y-2.5 bg-[#FAFAFA] dark:bg-slate-900/60 p-4 rounded-2xl border border-[#E4E4E7] dark:border-slate-800 text-xs">
               <div className="flex items-start gap-2.5 text-slate-700 dark:text-slate-300">
                 <Clock className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
                 <div>
@@ -837,7 +838,7 @@ export const TripOverviewMap: React.FC<TripOverviewMapProps> = ({
                   <Train className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
                   <div>
                     <span className="font-bold text-slate-900 dark:text-white">交通指引 / 車次：</span>
-                    <p className="mt-0.5 text-slate-700 dark:text-slate-300 bg-white dark:bg-[#111827] p-2 rounded-xl border border-[#E5E2DC] dark:border-slate-800">
+                    <p className="mt-0.5 text-slate-700 dark:text-slate-300 bg-white dark:bg-[#161618] p-2 rounded-xl border border-[#E4E4E7] dark:border-slate-800">
                       {detailModalSpot.item.transportNote}
                     </p>
                   </div>
@@ -869,17 +870,17 @@ export const TripOverviewMap: React.FC<TripOverviewMapProps> = ({
 
             {detailModalSpot.item.notes && (
               <div>
-                <h4 className="text-xs font-bold text-slate-900 dark:text-white mb-1.5 flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                  <span>景點攻略與遊玩重點</span>
+                <h4 className="text-xs font-semibold text-zinc-900 dark:text-white mb-1.5 flex items-center gap-1.5">
+                  <FileText className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
+                  <span>備註</span>
                 </h4>
-                <div className="p-3.5 rounded-2xl bg-[#FAF9F6] dark:bg-slate-900/60 border border-[#E5E2DC] dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line">
+                <div className="p-3.5 rounded-2xl bg-[#FAFAFA] dark:bg-slate-900/60 border border-[#E4E4E7] dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line">
                   {detailModalSpot.item.notes}
                 </div>
               </div>
             )}
 
-            <div className="space-y-2 pt-2 border-t border-[#E5E2DC] dark:border-slate-800">
+            <div className="space-y-2 pt-2 border-t border-[#E4E4E7] dark:border-slate-800">
               <a
                 href={getGoogleMapsNavigationUrl(detailModalSpot.item)}
                 target="_blank"
@@ -898,7 +899,7 @@ export const TripOverviewMap: React.FC<TripOverviewMapProps> = ({
                     onSelectDay(detailModalSpot.dayNumber);
                     setDetailModalSpot(null);
                   }}
-                  className="w-full min-h-[44px] py-2.5 px-3 rounded-xl border border-[#E5E2DC] dark:border-slate-700 bg-[#FAF9F6] dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold text-xs shadow-2xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="w-full min-h-[44px] py-2.5 px-3 rounded-xl border border-[#E4E4E7] dark:border-slate-700 bg-[#FAFAFA] dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold text-xs shadow-2xs transition flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Calendar className="w-4 h-4 text-teal-700 dark:text-teal-400" />
                   <span>前往第 {detailModalSpot.dayNumber} 天完整日程</span>

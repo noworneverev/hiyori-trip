@@ -209,7 +209,7 @@ export const AuthButton: React.FC<AuthButtonProps> = ({
   if (!authReady) {
     return (
       <div
-        className="w-11 h-11 sm:h-9 sm:w-20 rounded-xl border border-[#E5E2DC] dark:border-slate-800 bg-[#F3F1EC] dark:bg-slate-800/70 animate-pulse shrink-0"
+        className="w-11 h-11 sm:h-9 sm:w-20 rounded-xl border border-[#E4E4E7] dark:border-slate-800 bg-[#F4F4F5] dark:bg-slate-800/70 animate-pulse shrink-0"
         aria-hidden="true"
       />
     );
@@ -222,12 +222,12 @@ export const AuthButton: React.FC<AuthButtonProps> = ({
           type="button"
           onClick={handleLogin}
           disabled={isLoggingIn}
-          className="w-11 h-11 sm:w-auto sm:h-9 sm:px-3 rounded-xl border border-[#E5E2DC] dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-[#F3F1EC] dark:hover:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200 flex items-center justify-center gap-1.5 transition active:scale-95 shrink-0 whitespace-nowrap cursor-pointer disabled:opacity-60"
+          className="w-10 h-10 sm:w-auto sm:h-8 sm:px-2.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800/80 text-xs font-medium text-zinc-700 dark:text-zinc-200 flex items-center justify-center gap-1.5 transition shrink-0 whitespace-nowrap cursor-pointer disabled:opacity-60"
           title={isZh ? 'Google 登入雲端同步' : 'Sign in with Google'}
           aria-label={isZh ? 'Google 登入同步' : 'Sign in with Google'}
         >
           {isLoggingIn ? (
-            <div className="w-4 h-4 border-2 border-slate-300 border-t-teal-600 rounded-full animate-spin shrink-0" />
+            <div className="w-4 h-4 border-2 border-zinc-300 border-t-zinc-900 dark:border-t-zinc-100 rounded-full animate-spin shrink-0" />
           ) : (
             <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -254,7 +254,7 @@ export const AuthButton: React.FC<AuthButtonProps> = ({
         </button>
 
         {authError && !isMobile && (
-          <div className="absolute right-0 top-full mt-1.5 w-72 max-w-[calc(100vw-1.5rem)] bg-white dark:bg-[#111827] rounded-2xl shadow-xl border border-rose-200 dark:border-rose-900/60 p-3 z-50 text-xs space-y-2 animate-in fade-in zoom-in-95 duration-100">
+          <div className="absolute right-0 top-full mt-1.5 w-72 max-w-[calc(100vw-1.5rem)] bg-white dark:bg-[#161618] rounded-2xl shadow-xl border border-rose-200 dark:border-rose-900/60 p-3 z-50 text-xs space-y-2 animate-in fade-in zoom-in-95 duration-100">
             <div className="flex items-start justify-between gap-2">
               <p className="text-[11px] font-medium text-rose-700 dark:text-rose-300 leading-relaxed">
                 {authError}
@@ -386,7 +386,7 @@ export const AuthButton: React.FC<AuthButtonProps> = ({
         onClick={() => setShowDropdown(!showDropdown)}
         aria-expanded={showDropdown}
         aria-haspopup="menu"
-        className="flex items-center justify-center gap-1.5 min-w-[44px] h-11 sm:min-w-0 sm:h-9 px-2 sm:px-2.5 rounded-xl border border-[#E5E2DC] dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-[#F3F1EC] dark:hover:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200 transition active:scale-95 cursor-pointer"
+        className="flex items-center justify-center gap-1.5 min-w-[40px] h-10 sm:min-w-0 sm:h-8 px-2 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800/80 text-xs font-medium text-zinc-700 dark:text-zinc-200 transition cursor-pointer"
         title={user.displayName || activeEmail || '使用者帳號'}
         aria-label={user.displayName || activeEmail || '使用者帳號'}
       >
@@ -430,8 +430,8 @@ export const AuthButton: React.FC<AuthButtonProps> = ({
 
       {/* Desktop Popover */}
       {showDropdown && !isMobile && (
-        <div className="absolute right-0 top-full mt-2 w-72 bg-[#FAF9F6] dark:bg-[#090D16] rounded-3xl shadow-2xl border border-[#E5E2DC] dark:border-slate-800 p-3 z-50 animate-in fade-in zoom-in-95 duration-150 space-y-3">
-          <div className="px-2 py-1 border-b border-[#E5E2DC] dark:border-slate-800 pb-2.5 flex items-center gap-2.5">
+        <div className="absolute right-0 top-full mt-2 w-72 bg-[#FAFAFA] dark:bg-[#0C0C0E] rounded-3xl shadow-2xl border border-[#E4E4E7] dark:border-slate-800 p-3 z-50 animate-in fade-in zoom-in-95 duration-150 space-y-3">
+          <div className="px-2 py-1 border-b border-[#E4E4E7] dark:border-slate-800 pb-2.5 flex items-center gap-2.5">
             {user.photoURL ? (
               <img src={user.photoURL} alt="" className="w-9 h-9 rounded-full object-cover shrink-0" />
             ) : (

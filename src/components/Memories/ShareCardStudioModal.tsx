@@ -400,7 +400,7 @@ export const ShareCardStudioModal: React.FC<ShareCardStudioModalProps> = ({
                       color: theme.accent,
                     }}
                   >
-                    HIYORI TRAVEL MONOGRAPH
+                    HIYORI · TRAVEL LOG
                   </div>
                   <div
                     style={{

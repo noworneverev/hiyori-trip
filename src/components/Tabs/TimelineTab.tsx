@@ -22,7 +22,7 @@ const CATEGORY_COLORS: Record<string, string> = {
 const LazyPanelFallback: React.FC<{ height?: number }> = ({ height = 220 }) => (
   <div
     style={{ height }}
-    className="w-full rounded-2xl bg-[#FAF9F6] dark:bg-slate-900/60 border border-[#E5E2DC] dark:border-slate-800 animate-pulse"
+    className="w-full rounded-2xl bg-[#FAFAFA] dark:bg-slate-900/60 border border-[#E4E4E7] dark:border-slate-800 animate-pulse"
   />
 );
 import {
@@ -84,7 +84,7 @@ import {
   Hotel,
   Camera,
   ShoppingBag,
-  Sparkles,
+  Compass,
   Pin,
   Search,
   X,
@@ -140,7 +140,7 @@ const CATEGORY_MAP: Record<
   transport: { labelKey: 'cat_transport', fallbackLabel: '交通', icon: Train, text: 'text-sky-600 dark:text-sky-400' },
   hotel: { labelKey: 'cat_hotel', fallbackLabel: '住宿', icon: Hotel, text: 'text-violet-600 dark:text-violet-400' },
   shopping: { labelKey: 'cat_shopping', fallbackLabel: '購物', icon: ShoppingBag, text: 'text-pink-600 dark:text-pink-400' },
-  activity: { labelKey: 'cat_activity', fallbackLabel: '活動', icon: Sparkles, text: 'text-rose-600 dark:text-rose-400' },
+  activity: { labelKey: 'cat_activity', fallbackLabel: '體驗', icon: Compass, text: 'text-rose-600 dark:text-rose-400' },
   other: { labelKey: 'cat_other', fallbackLabel: '其他', icon: Pin, text: 'text-slate-600 dark:text-slate-400' },
 };
 
@@ -1140,7 +1140,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
 
     return (
       <div className="py-6 sm:py-10 px-2">
-        <div className="max-w-lg mx-auto rounded-3xl bg-white dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-800 p-6 sm:p-8 shadow-2xs space-y-6">
+        <div className="max-w-lg mx-auto rounded-3xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 p-6 sm:p-8 shadow-2xs space-y-6">
           <div className="flex items-start gap-3.5">
             <div className="w-12 h-12 rounded-2xl bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-400 flex items-center justify-center shrink-0">
               <Camera className="w-6 h-6" />
@@ -1157,14 +1157,14 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5 p-3.5 rounded-2xl bg-[#FAF9F6] dark:bg-slate-900 border border-[#E5E2DC]/80 dark:border-slate-800 text-center">
+          <div className="grid grid-cols-3 gap-2.5 p-3.5 rounded-2xl bg-[#FAFAFA] dark:bg-slate-900 border border-[#E4E4E7]/80 dark:border-slate-800 text-center">
             <div>
               <div className="text-[11px] text-slate-500 dark:text-slate-400">收錄相片</div>
               <div className="text-base font-bold font-mono tabular-nums text-slate-900 dark:text-white mt-0.5">
                 {memoriesCount}
               </div>
             </div>
-            <div className="border-x border-[#E5E2DC] dark:border-slate-800 px-1">
+            <div className="border-x border-[#E4E4E7] dark:border-slate-800 px-1">
               <div className="text-[11px] text-slate-500 dark:text-slate-400">地圖座標</div>
               <div className="text-base font-bold font-mono tabular-nums text-teal-700 dark:text-teal-400 mt-0.5">
                 {gpsPinCount > 0 ? `${gpsPinCount} 點` : hasCityCoord ? '已定位' : '未設定'}
@@ -1199,7 +1199,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                     updatedAt: Date.now(),
                   });
                 }}
-                className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[#E5E2DC] dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-teal-600 text-slate-700 dark:text-slate-200 font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
+                className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[#E4E4E7] dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-teal-600 text-slate-700 dark:text-slate-200 font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
               >
                 <Calendar className="w-4 h-4 text-teal-700 dark:text-teal-400" />
                 <span>{isZh ? '切換為完整行程規劃' : 'Switch to Full Planner'}</span>
@@ -1221,7 +1221,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
           isNavHidden
             ? 'max-sm:top-[env(safe-area-inset-top,0px)] sm:top-14'
             : 'top-[calc(3.5rem+env(safe-area-inset-top,0px))] sm:top-14'
-        } z-20 group/filter bg-white/95 dark:bg-[#111827]/95 backdrop-blur-md rounded-2xl border border-[#E5E2DC] dark:border-slate-800 transition-all duration-200 ${
+        } z-20 group/filter bg-white/95 dark:bg-[#161618]/95 backdrop-blur-md rounded-2xl border border-[#E4E4E7] dark:border-slate-800 transition-all duration-200 ${
           isCompact ? 'py-1 px-1.5 shadow-md' : 'p-1.5 shadow-2xs'
         }`}
         style={{ overflowAnchor: 'none' }}
@@ -1232,7 +1232,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
             <button
               type="button"
               onClick={() => handleScrollDays('left')}
-              className="hidden sm:flex absolute left-0.5 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-white/95 dark:bg-slate-800/95 shadow-md border border-[#E5E2DC] dark:border-slate-700 items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer opacity-0 pointer-events-none group-hover/filter:opacity-100 group-hover/filter:pointer-events-auto focus-visible:opacity-100 focus-visible:pointer-events-auto"
+              className="hidden sm:flex absolute left-0.5 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-white/95 dark:bg-slate-800/95 shadow-md border border-[#E4E4E7] dark:border-slate-700 items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer opacity-0 pointer-events-none group-hover/filter:opacity-100 group-hover/filter:pointer-events-auto focus-visible:opacity-100 focus-visible:pointer-events-auto"
               aria-label="往左捲動天數"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
@@ -1259,8 +1259,8 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                   : 'px-3 h-[46px] flex flex-col justify-center items-start min-w-[66px]'
               } ${
                 timelineViewMode === 'overview'
-                  ? 'bg-teal-700 dark:bg-teal-600 text-white shadow-2xs'
-                  : 'bg-[#FAF9F6] dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border border-[#E5E2DC] dark:border-slate-700/80'
+                  ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950'
+                  : 'bg-[#FAFAFA] dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-800'
               }`}
             >
               {isCompact ? (
@@ -1270,11 +1270,11 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                 </>
               ) : (
                 <>
-                  <span className="text-[11px] font-bold flex items-center gap-1 leading-tight">
+                  <span className="text-[11px] font-semibold flex items-center gap-1 leading-tight">
                     <Calendar className="w-3 h-3" />
                     <span>{isZh ? '總覽' : 'All'}</span>
                   </span>
-                  <span className="text-[10px] opacity-75 font-mono tabular-nums mt-0.5 leading-tight">
+                  <span className="text-[10px] opacity-70 tabular-nums mt-0.5 leading-tight">
                     {trip.days.length} 天
                   </span>
                 </>
@@ -1308,42 +1308,42 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                       : 'min-w-[90px] px-2.5 h-[46px] flex flex-col justify-center'
                   } ${
                     isCurrent
-                      ? 'bg-teal-700 dark:bg-teal-600 text-white shadow-2xs'
+                      ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950'
                       : isToday
-                        ? 'bg-teal-50/80 dark:bg-teal-950/35 text-slate-900 dark:text-slate-100 border border-teal-500/70 dark:border-teal-500/60'
-                        : 'bg-[#FAF9F6] dark:bg-slate-800/60 hover:bg-teal-50/50 dark:hover:bg-teal-950/30 text-slate-700 dark:text-slate-300 border border-[#E5E2DC] dark:border-slate-700/80'
+                        ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border border-zinc-400 dark:border-zinc-500'
+                        : 'bg-[#FAFAFA] dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-800'
                   }`}
                 >
                   {isCompact ? (
                     <>
-                      <span className={`text-xs font-black font-mono tabular-nums ${isCurrent ? 'text-white' : 'text-slate-900 dark:text-white'}`}>
+                      <span className={`text-xs font-bold tabular-nums ${isCurrent ? 'text-white dark:text-zinc-950' : 'text-zinc-900 dark:text-white'}`}>
                         D{day.dayNumber}
                       </span>
-                      <span className={`text-[10px] font-mono tabular-nums ${isCurrent ? 'text-teal-100' : 'text-slate-500 dark:text-slate-400'}`}>
+                      <span className={`text-[10px] tabular-nums ${isCurrent ? 'text-zinc-300 dark:text-zinc-600' : 'text-zinc-500 dark:text-zinc-400'}`}>
                         {dateStr}
                       </span>
                       {isToday && (
-                        <span className={`w-1.5 h-1.5 rounded-full ${isCurrent ? 'bg-teal-200' : 'bg-teal-600 dark:bg-teal-400'}`} />
+                        <span className={`w-1.5 h-1.5 rounded-full ${isCurrent ? 'bg-white dark:bg-zinc-950' : 'bg-zinc-900 dark:bg-zinc-100'}`} />
                       )}
                     </>
                   ) : (
                     <>
                       <div className="flex items-center justify-between gap-1.5 leading-tight">
-                        <span className={`text-xs font-black font-mono tabular-nums ${isCurrent ? 'text-white' : 'text-slate-900 dark:text-white'}`}>
+                        <span className={`text-xs font-bold tabular-nums ${isCurrent ? 'text-white dark:text-zinc-950' : 'text-zinc-900 dark:text-white'}`}>
                           D{day.dayNumber}
                         </span>
-                        <span className={`text-[10px] font-mono tabular-nums ${isCurrent ? 'text-teal-100' : 'text-slate-400 dark:text-slate-500'}`}>
+                        <span className={`text-[10px] tabular-nums ${isCurrent ? 'text-zinc-300 dark:text-zinc-600' : 'text-zinc-400 dark:text-zinc-500'}`}>
                           {totalCount > 0 ? `${totalCount}站` : '空'}
                         </span>
                       </div>
-                      <div className="flex items-center justify-between gap-1 mt-0.5 text-[10px] font-mono tabular-nums leading-tight opacity-90">
-                        <span>{dateStr}</span>
+                      <div className="flex items-center justify-between gap-1 mt-0.5 text-[10px] tabular-nums leading-tight">
+                        <span className={isCurrent ? 'text-zinc-300 dark:text-zinc-600' : 'text-zinc-500 dark:text-zinc-400'}>{dateStr}</span>
                         {chipForecast ? (
-                          <span className={`shrink-0 ${isCurrent ? 'text-teal-100' : 'text-slate-500 dark:text-slate-400'}`}>
+                          <span className={`shrink-0 ${isCurrent ? 'text-zinc-300 dark:text-zinc-600' : 'text-zinc-500 dark:text-zinc-400'}`}>
                             {chipWeatherIcon}{chipForecast.maxTemp}°
                           </span>
                         ) : isToday ? (
-                          <span className={`font-bold text-[9px] ${isCurrent ? 'text-teal-200' : 'text-teal-700 dark:text-teal-400'}`}>
+                          <span className={`font-semibold text-[9px] ${isCurrent ? 'text-white dark:text-zinc-950' : 'text-zinc-900 dark:text-zinc-100'}`}>
                             今
                           </span>
                         ) : null}
@@ -1377,7 +1377,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
             <button
               type="button"
               onClick={() => handleScrollDays('right')}
-              className="hidden sm:flex absolute right-0.5 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-white/95 dark:bg-slate-800/95 shadow-md border border-[#E5E2DC] dark:border-slate-700 items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer opacity-0 pointer-events-none group-hover/filter:opacity-100 group-hover/filter:pointer-events-auto focus-visible:opacity-100 focus-visible:pointer-events-auto"
+              className="hidden sm:flex absolute right-0.5 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-white/95 dark:bg-slate-800/95 shadow-md border border-[#E4E4E7] dark:border-slate-700 items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer opacity-0 pointer-events-none group-hover/filter:opacity-100 group-hover/filter:pointer-events-auto focus-visible:opacity-100 focus-visible:pointer-events-auto"
               aria-label="往右捲動天數"
             >
               <ChevronRight className="w-3.5 h-3.5" />
@@ -1388,7 +1388,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
 
       {/* 2. Single Compact Utility Row: Search + Today Jump + Map Toggle */}
       <div className="relative flex items-center gap-2">
-        <div className="flex-1 min-w-0 flex items-center gap-2 px-3 min-h-[40px] rounded-xl bg-white dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-800 shadow-2xs focus-within:ring-2 focus-within:ring-teal-500/35 focus-within:border-teal-600 transition">
+        <div className="flex-1 min-w-0 flex items-center gap-2 px-3 min-h-[40px] rounded-xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 shadow-2xs focus-within:ring-2 focus-within:ring-teal-500/35 focus-within:border-teal-600 transition">
           <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
           <input
             type="text"
@@ -1437,7 +1437,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
             className={`min-h-[40px] flex items-center gap-1.5 px-3 rounded-xl border text-xs font-bold shrink-0 transition cursor-pointer ${
               isMapExpanded
                 ? 'bg-teal-700 dark:bg-teal-600 text-white border-teal-700 dark:border-teal-600'
-                : 'border-[#E5E2DC] dark:border-slate-800 bg-white dark:bg-[#111827] hover:bg-[#FAF9F6] dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200'
+                : 'border-[#E4E4E7] dark:border-slate-800 bg-white dark:bg-[#161618] hover:bg-[#FAFAFA] dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200'
             }`}
           >
             <MapIcon className={`w-3.5 h-3.5 ${isMapExpanded ? 'text-white' : 'text-teal-700 dark:text-teal-400'}`} />
@@ -1451,8 +1451,8 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
 
         {/* Instant Search Results Dropdown */}
         {spotSearchQuery.trim() && (
-          <div className="absolute top-full left-0 right-0 mt-1.5 z-30 max-h-80 overflow-y-auto rounded-2xl bg-white dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-800 shadow-xl p-2 space-y-1 animate-in fade-in slide-in-from-top-1 duration-150">
-            <div className="px-2.5 py-1 text-[11px] font-bold text-slate-400 flex items-center justify-between border-b border-[#E5E2DC] dark:border-slate-800 pb-1.5">
+          <div className="absolute top-full left-0 right-0 mt-1.5 z-30 max-h-80 overflow-y-auto rounded-2xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 shadow-xl p-2 space-y-1 animate-in fade-in slide-in-from-top-1 duration-150">
+            <div className="px-2.5 py-1 text-[11px] font-bold text-slate-400 flex items-center justify-between border-b border-[#E4E4E7] dark:border-slate-800 pb-1.5">
               <span className="font-mono tabular-nums">搜尋結果 ({matchingSpots.length})</span>
             </div>
 
@@ -1472,7 +1472,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                     className="w-full text-left p-2.5 rounded-xl hover:bg-teal-50/80 dark:hover:bg-teal-950/40 flex items-center justify-between gap-3 transition group cursor-pointer"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-8 h-8 rounded-lg bg-[#FAF9F6] dark:bg-slate-800 border border-[#E5E2DC] dark:border-slate-700 flex items-center justify-center shrink-0 text-slate-600 dark:text-slate-300">
+                      <div className="w-8 h-8 rounded-lg bg-[#FAFAFA] dark:bg-slate-800 border border-[#E4E4E7] dark:border-slate-700 flex items-center justify-center shrink-0 text-slate-600 dark:text-slate-300">
                         <CatIcon className="w-4 h-4" />
                       </div>
                       <div className="min-w-0">
@@ -1504,7 +1504,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
 
       {/* 3. Main View Body */}
       {trip.days.length === 0 ? (
-        <div className="py-14 px-6 text-center rounded-3xl bg-white dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-800 shadow-2xs max-w-md mx-auto my-6 space-y-4">
+        <div className="py-14 px-6 text-center rounded-3xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 shadow-2xs max-w-md mx-auto my-6 space-y-4">
           <div className="w-14 h-14 rounded-2xl bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-400 flex items-center justify-center mx-auto">
             <Calendar className="w-7 h-7" />
           </div>
@@ -1554,7 +1554,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
           {isMapExpanded && (
             <div
               id="timeline-day-map"
-              className="scroll-mt-28 lg:col-span-5 lg:order-2 lg:sticky lg:top-28"
+              className="scroll-mt-32 lg:col-span-5 lg:order-2 lg:sticky lg:top-32"
             >
               <Suspense fallback={<LazyPanelFallback height={340} />}>
                 <LeafletMap
@@ -1590,7 +1590,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
               {/* Streamlined Day Header Card with Integrated Weather + Daily Quick Stats + Inline Day Edit */}
               <div
                 id="day-schedule-section"
-                className="bg-white dark:bg-[#111827] rounded-2xl p-3.5 sm:p-4 border border-[#E5E2DC] dark:border-slate-800 shadow-2xs scroll-mt-28"
+                className="bg-white dark:bg-[#161618] rounded-2xl p-3.5 sm:p-4 border border-[#E4E4E7] dark:border-slate-800 shadow-2xs scroll-mt-28"
               >
                 {isEditingDayHeader ? (
                   <div className="space-y-2.5 text-xs animate-in fade-in duration-100">
@@ -1611,14 +1611,14 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                       value={dayThemeDraft}
                       onChange={(e) => setDayThemeDraft(e.target.value)}
                       placeholder="今日主題（例如：金澤兼六園・東茶屋街漫步）"
-                      className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#FAF9F6] dark:bg-slate-900 border border-[#E5E2DC] dark:border-slate-700 text-[15px] sm:text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-teal-600"
+                      className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#FAFAFA] dark:bg-slate-900 border border-[#E4E4E7] dark:border-slate-700 text-[15px] sm:text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-teal-600"
                     />
                     <textarea
                       rows={2}
                       value={dayNotesDraft}
                       onChange={(e) => setDayNotesDraft(e.target.value)}
                       placeholder="當日提醒事項或住宿／票券備註..."
-                      className="w-full px-3 py-2 rounded-xl bg-[#FAF9F6] dark:bg-slate-900 border border-[#E5E2DC] dark:border-slate-700 text-[15px] sm:text-xs text-slate-700 dark:text-slate-200 outline-none focus:border-teal-600 resize-none"
+                      className="w-full px-3 py-2 rounded-xl bg-[#FAFAFA] dark:bg-slate-900 border border-[#E4E4E7] dark:border-slate-700 text-[15px] sm:text-xs text-slate-700 dark:text-slate-200 outline-none focus:border-teal-600 resize-none"
                     />
                     <div className="flex items-center justify-between gap-2">
                       {trip.days.length > 1 ? (
@@ -1732,7 +1732,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                           )
                         );
                         return (
-                          <div className="flex items-center gap-2 flex-wrap mt-2 pt-2 border-t border-[#E5E2DC]/65 dark:border-slate-800/80 text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                          <div className="flex items-center gap-2 flex-wrap mt-2 pt-2 border-t border-[#E4E4E7]/65 dark:border-slate-800/80 text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
                             <span>
                               {isZh ? `${activeDay.items.length} 站` : `${activeDay.items.length} stops`}
                             </span>
@@ -1767,7 +1767,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                       <button
                         type="button"
                         onClick={() => onOpenAddItem(activeDay.dayNumber, getSuggestedNextStartTime(activeDay.items))}
-                        className="min-h-[40px] px-3.5 py-2 bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white rounded-xl text-xs font-bold shadow-xs flex items-center justify-center gap-1.5 transition active:scale-95 shrink-0 cursor-pointer"
+                        className="min-h-[38px] px-3.5 py-2 bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition active:scale-95 shrink-0 cursor-pointer"
                       >
                         <Plus className="w-4 h-4" />
                         <span>{t.addSpot}</span>
@@ -1785,7 +1785,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenMemories?.()}
-                    className="w-full rounded-xl px-3.5 py-2.5 bg-[#FAF9F6] dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-800 flex items-center justify-between cursor-pointer hover:border-teal-600/50 transition group"
+                    className="w-full rounded-xl px-3.5 py-2.5 bg-[#FAFAFA] dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 flex items-center justify-between cursor-pointer hover:border-teal-600/50 transition group"
                   >
                     <div className="flex items-center gap-2 text-xs">
                       <Camera className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
@@ -1843,7 +1843,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
 
               {/* Timeline Items List */}
               {activeDay.items.length === 0 ? (
-                <div className="p-8 rounded-2xl bg-white dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-800 text-center">
+                <div className="p-8 rounded-2xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 text-center">
                   <p className="text-slate-500 dark:text-slate-400 text-xs">
                     {isZh ? '這一天尚無行程安排' : 'No schedule yet.'}
                   </p>
@@ -1919,10 +1919,10 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                             isDraggingThis
                               ? 'border-teal-600 ring-2 ring-teal-500/40 shadow-lg scale-[1.01] opacity-90 bg-teal-50/40 dark:bg-teal-950/30 select-none'
                               : isSelected
-                              ? 'border-teal-600 ring-2 ring-teal-500/20 shadow-md bg-white dark:bg-[#111827]'
+                              ? 'border-teal-600 ring-2 ring-teal-500/20 shadow-md bg-white dark:bg-[#161618]'
                               : item.completed
-                                ? 'border-[#E5E2DC] dark:border-slate-800 bg-[#FAF9F6] dark:bg-slate-900/50'
-                                : 'border-[#E5E2DC] dark:border-slate-800 bg-white dark:bg-[#111827] hover:border-teal-600/50 dark:hover:border-teal-500/50'
+                                ? 'border-[#E4E4E7] dark:border-slate-800 bg-[#FAFAFA] dark:bg-slate-900/50'
+                                : 'border-[#E4E4E7] dark:border-slate-800 bg-white dark:bg-[#161618] hover:border-teal-600/50 dark:hover:border-teal-500/50'
                           }`}
                         >
                           {/* Top Compact Header Row: Pin + Time/Category + Right Actions (gives Title full width on 390px!) */}
@@ -2055,7 +2055,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                                   className={`w-9 h-9 rounded-xl transition cursor-pointer flex items-center justify-center ${
                                     item.completed
                                       ? 'bg-teal-50 dark:bg-teal-950/70 text-teal-700 dark:text-teal-400 border border-teal-300/70 dark:border-teal-800'
-                                      : 'bg-[#FAF9F6] dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 border border-[#E5E2DC] dark:border-slate-700'
+                                      : 'bg-[#FAFAFA] dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 border border-[#E4E4E7] dark:border-slate-700'
                                   }`}
                                   title={item.completed ? '已打勾（點擊取消）' : '點擊打勾'}
                                   aria-label={item.completed ? '已打勾' : '未打勾'}
@@ -2083,7 +2083,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => setActionMenuItem({ item, index })}
-                                  className="w-9 h-9 sm:w-8 sm:h-8 flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-[#E5E2DC] sm:border-transparent dark:border-slate-700 sm:dark:border-transparent transition cursor-pointer"
+                                  className="w-9 h-9 sm:w-8 sm:h-8 flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-[#E4E4E7] sm:border-transparent dark:border-slate-700 sm:dark:border-transparent transition cursor-pointer"
                                   title="更多操作（編輯、移動天數、複製、刪除）"
                                   aria-label="更多景點操作"
                                 >
@@ -2117,7 +2117,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                             )}
 
                             {(item.transportNote || item.notes) && (
-                              <div className="mt-1.5 pt-1.5 border-t border-[#E5E2DC]/70 dark:border-slate-800 space-y-1">
+                              <div className="mt-1.5 pt-1.5 border-t border-[#E4E4E7]/70 dark:border-slate-800 space-y-1">
                                 {item.transportNote && (
                                   <p className="text-xs text-teal-800 dark:text-teal-300 flex items-start gap-1.5 leading-relaxed">
                                     <Bus className="w-3.5 h-3.5 shrink-0 mt-0.5 text-teal-700 dark:text-teal-400" />
@@ -2176,7 +2176,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                                           collabId={trip.collabId}
                                           src={photo}
                                           alt="Spot memory"
-                                          className="w-10 h-10 rounded-lg object-cover border border-[#E5E2DC] dark:border-slate-700 shadow-xs"
+                                          className="w-10 h-10 rounded-lg object-cover border border-[#E4E4E7] dark:border-slate-700 shadow-xs"
                                         />
                                       </button>
                                     ))}
@@ -2227,14 +2227,14 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                           </div>
 
                           {/* Card Footer Bar: Balanced Actions */}
-                          <div className="mt-3 pt-2.5 border-t border-[#E5E2DC]/80 dark:border-slate-800 flex items-center justify-between gap-2 flex-wrap">
+                          <div className="mt-3 pt-2.5 border-t border-[#E4E4E7]/80 dark:border-slate-800 flex items-center justify-between gap-2 flex-wrap">
                             <div className="flex items-center gap-1.5">
                               <a
                                 href={getGoogleMapsNavigationUrl(item)}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 onClick={(e) => e.stopPropagation()}
-                                className="min-h-[36px] px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 text-white font-bold text-xs flex items-center gap-1.5 shadow-2xs transition active:scale-95"
+                                className="min-h-[36px] px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 font-semibold text-xs flex items-center gap-1.5 transition active:scale-95"
                               >
                                 <Navigation className="w-3.5 h-3.5" />
                                 <span>{t.navGoogle}</span>
@@ -2247,7 +2247,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                                     e.stopPropagation();
                                     onOpenMemories(item.id);
                                   }}
-                                  className="min-h-[36px] px-2.5 py-1.5 rounded-xl bg-[#FAF9F6] dark:bg-slate-800 text-teal-700 dark:text-teal-400 font-semibold text-xs flex items-center gap-1 hover:bg-teal-50 dark:hover:bg-teal-950/50 transition border border-[#E5E2DC] dark:border-slate-700 cursor-pointer"
+                                  className="min-h-[36px] px-2.5 py-1.5 rounded-xl bg-[#FAFAFA] dark:bg-slate-800 text-teal-700 dark:text-teal-400 font-semibold text-xs flex items-center gap-1 hover:bg-teal-50 dark:hover:bg-teal-950/50 transition border border-[#E4E4E7] dark:border-slate-700 cursor-pointer"
                                 >
                                   <Camera className="w-3.5 h-3.5" />
                                   <span>
@@ -2273,7 +2273,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                                     });
                                   }, 80);
                                 }}
-                                className="min-h-[36px] px-2.5 py-1.5 rounded-xl border border-[#E5E2DC] dark:border-slate-700 hover:bg-[#FAF9F6] dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold flex items-center gap-1 transition cursor-pointer"
+                                className="min-h-[36px] px-2.5 py-1.5 rounded-xl border border-[#E4E4E7] dark:border-slate-700 hover:bg-[#FAFAFA] dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold flex items-center gap-1 transition cursor-pointer"
                               >
                                 <MapPin className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
                                 <span>{t.locateMap}</span>
@@ -2311,7 +2311,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                                   rel="noopener noreferrer"
                                   onClick={(e) => e.stopPropagation()}
                                   title={isZh ? `開啟「${item.title} → ${nextItem.title}」Google Maps 路線規劃` : `Route from ${item.title} to ${nextItem.title}`}
-                                  className="min-h-[32px] max-w-full inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white dark:bg-[#111827] hover:bg-teal-50 dark:hover:bg-teal-950/50 border border-[#E5E2DC] dark:border-slate-700 hover:border-teal-500/60 text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 shadow-2xs transition whitespace-nowrap"
+                                  className="min-h-[32px] max-w-full inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white dark:bg-[#161618] hover:bg-teal-50 dark:hover:bg-teal-950/50 border border-[#E4E4E7] dark:border-slate-700 hover:border-teal-500/60 text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 shadow-2xs transition whitespace-nowrap"
                                 >
                                   <LegIcon className="w-3 h-3 text-teal-700 dark:text-teal-400 shrink-0" />
                                   <span className="font-mono tabular-nums truncate">{summaryLabel}</span>
@@ -2327,7 +2327,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                               <button
                                 type="button"
                                 onClick={() => onOpenAddItem(activeDay.dayNumber, getBetweenTime(item, nextItem))}
-                                className="opacity-85 sm:opacity-0 sm:group-hover/connector:opacity-100 hover:opacity-100 transition-all duration-150 min-h-[32px] inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FAF9F6] hover:bg-teal-50 dark:bg-slate-800/80 dark:hover:bg-teal-950/60 text-[11px] font-semibold text-slate-500 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 border border-[#E5E2DC] dark:border-slate-700 cursor-pointer shrink-0 whitespace-nowrap"
+                                className="opacity-85 sm:opacity-0 sm:group-hover/connector:opacity-100 hover:opacity-100 transition-all duration-150 min-h-[32px] inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FAFAFA] hover:bg-teal-50 dark:bg-slate-800/80 dark:hover:bg-teal-950/60 text-[11px] font-semibold text-slate-500 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 border border-[#E4E4E7] dark:border-slate-700 cursor-pointer shrink-0 whitespace-nowrap"
                               >
                                 <Plus className="w-3 h-3 text-teal-700 dark:text-teal-400" />
                                 <span>{isZh ? '插入' : 'Insert'}</span>
@@ -2344,7 +2344,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                       <button
                         type="button"
                         onClick={() => onOpenAddItem(activeDay.dayNumber, getSuggestedNextStartTime(activeDay.items))}
-                        className="w-full min-h-[44px] py-3 px-4 rounded-2xl border-2 border-dashed border-[#E5E2DC] dark:border-slate-800 hover:border-teal-500 dark:hover:border-teal-600 hover:bg-teal-50/40 dark:hover:bg-teal-950/20 text-slate-500 dark:text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 font-bold text-xs flex items-center justify-center gap-2 transition active:scale-[0.99] cursor-pointer"
+                        className="w-full min-h-[44px] py-3 px-4 rounded-2xl border-2 border-dashed border-[#E4E4E7] dark:border-slate-800 hover:border-teal-500 dark:hover:border-teal-600 hover:bg-teal-50/40 dark:hover:bg-teal-950/20 text-slate-500 dark:text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 font-bold text-xs flex items-center justify-center gap-2 transition active:scale-[0.99] cursor-pointer"
                       >
                         <Plus className="w-4 h-4 text-teal-700 dark:text-teal-400" />
                         <span>{isZh ? `新增第 ${activeDay.items.length + 1} 站` : 'Add next spot'}</span>
@@ -2398,7 +2398,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
             />
 
             <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y p-4 space-y-4 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))]">
-              <div className="rounded-2xl bg-white dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-800 p-4 space-y-2">
+              <div className="rounded-2xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 p-4 space-y-2">
                 <div className="flex items-center gap-2 flex-wrap text-xs">
                   <span className={`inline-flex items-center gap-1 font-bold ${detailCat.text}`}>
                     <detailCat.icon className="w-3.5 h-3.5" />
@@ -2414,7 +2414,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                   {liveItem.title}
                 </h3>
                 {(liveItem.locationName || liveItem.address) && (
-                  <div className="pt-2 border-t border-[#E5E2DC]/70 dark:border-slate-800 flex items-start justify-between gap-2 text-xs text-slate-600 dark:text-slate-300">
+                  <div className="pt-2 border-t border-[#E4E4E7]/70 dark:border-slate-800 flex items-start justify-between gap-2 text-xs text-slate-600 dark:text-slate-300">
                     <div className="flex items-start gap-1.5 min-w-0">
                       <MapPin className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
                       <div className="min-w-0 space-y-0.5">
@@ -2427,7 +2427,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                     <button
                       type="button"
                       onClick={() => copyDetail(liveItem.address || liveItem.locationName || liveItem.title, 'address')}
-                      className="min-h-[32px] px-2.5 rounded-lg bg-[#FAF9F6] dark:bg-slate-800 border border-[#E5E2DC] dark:border-slate-700 text-[11px] font-bold text-teal-700 dark:text-teal-400 shrink-0 cursor-pointer"
+                      className="min-h-[32px] px-2.5 rounded-lg bg-[#FAFAFA] dark:bg-slate-800 border border-[#E4E4E7] dark:border-slate-700 text-[11px] font-bold text-teal-700 dark:text-teal-400 shrink-0 cursor-pointer"
                     >
                       {copiedDetailField === 'address' ? (isZh ? '已複製' : 'Copied') : isZh ? '複製' : 'Copy'}
                     </button>
@@ -2467,7 +2467,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                       <button
                         type="button"
                         onClick={() => copyDetail(liveItem.bookingCode!, 'code')}
-                        className="min-h-[32px] px-2.5 rounded-lg bg-[#FAF9F6] dark:bg-slate-800 border border-[#E5E2DC] dark:border-slate-700 text-[11px] font-bold text-teal-700 dark:text-teal-400 cursor-pointer"
+                        className="min-h-[32px] px-2.5 rounded-lg bg-[#FAFAFA] dark:bg-slate-800 border border-[#E4E4E7] dark:border-slate-700 text-[11px] font-bold text-teal-700 dark:text-teal-400 cursor-pointer"
                       >
                         {copiedDetailField === 'code' ? (isZh ? '已複製' : 'Copied') : isZh ? '複製代號' : 'Copy'}
                       </button>
@@ -2483,7 +2483,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                         <button
                           type="button"
                           onClick={() => copyDetail(detailPhone, 'phone')}
-                          className="min-h-[32px] px-2.5 rounded-lg bg-[#FAF9F6] dark:bg-slate-800 border border-[#E5E2DC] dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 cursor-pointer"
+                          className="min-h-[32px] px-2.5 rounded-lg bg-[#FAFAFA] dark:bg-slate-800 border border-[#E4E4E7] dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 cursor-pointer"
                         >
                           {copiedDetailField === 'phone' ? (isZh ? '已複製' : 'Copied') : isZh ? '複製' : 'Copy'}
                         </button>
@@ -2517,7 +2517,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                   href={getGoogleMapsNavigationUrl(liveItem)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full min-h-[46px] px-3.5 py-2.5 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs transition active:scale-95"
+                  className="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 font-semibold text-xs flex items-center justify-center gap-1.5 transition active:scale-95"
                 >
                   <Navigation className="w-4 h-4" />
                   <span>{t.navGoogle}</span>
@@ -2526,7 +2526,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                   <button
                     type="button"
                     onClick={(e) => handleToggleComplete(liveItem.id, e)}
-                    className="w-full min-h-[44px] px-4 py-2.5 rounded-2xl bg-white dark:bg-slate-800 border border-[#E5E2DC] dark:border-slate-700 hover:border-teal-600 text-slate-800 dark:text-slate-100 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
+                    className="w-full min-h-[44px] px-4 py-2.5 rounded-2xl bg-white dark:bg-slate-800 border border-[#E4E4E7] dark:border-slate-700 hover:border-teal-600 text-slate-800 dark:text-slate-100 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
                   >
                     <CheckCircle2 className="w-4 h-4 text-teal-700 dark:text-teal-400" />
                     <span>
@@ -2685,7 +2685,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
           onClick={() => setOverlaySpotPhoto(null)}
         >
           <div
-            className="max-w-4xl w-full bg-[#111827] rounded-3xl overflow-hidden shadow-2xl border border-slate-800 flex flex-col max-h-full sm:max-h-[95dvh] relative"
+            className="max-w-4xl w-full bg-[#161618] rounded-3xl overflow-hidden shadow-2xl border border-slate-800 flex flex-col max-h-full sm:max-h-[95dvh] relative"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="absolute top-3 right-3 z-20 flex items-center gap-2">
@@ -2831,7 +2831,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
               </div>
             )}
 
-            <div className="p-3.5 sm:p-4 bg-[#111827] text-white flex items-center justify-between gap-3 border-t border-slate-800">
+            <div className="p-3.5 sm:p-4 bg-[#161618] text-white flex items-center justify-between gap-3 border-t border-slate-800">
               <div className="space-y-0.5 min-w-0">
                 <div className="flex items-center gap-2">
                   <span className="text-base">{overlaySpotPhoto.item.memoryMood || '✨'}</span>

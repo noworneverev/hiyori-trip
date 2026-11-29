@@ -100,8 +100,8 @@ export const IosModalSheet: React.FC<IosModalSheetProps> = ({
 
   const bgSurfaceClass =
     variant === 'grouped'
-      ? 'bg-[#FAF9F6] dark:bg-[#090D16]'
-      : 'bg-white dark:bg-[#111827]';
+      ? 'bg-[#FAFAFA] dark:bg-[#0C0C0E]'
+      : 'bg-white dark:bg-[#161618]';
 
   // Adapt modal height dynamically when iOS/Android software keyboard shrinks visualViewport
   const dynamicContainerStyle: React.CSSProperties | undefined =
@@ -135,7 +135,7 @@ export const IosModalSheet: React.FC<IosModalSheetProps> = ({
       <div
         ref={sheetRef}
         style={dynamicSheetStyle}
-        className={`w-full ${maxWidthClass} ${bgSurfaceClass} rounded-t-[28px] sm:rounded-3xl shadow-2xl border-t sm:border border-[#E5E2DC] dark:border-slate-800 text-slate-800 dark:text-slate-100 flex flex-col ${
+        className={`w-full ${maxWidthClass} ${bgSurfaceClass} rounded-t-[28px] sm:rounded-3xl shadow-2xl border-t sm:border border-[#E4E4E7] dark:border-slate-800 text-slate-800 dark:text-slate-100 flex flex-col ${
           fullHeightOnMobile ? 'h-[92dvh] sm:h-[90dvh]' : 'max-h-[92dvh] sm:max-h-[90dvh]'
         } overflow-hidden ${
           isDraggingSheet
@@ -207,7 +207,7 @@ export const IosNavBar: React.FC<IosNavBarProps> = ({
       : 'text-teal-700 dark:text-teal-400 font-bold';
 
   return (
-    <div className="sticky top-0 z-20 px-2.5 sm:px-4 min-h-[52px] py-1.5 border-b border-[#E5E2DC]/90 dark:border-slate-800 bg-[#FAF9F6]/95 dark:bg-[#111827]/95 backdrop-blur-xl grid grid-cols-[minmax(76px,1fr)_auto_minmax(76px,1fr)] items-center gap-1.5 shrink-0 ios-chrome">
+    <div className="sticky top-0 z-20 px-2.5 sm:px-4 min-h-[52px] py-1.5 border-b border-[#E4E4E7]/90 dark:border-slate-800 bg-[#FAFAFA]/95 dark:bg-[#161618]/95 backdrop-blur-xl grid grid-cols-[minmax(76px,1fr)_auto_minmax(76px,1fr)] items-center gap-1.5 shrink-0 ios-chrome">
       {/* Left Action */}
       <div className="flex items-center justify-start min-w-0">
         {onLeftClick ? (
@@ -290,8 +290,8 @@ export const IosInsetGroup: React.FC<IosInsetGroupProps> = ({
         </div>
       )}
       <div
-        className={`rounded-2xl bg-white dark:bg-[#111827] border border-[#E5E2DC]/85 dark:border-slate-800 overflow-hidden ${
-          divided ? 'divide-y divide-[#E5E2DC]/75 dark:divide-slate-800/80' : ''
+        className={`rounded-2xl bg-white dark:bg-[#161618] border border-[#E4E4E7]/85 dark:border-slate-800 overflow-hidden ${
+          divided ? 'divide-y divide-[#E4E4E7]/75 dark:divide-slate-800/80' : ''
         }`}
       >
         {children}
@@ -328,7 +328,7 @@ export const IosRow: React.FC<IosRowProps> = ({
 }) => {
   const baseClass = `w-full min-h-[48px] px-4 py-2.5 flex items-center justify-between gap-3 text-left transition ios-chrome ${
     onClick && !disabled
-      ? 'hover:bg-[#FAF9F6] dark:hover:bg-slate-800/45 active:bg-[#F3F1EC] dark:active:bg-slate-800/70 cursor-pointer'
+      ? 'hover:bg-[#FAFAFA] dark:hover:bg-slate-800/45 active:bg-[#F4F4F5] dark:active:bg-slate-800/70 cursor-pointer'
       : ''
   } ${disabled ? 'opacity-50 cursor-not-allowed' : ''} ${className}`;
 
@@ -399,7 +399,7 @@ export const IosDisclosureRow: React.FC<IosDisclosureRowProps> = ({
         onClick={onToggle}
         disabled={disabled}
         aria-expanded={mode === 'inline' ? expanded : undefined}
-        className="w-full min-h-[48px] px-4 py-2.5 flex items-center justify-between gap-3 text-left hover:bg-[#FAF9F6] dark:hover:bg-slate-800/45 active:bg-[#F3F1EC] dark:active:bg-slate-800/70 disabled:opacity-50 transition cursor-pointer ios-chrome"
+        className="w-full min-h-[48px] px-4 py-2.5 flex items-center justify-between gap-3 text-left hover:bg-[#FAFAFA] dark:hover:bg-slate-800/45 active:bg-[#F4F4F5] dark:active:bg-slate-800/70 disabled:opacity-50 transition cursor-pointer ios-chrome"
       >
         <div className="flex items-center gap-3 min-w-0 flex-1">
           {icon && <div className="shrink-0 flex items-center justify-center">{icon}</div>}
@@ -439,7 +439,7 @@ export const IosDisclosureRow: React.FC<IosDisclosureRowProps> = ({
       </button>
 
       {mode === 'inline' && expanded && children && (
-        <div className="border-t border-[#E5E2DC]/65 dark:border-slate-800/80 bg-[#FAF9F6]/85 dark:bg-slate-900/55 animate-in fade-in duration-150">
+        <div className="border-t border-[#E4E4E7]/65 dark:border-slate-800/80 bg-[#FAFAFA]/85 dark:bg-slate-900/55 animate-in fade-in duration-150">
           {children}
         </div>
       )}
@@ -475,7 +475,7 @@ export const IosCheckmarkRow: React.FC<IosCheckmarkRowProps> = ({
       } py-2.5 flex items-center justify-between gap-3 text-left transition cursor-pointer ios-chrome ${
         selected
           ? 'bg-teal-50/65 dark:bg-teal-950/35'
-          : 'hover:bg-[#F3F1EC]/65 dark:hover:bg-slate-800/40 active:bg-[#F3F1EC] dark:active:bg-slate-800/60'
+          : 'hover:bg-[#F4F4F5]/65 dark:hover:bg-slate-800/40 active:bg-[#F4F4F5] dark:active:bg-slate-800/60'
       }`}
     >
       <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -532,13 +532,13 @@ export const IosToggleSwitch: React.FC<IosToggleSwitchProps> = ({
         e.stopPropagation();
         onChange(!checked);
       }}
-      className={`relative inline-flex h-[31px] w-[51px] shrink-0 items-center rounded-full p-[2px] transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-teal-500/50 cursor-pointer disabled:opacity-50 ${
-        checked ? 'bg-teal-600 dark:bg-teal-500' : 'bg-slate-300/90 dark:bg-slate-700'
+      className={`relative inline-flex h-[31px] w-[51px] shrink-0 items-center rounded-full p-[2px] transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-zinc-400/50 cursor-pointer disabled:opacity-50 ${
+        checked ? 'bg-zinc-900 dark:bg-zinc-100' : 'bg-zinc-300/90 dark:bg-zinc-700'
       }`}
     >
       <span
-        className={`pointer-events-none inline-block h-[27px] w-[27px] transform rounded-full bg-white shadow-sm transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] ${
-          checked ? 'translate-x-[20px]' : 'translate-x-0'
+        className={`pointer-events-none inline-block h-[27px] w-[27px] transform rounded-full shadow-sm transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+          checked ? 'translate-x-[20px] bg-white dark:bg-zinc-950' : 'translate-x-0 bg-white'
         }`}
       />
     </button>
@@ -570,7 +570,7 @@ export const IosToggleRow: React.FC<IosToggleRowProps> = ({
       className={`w-full min-h-[52px] px-4 py-2.5 flex items-center justify-between gap-3 transition ios-chrome ${
         disabled
           ? 'opacity-50 cursor-not-allowed'
-          : 'hover:bg-[#FAF9F6] dark:hover:bg-slate-800/45 active:bg-[#F3F1EC] dark:active:bg-slate-800/70 cursor-pointer'
+          : 'hover:bg-[#FAFAFA] dark:hover:bg-slate-800/45 active:bg-[#F4F4F5] dark:active:bg-slate-800/70 cursor-pointer'
       }`}
     >
       <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -637,7 +637,7 @@ export const IosActionSheet: React.FC<IosActionSheetProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Main Grouped Options Card */}
-        <div className="rounded-2xl bg-white/95 dark:bg-[#111827]/95 backdrop-blur-xl border border-[#E5E2DC] dark:border-slate-800 shadow-2xl overflow-y-auto overscroll-contain touch-pan-y max-h-[68dvh] divide-y divide-[#E5E2DC]/80 dark:divide-slate-800">
+        <div className="rounded-2xl bg-white/95 dark:bg-[#161618]/95 backdrop-blur-xl border border-[#E4E4E7] dark:border-slate-800 shadow-2xl overflow-y-auto overscroll-contain touch-pan-y max-h-[68dvh] divide-y divide-[#E4E4E7]/80 dark:divide-slate-800">
           {(title || message) && (
             <div className="px-5 py-4 text-center space-y-1.5">
               {title && (
@@ -659,7 +659,7 @@ export const IosActionSheet: React.FC<IosActionSheetProps> = ({
               type="button"
               disabled={opt.disabled}
               onClick={opt.onClick}
-              className={`w-full min-h-[52px] px-4 py-3 text-center text-[15px] sm:text-xs transition active:bg-[#F3F1EC] dark:active:bg-slate-800 hover:bg-[#FAF9F6] dark:hover:bg-slate-800/60 disabled:opacity-45 cursor-pointer ${
+              className={`w-full min-h-[52px] px-4 py-3 text-center text-[15px] sm:text-xs transition active:bg-[#F4F4F5] dark:active:bg-slate-800 hover:bg-[#FAFAFA] dark:hover:bg-slate-800/60 disabled:opacity-45 cursor-pointer ${
                 opt.tone === 'destructive'
                   ? 'font-bold text-rose-600 dark:text-rose-400'
                   : opt.tone === 'primary'
@@ -676,7 +676,7 @@ export const IosActionSheet: React.FC<IosActionSheetProps> = ({
         <button
           type="button"
           onClick={onClose}
-          className="w-full min-h-[52px] px-4 py-3 rounded-2xl bg-white dark:bg-[#111827] border border-[#E5E2DC] dark:border-slate-800 shadow-xl text-center text-[15px] sm:text-xs font-bold text-slate-800 dark:text-slate-100 hover:bg-[#FAF9F6] dark:hover:bg-slate-800 active:scale-[0.99] transition cursor-pointer"
+          className="w-full min-h-[52px] px-4 py-3 rounded-2xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 shadow-xl text-center text-[15px] sm:text-xs font-bold text-slate-800 dark:text-slate-100 hover:bg-[#FAFAFA] dark:hover:bg-slate-800 active:scale-[0.99] transition cursor-pointer"
         >
           {cancelLabel}
         </button>
