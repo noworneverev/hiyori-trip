@@ -95,7 +95,6 @@ import {
   AlertTriangle,
   Umbrella,
   CloudSun,
-  Wand2,
   MoreHorizontal,
   Copy,
   CalendarArrowUp,
@@ -1214,292 +1213,220 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
   const activeDayWeather = dayWeatherMap[activeDay.dayNumber];
 
   return (
-    <div className="space-y-2.5">
-      {/* 1. Ultra-Clean Sticky Horizontal Day Pill Strip (Commercial Above-the-Fold Design) */}
+    <div className="space-y-4">
+      {/* 1. Unified Borderless Day Bar + Compact Inline Search & Map Toggle (Zero Box-in-Box!) */}
       <div
         className={`sticky ${
           isNavHidden
             ? 'max-sm:top-[env(safe-area-inset-top,0px)] sm:top-14'
             : 'top-[calc(3.5rem+env(safe-area-inset-top,0px))] sm:top-14'
-        } z-20 group/filter bg-white/95 dark:bg-[#161618]/95 backdrop-blur-md rounded-2xl border border-[#E4E4E7] dark:border-slate-800 transition-all duration-200 ${
-          isCompact ? 'py-1 px-1.5 shadow-md' : 'p-1.5 shadow-2xs'
-        }`}
+        } z-20 group/filter -mx-3.5 sm:-mx-6 px-3.5 sm:px-6 py-2 bg-white/95 dark:bg-[#0A0A0B]/95 backdrop-blur-md border-b border-zinc-200/80 dark:border-zinc-800/80 transition-all duration-150`}
         style={{ overflowAnchor: 'none' }}
       >
-        <div className="relative flex items-center">
-          {/* Desktop-only hover scroll arrows (never obstruct mobile pills!) */}
-          {canScrollLeft && (
-            <button
-              type="button"
-              onClick={() => handleScrollDays('left')}
-              className="hidden sm:flex absolute left-0.5 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-white/95 dark:bg-slate-800/95 shadow-md border border-[#E4E4E7] dark:border-slate-700 items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer opacity-0 pointer-events-none group-hover/filter:opacity-100 group-hover/filter:pointer-events-auto focus-visible:opacity-100 focus-visible:pointer-events-auto"
-              aria-label="往左捲動天數"
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          {/* Left: Clean Borderless Horizontal Day Selector */}
+          <div className="relative flex items-center min-w-0 flex-1">
+            {canScrollLeft && (
+              <button
+                type="button"
+                onClick={() => handleScrollDays('left')}
+                className="hidden sm:flex absolute left-0 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-white/95 dark:bg-zinc-900/95 shadow-sm border border-zinc-200 dark:border-zinc-700 items-center justify-center text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 transition cursor-pointer opacity-0 pointer-events-none group-hover/filter:opacity-100 group-hover/filter:pointer-events-auto focus-visible:opacity-100 focus-visible:pointer-events-auto"
+                aria-label="往左捲動天數"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+            )}
+
+            <div
+              ref={scrollContainerRef}
+              data-no-day-swipe="true"
+              className="flex items-center gap-1 overflow-x-auto scrollbar-none snap-x snap-mandatory w-full"
             >
-              <ChevronLeft className="w-3.5 h-3.5" />
-            </button>
-          )}
+              {/* Overview tab */}
+              <button
+                type="button"
+                id="day-filter-chip-overview"
+                onClick={() => {
+                  triggerHaptic(8);
+                  setTimelineViewMode('overview');
+                  scrollToCenterChip('day-filter-chip-overview');
+                }}
+                className={`h-8 px-2.5 rounded-lg text-xs shrink-0 snap-center cursor-pointer select-none transition-colors flex items-center gap-1.5 whitespace-nowrap ${
+                  timelineViewMode === 'overview'
+                    ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 font-semibold'
+                    : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800/70 font-medium'
+                }`}
+              >
+                <span>{isZh ? '總覽' : 'All'}</span>
+              </button>
 
-          <div
-            ref={scrollContainerRef}
-            data-no-day-swipe="true"
-            className="flex items-center gap-1.5 overflow-x-auto scrollbar-none snap-x snap-mandatory px-0.5 py-0.5 w-full"
-          >
-            {/* Overview pill */}
-            <button
-              type="button"
-              id="day-filter-chip-overview"
-              onClick={() => {
-                triggerHaptic(8);
-                setTimelineViewMode('overview');
-                scrollToCenterChip('day-filter-chip-overview');
-              }}
-              className={`rounded-xl shrink-0 snap-center cursor-pointer select-none transition-all duration-150 ${
-                isCompact
-                  ? 'px-2.5 h-8 flex items-center gap-1 text-[11px] font-bold'
-                  : 'px-3 h-[46px] flex flex-col justify-center items-start min-w-[66px]'
-              } ${
-                timelineViewMode === 'overview'
-                  ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950'
-                  : 'bg-[#FAFAFA] dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-800'
-              }`}
-            >
-              {isCompact ? (
-                <>
-                  <Calendar className="w-3 h-3 shrink-0" />
-                  <span>{isZh ? '總覽' : 'All'}</span>
-                </>
-              ) : (
-                <>
-                  <span className="text-[11px] font-semibold flex items-center gap-1 leading-tight">
-                    <Calendar className="w-3 h-3" />
-                    <span>{isZh ? '總覽' : 'All'}</span>
-                  </span>
-                  <span className="text-[10px] opacity-70 tabular-nums mt-0.5 leading-tight">
-                    {trip.days.length} 天
-                  </span>
-                </>
-              )}
-            </button>
+              {/* Individual Day tabs (Clean typography — zero nested borders!) */}
+              {trip.days.map((day) => {
+                const isCurrent = timelineViewMode === 'daily' && day.dayNumber === selectedDayNumber;
+                const dateStr = formatMonthDaySlash(day.date);
+                const isToday = isDateToday(day.date, destTzInfo.tz);
 
-            {/* Individual Day Chips */}
-            {trip.days.map((day) => {
-              const isCurrent = timelineViewMode === 'daily' && day.dayNumber === selectedDayNumber;
-              const totalCount = day.items.length;
-              const dateStr = formatMonthDaySlash(day.date);
-              const isToday = isDateToday(day.date, destTzInfo.tz);
-              const chipWeather = dayWeatherMap[day.dayNumber];
-              const chipForecast = chipWeather?.status === 'ok' ? chipWeather.forecast : undefined;
-              const chipWeatherIcon = chipForecast ? getWeatherDescription(chipForecast.weatherCode, lang).icon : null;
+                return (
+                  <button
+                    key={day.id}
+                    id={`day-filter-chip-${day.dayNumber}`}
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic(8);
+                      handleSelectDay(day.dayNumber);
+                      setTimelineViewMode('daily');
+                      scrollToCenterChip(`day-filter-chip-${day.dayNumber}`);
+                    }}
+                    className={`h-8 px-2.5 rounded-lg text-xs shrink-0 snap-center cursor-pointer select-none transition-colors flex items-center gap-1.5 whitespace-nowrap ${
+                      isCurrent
+                        ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 font-semibold'
+                        : isToday
+                          ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-950 dark:text-white font-semibold'
+                          : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800/70 font-medium'
+                    }`}
+                  >
+                    <span className="tabular-nums">D{day.dayNumber}</span>
+                    <span className={`text-[11px] tabular-nums ${isCurrent ? 'text-zinc-300 dark:text-zinc-600' : 'text-zinc-400 dark:text-zinc-500'}`}>
+                      {dateStr}
+                    </span>
+                    {isToday && (
+                      <span className={`w-1.5 h-1.5 rounded-full ${isCurrent ? 'bg-white dark:bg-zinc-950' : 'bg-zinc-900 dark:bg-zinc-100'}`} />
+                    )}
+                  </button>
+                );
+              })}
 
-              return (
+              {canEdit && (
                 <button
-                  key={day.id}
-                  id={`day-filter-chip-${day.dayNumber}`}
                   type="button"
                   onClick={() => {
                     triggerHaptic(8);
-                    handleSelectDay(day.dayNumber);
-                    setTimelineViewMode('daily');
-                    scrollToCenterChip(`day-filter-chip-${day.dayNumber}`);
+                    handleAddDay();
                   }}
-                  className={`rounded-xl text-left shrink-0 snap-center cursor-pointer select-none transition-all duration-150 ${
-                    isCompact
-                      ? 'px-2.5 h-8 flex items-center gap-1.5'
-                      : 'min-w-[90px] px-2.5 h-[46px] flex flex-col justify-center'
-                  } ${
-                    isCurrent
-                      ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950'
-                      : isToday
-                        ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border border-zinc-400 dark:border-zinc-500'
-                        : 'bg-[#FAFAFA] dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-800'
-                  }`}
+                  className="h-8 px-2 rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800/70 text-xs font-medium flex items-center gap-1 shrink-0 snap-center transition cursor-pointer whitespace-nowrap"
+                  title={isZh ? '增加一天' : 'Add Day'}
+                  aria-label="增加一天"
                 >
-                  {isCompact ? (
-                    <>
-                      <span className={`text-xs font-bold tabular-nums ${isCurrent ? 'text-white dark:text-zinc-950' : 'text-zinc-900 dark:text-white'}`}>
-                        D{day.dayNumber}
-                      </span>
-                      <span className={`text-[10px] tabular-nums ${isCurrent ? 'text-zinc-300 dark:text-zinc-600' : 'text-zinc-500 dark:text-zinc-400'}`}>
-                        {dateStr}
-                      </span>
-                      {isToday && (
-                        <span className={`w-1.5 h-1.5 rounded-full ${isCurrent ? 'bg-white dark:bg-zinc-950' : 'bg-zinc-900 dark:bg-zinc-100'}`} />
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      <div className="flex items-center justify-between gap-1.5 leading-tight">
-                        <span className={`text-xs font-bold tabular-nums ${isCurrent ? 'text-white dark:text-zinc-950' : 'text-zinc-900 dark:text-white'}`}>
-                          D{day.dayNumber}
-                        </span>
-                        <span className={`text-[10px] tabular-nums ${isCurrent ? 'text-zinc-300 dark:text-zinc-600' : 'text-zinc-400 dark:text-zinc-500'}`}>
-                          {totalCount > 0 ? `${totalCount}站` : '空'}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between gap-1 mt-0.5 text-[10px] tabular-nums leading-tight">
-                        <span className={isCurrent ? 'text-zinc-300 dark:text-zinc-600' : 'text-zinc-500 dark:text-zinc-400'}>{dateStr}</span>
-                        {chipForecast ? (
-                          <span className={`shrink-0 ${isCurrent ? 'text-zinc-300 dark:text-zinc-600' : 'text-zinc-500 dark:text-zinc-400'}`}>
-                            {chipWeatherIcon}{chipForecast.maxTemp}°
-                          </span>
-                        ) : isToday ? (
-                          <span className={`font-semibold text-[9px] ${isCurrent ? 'text-white dark:text-zinc-950' : 'text-zinc-900 dark:text-zinc-100'}`}>
-                            今
-                          </span>
-                        ) : null}
-                      </div>
-                    </>
-                  )}
+                  <Plus className="w-3.5 h-3.5" />
+                  <span className="text-[11px]">{isZh ? '加天' : 'Day'}</span>
                 </button>
-              );
-            })}
+              )}
+            </div>
 
-            {canEdit && (
+            {canScrollRight && (
               <button
                 type="button"
-                onClick={() => {
-                  triggerHaptic(8);
-                  handleAddDay();
-                }}
-                className={`rounded-xl border border-dashed border-teal-600/50 hover:border-teal-600 text-teal-700 dark:text-teal-400 hover:bg-teal-50/70 dark:hover:bg-teal-950/30 text-xs font-semibold flex items-center justify-center gap-1 shrink-0 snap-center transition cursor-pointer ${
-                  isCompact ? 'h-8 px-2.5' : 'h-[46px] px-3'
-                }`}
-                title={isZh ? '增加一天' : 'Add Day'}
-                aria-label="增加一天"
+                onClick={() => handleScrollDays('right')}
+                className="hidden sm:flex absolute right-0 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-white/95 dark:bg-zinc-900/95 shadow-sm border border-zinc-200 dark:border-zinc-700 items-center justify-center text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 transition cursor-pointer opacity-0 pointer-events-none group-hover/filter:opacity-100 group-hover/filter:pointer-events-auto focus-visible:opacity-100 focus-visible:pointer-events-auto"
+                aria-label="往右捲動天數"
               >
-                <Plus className="w-3.5 h-3.5" />
-                <span className="text-[11px] whitespace-nowrap">{isZh ? '加天' : '+Day'}</span>
+                <ChevronRight className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
 
-          {canScrollRight && (
-            <button
-              type="button"
-              onClick={() => handleScrollDays('right')}
-              className="hidden sm:flex absolute right-0.5 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-white/95 dark:bg-slate-800/95 shadow-md border border-[#E4E4E7] dark:border-slate-700 items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer opacity-0 pointer-events-none group-hover/filter:opacity-100 group-hover/filter:pointer-events-auto focus-visible:opacity-100 focus-visible:pointer-events-auto"
-              aria-label="往右捲動天數"
-            >
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* 2. Single Compact Utility Row: Search + Today Jump + Map Toggle */}
-      <div className="relative flex items-center gap-2">
-        <div className="flex-1 min-w-0 flex items-center gap-2 px-3 min-h-[40px] rounded-xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 shadow-2xs focus-within:ring-2 focus-within:ring-teal-500/35 focus-within:border-teal-600 transition">
-          <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-          <input
-            type="text"
-            value={spotSearchQuery}
-            onChange={(e) => setSpotSearchQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                e.stopPropagation();
-                setSpotSearchQuery('');
-                (e.target as HTMLInputElement).blur();
-              } else if (e.key === 'Enter' && matchingSpots.length > 0) {
-                handleJumpToSpot(matchingSpots[0].dayNumber, matchingSpots[0].item.id);
-                (e.target as HTMLInputElement).blur();
-              }
-            }}
-            enterKeyHint="search"
-            placeholder={isZh ? '搜尋全程景點或備註...' : 'Search spots or notes...'}
-            className="w-full bg-transparent text-[15px] sm:text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-hidden"
-          />
-          {spotSearchQuery && (
-            <button
-              type="button"
-              onClick={() => setSpotSearchQuery('')}
-              className="w-7 h-7 flex items-center justify-center rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition shrink-0 cursor-pointer"
-              aria-label="清除搜尋"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
-
-        {todayDay && (timelineViewMode !== 'daily' || selectedDayNumber !== todayDay.dayNumber) && (
-          <button
-            type="button"
-            onClick={handleJumpToToday}
-            className="min-h-[40px] px-3 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-300/70 dark:border-teal-700/60 text-teal-800 dark:text-teal-300 text-xs font-bold shrink-0 cursor-pointer transition active:scale-95"
-          >
-            {isZh ? '今日' : 'Today'}
-          </button>
-        )}
-
-        {timelineViewMode === 'daily' && trip.days.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setIsMapExpanded((prev) => !prev)}
-            className={`min-h-[40px] flex items-center gap-1.5 px-3 rounded-xl border text-xs font-bold shrink-0 transition cursor-pointer ${
-              isMapExpanded
-                ? 'bg-teal-700 dark:bg-teal-600 text-white border-teal-700 dark:border-teal-600'
-                : 'border-[#E4E4E7] dark:border-slate-800 bg-white dark:bg-[#161618] hover:bg-[#FAFAFA] dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200'
-            }`}
-          >
-            <MapIcon className={`w-3.5 h-3.5 ${isMapExpanded ? 'text-white' : 'text-teal-700 dark:text-teal-400'}`} />
-            <span>{isMapExpanded ? (isZh ? '收合' : 'Hide') : (isZh ? '地圖' : 'Map')}</span>
-            {activeDayGeoCount > 0 && !isMapExpanded && (
-              <span className="font-mono text-[10px] opacity-75">({activeDayGeoCount})</span>
-            )}
-            {isMapExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-          </button>
-        )}
-
-        {/* Instant Search Results Dropdown */}
-        {spotSearchQuery.trim() && (
-          <div className="absolute top-full left-0 right-0 mt-1.5 z-30 max-h-80 overflow-y-auto rounded-2xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 shadow-xl p-2 space-y-1 animate-in fade-in slide-in-from-top-1 duration-150">
-            <div className="px-2.5 py-1 text-[11px] font-bold text-slate-400 flex items-center justify-between border-b border-[#E4E4E7] dark:border-slate-800 pb-1.5">
-              <span className="font-mono tabular-nums">搜尋結果 ({matchingSpots.length})</span>
+          {/* Right: Compact Search + Quiet Map Toggle (Inline instead of full-width admin bar!) */}
+          <div className="relative flex items-center gap-1.5 shrink-0">
+            <div className="flex-1 sm:flex-initial sm:w-48 lg:w-56 flex items-center gap-1.5 px-2.5 h-8 rounded-lg bg-zinc-100/90 dark:bg-zinc-900 border border-transparent focus-within:bg-white dark:focus-within:bg-zinc-950 focus-within:border-zinc-300 dark:focus-within:border-zinc-700 transition">
+              <Search className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+              <input
+                type="text"
+                value={spotSearchQuery}
+                onChange={(e) => setSpotSearchQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    e.stopPropagation();
+                    setSpotSearchQuery('');
+                    (e.target as HTMLInputElement).blur();
+                  } else if (e.key === 'Enter' && matchingSpots.length > 0) {
+                    handleJumpToSpot(matchingSpots[0].dayNumber, matchingSpots[0].item.id);
+                    (e.target as HTMLInputElement).blur();
+                  }
+                }}
+                enterKeyHint="search"
+                placeholder={isZh ? '搜尋景點...' : 'Search...'}
+                className="w-full bg-transparent text-[15px] sm:text-xs text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-hidden"
+              />
+              {spotSearchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSpotSearchQuery('')}
+                  className="w-5 h-5 flex items-center justify-center rounded-full text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 transition shrink-0 cursor-pointer"
+                  aria-label="清除搜尋"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
             </div>
 
-            {matchingSpots.length === 0 ? (
-              <div className="py-6 text-center text-xs text-slate-400">
-                找不到符合「{spotSearchQuery}」的景點或活動
-              </div>
-            ) : (
-              matchingSpots.map(({ dayNumber, item }) => {
-                const cat = CATEGORY_MAP[item.category] || CATEGORY_MAP.other;
-                const CatIcon = cat.icon;
-                return (
-                  <button
-                    key={`${dayNumber}-${item.id}`}
-                    type="button"
-                    onClick={() => handleJumpToSpot(dayNumber, item.id)}
-                    className="w-full text-left p-2.5 rounded-xl hover:bg-teal-50/80 dark:hover:bg-teal-950/40 flex items-center justify-between gap-3 transition group cursor-pointer"
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-8 h-8 rounded-lg bg-[#FAFAFA] dark:bg-slate-800 border border-[#E4E4E7] dark:border-slate-700 flex items-center justify-center shrink-0 text-slate-600 dark:text-slate-300">
-                        <CatIcon className="w-4 h-4" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
-                            {item.title}
-                          </span>
-                          <span className="text-[10px] font-mono tabular-nums font-medium text-slate-500 dark:text-slate-400">
-                            Day {dayNumber} · {item.startTime || '未定時間'}
-                          </span>
+            {todayDay && (timelineViewMode !== 'daily' || selectedDayNumber !== todayDay.dayNumber) && (
+              <button
+                type="button"
+                onClick={handleJumpToToday}
+                className="h-8 px-2.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 text-xs font-medium shrink-0 cursor-pointer transition"
+              >
+                {isZh ? '今日' : 'Today'}
+              </button>
+            )}
+
+            {timelineViewMode === 'daily' && trip.days.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setIsMapExpanded((prev) => !prev)}
+                className={`h-8 flex items-center gap-1.5 px-2.5 rounded-lg text-xs font-medium shrink-0 transition cursor-pointer ${
+                  isMapExpanded
+                    ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100'
+                    : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800/70'
+                }`}
+                title={isMapExpanded ? (isZh ? '隱藏地圖' : 'Hide map') : (isZh ? '顯示地圖' : 'Show map')}
+              >
+                <MapIcon className="w-3.5 h-3.5" />
+                <span>{isZh ? '地圖' : 'Map'}</span>
+              </button>
+            )}
+
+            {/* Instant Search Results Dropdown */}
+            {spotSearchQuery.trim() && (
+              <div className="absolute top-full right-0 left-0 sm:left-auto sm:w-80 mt-1.5 z-30 max-h-80 overflow-y-auto rounded-xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-zinc-800 shadow-xl p-1.5 space-y-0.5 animate-in fade-in slide-in-from-top-1 duration-150">
+                <div className="px-2.5 py-1.5 text-[11px] font-medium text-zinc-400 flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800">
+                  <span className="tabular-nums">搜尋結果 ({matchingSpots.length})</span>
+                </div>
+
+                {matchingSpots.length === 0 ? (
+                  <div className="py-6 text-center text-xs text-zinc-400">
+                    找不到「{spotSearchQuery}」
+                  </div>
+                ) : (
+                  matchingSpots.map(({ dayNumber, item }) => {
+                    const cat = CATEGORY_MAP[item.category] || CATEGORY_MAP.other;
+                    const CatIcon = cat.icon;
+                    return (
+                      <button
+                        key={`${dayNumber}-${item.id}`}
+                        type="button"
+                        onClick={() => handleJumpToSpot(dayNumber, item.id)}
+                        className="w-full text-left p-2 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800/70 flex items-center justify-between gap-2.5 transition cursor-pointer"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <CatIcon className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                          <div className="min-w-0">
+                            <span className="text-xs font-medium text-zinc-900 dark:text-zinc-100 block truncate">
+                              {item.title}
+                            </span>
+                            <span className="text-[11px] tabular-nums text-zinc-400 block truncate">
+                              D{dayNumber}{item.startTime ? ` · ${item.startTime}` : ''}
+                            </span>
+                          </div>
                         </div>
-                        {(item.locationName || item.address) && (
-                          <p className="text-[11px] text-slate-400 truncate mt-0.5">
-                            {item.locationName || item.address}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                    <span className="text-[11px] font-bold text-teal-700 dark:text-teal-400 shrink-0">
-                      跳轉 →
-                    </span>
-                  </button>
-                );
-              })
+                        <ArrowRight className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                      </button>
+                    );
+                  })
+                )}
+              </div>
             )}
           </div>
-        )}
+        </div>
       </div>
 
       {/* 3. Main View Body */}
@@ -1550,11 +1477,11 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
               : 'space-y-3'
           }
         >
-          {/* Interactive Map — Mobile: top collapsible; Desktop (>=1024px): sticky right split pane */}
+          {/* Interactive Map — Mobile: top collapsible; Desktop (>=1024px): clean full-height sticky right pane */}
           {isMapExpanded && (
             <div
               id="timeline-day-map"
-              className="scroll-mt-32 lg:col-span-5 lg:order-2 lg:sticky lg:top-32"
+              className="scroll-mt-28 lg:col-span-5 lg:order-2 lg:sticky lg:top-28"
             >
               <Suspense fallback={<LazyPanelFallback height={340} />}>
                 <LeafletMap
@@ -1565,21 +1492,21 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                   onPickLocation={onPickLocation}
                   onCancelPickMode={onCancelMapPick}
                   pickedLocation={pickedCoords}
-                  heightClass="h-[320px] sm:h-[380px] lg:h-[calc(100vh-11.5rem)] lg:min-h-[480px]"
+                  heightClass="h-[300px] sm:h-[360px] lg:h-[calc(100vh-8.5rem)] lg:min-h-[480px]"
                 />
               </Suspense>
             </div>
           )}
 
-          {/* Swipeable Daily Schedule Body */}
+          {/* Swipeable Editorial Daily Schedule Body */}
           <div
-            className={`space-y-3 touch-pan-y ${isMapExpanded ? 'lg:col-span-7 lg:order-1 min-w-0' : ''}`}
+            className={`touch-pan-y ${isMapExpanded ? 'lg:col-span-7 lg:order-1 min-w-0' : ''}`}
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
           >
             <div
               key={activeDay.dayNumber}
-              className={`space-y-3 animate-in fade-in duration-150 ${
+              className={`space-y-2 animate-in fade-in duration-150 ${
                 slideDirection === 'left'
                   ? 'slide-in-from-right-4'
                   : slideDirection === 'right'
@@ -1587,10 +1514,10 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                     : ''
               }`}
             >
-              {/* Streamlined Day Header Card with Integrated Weather + Daily Quick Stats + Inline Day Edit */}
+              {/* Open Editorial Day Header (Directly on white paper canvas — ZERO bordered card box!) */}
               <div
                 id="day-schedule-section"
-                className="bg-white dark:bg-[#161618] rounded-2xl p-3.5 sm:p-4 border border-[#E4E4E7] dark:border-slate-800 shadow-2xs scroll-mt-28"
+                className="pb-4 border-b border-zinc-200/80 dark:border-zinc-800/80 scroll-mt-28"
               >
                 {isEditingDayHeader ? (
                   <div className="space-y-2.5 text-xs animate-in fade-in duration-100">
@@ -1660,34 +1587,30 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                         </span>
 
                         {activeDayWeather?.status === 'ok' && activeDayWeather.forecast && (
-                          <>
-                            <span>·</span>
-                            <span
-                              className="inline-flex items-center gap-1 font-mono tabular-nums text-slate-700 dark:text-slate-200 font-semibold"
-                              title={`${activeDayWeather.forecast.locationName} (${activeDayWeather.forecast.source === 'archive' ? '歷史氣候' : 'Open-Meteo'})`}
-                            >
-                              <span>{getWeatherDescription(activeDayWeather.forecast.weatherCode, lang).icon}</span>
-                              <span>
-                                {activeDayWeather.forecast.minTemp}°~{activeDayWeather.forecast.maxTemp}°
-                              </span>
-                              {activeDayWeather.forecast.rainProbability > 0 && (
-                                <span className="inline-flex items-center gap-0.5 text-teal-700 dark:text-teal-400 text-[11px]">
-                                  <Umbrella className="w-3 h-3" />
-                                  {activeDayWeather.forecast.rainProbability}%
-                                </span>
-                              )}
+                          <span
+                            className="inline-flex items-center gap-1 font-mono tabular-nums text-zinc-700 dark:text-zinc-200 font-medium whitespace-nowrap"
+                            title={`${activeDayWeather.forecast.locationName} (${activeDayWeather.forecast.source === 'archive' ? '歷史氣候' : 'Open-Meteo'})`}
+                          >
+                            <span aria-hidden="true" className="hidden sm:inline text-zinc-300 dark:text-zinc-700 mr-0.5">·</span>
+                            <span>{getWeatherDescription(activeDayWeather.forecast.weatherCode, lang).icon}</span>
+                            <span>
+                              {activeDayWeather.forecast.minTemp}°–{activeDayWeather.forecast.maxTemp}°
                             </span>
-                          </>
+                            {activeDayWeather.forecast.rainProbability > 0 && (
+                              <span className="inline-flex items-center gap-0.5 text-zinc-500 dark:text-zinc-400 text-[11px]">
+                                <Umbrella className="w-3 h-3" />
+                                {activeDayWeather.forecast.rainProbability}%
+                              </span>
+                            )}
+                          </span>
                         )}
 
                         {activeDayWeather?.status === 'too_far_future' && (
-                          <>
-                            <span>·</span>
-                            <span className="inline-flex items-center gap-1 text-[11px] text-slate-400">
-                              <CloudSun className="w-3 h-3" />
-                              <span>{activeDayWeather.daysUntilForecast}天後開放預報</span>
-                            </span>
-                          </>
+                          <span className="inline-flex items-center gap-1 text-[11px] text-zinc-400 whitespace-nowrap">
+                            <span aria-hidden="true" className="hidden sm:inline text-zinc-300 dark:text-zinc-700 mr-0.5">·</span>
+                            <CloudSun className="w-3 h-3" />
+                            <span>{activeDayWeather.daysUntilForecast}天後開放預報</span>
+                          </span>
                         )}
 
                         {isWeatherLoading && !activeDayWeather && (
@@ -1695,17 +1618,17 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                         )}
                       </div>
 
-                      {/* Day Theme + Subtle Edit Trigger */}
-                      <div className="flex items-center gap-1.5 mt-0.5">
-                        <h3 className="font-bold text-slate-900 dark:text-white text-[15px] sm:text-base leading-snug truncate">
+                      {/* Editorial Day Title + Subtle Edit Trigger */}
+                      <div className="flex items-center gap-1.5 mt-1">
+                        <h3 className="font-semibold text-zinc-950 dark:text-white text-xl sm:text-[22px] tracking-[-0.02em] leading-snug">
                           {activeDay.theme || t.day.replace('{n}', String(activeDay.dayNumber))}
                         </h3>
                         {canEdit && (
                           <button
                             type="button"
                             onClick={handleStartEditDayHeader}
-                            className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-teal-700 dark:hover:text-teal-400 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0 transition cursor-pointer"
-                            title="編輯當日主題、備註或刪除天數"
+                            className="w-7 h-7 rounded-lg flex items-center justify-center text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 shrink-0 transition cursor-pointer"
+                            title="編輯當日主題與備註"
                             aria-label="編輯當日主題"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
@@ -1714,12 +1637,12 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                       </div>
 
                       {activeDay.notes && (
-                        <p className="text-slate-600 dark:text-slate-400 text-xs mt-1 leading-relaxed">
+                        <p className="text-zinc-500 dark:text-zinc-400 text-[13px] mt-1.5 leading-relaxed">
                           {activeDay.notes}
                         </p>
                       )}
 
-                      {/* Compact Daily Stats Micro-Ribbon */}
+                      {/* Quiet Inline Daily Stats (No bordered pill noise!) */}
                       {activeDay.items.length > 0 && (() => {
                         const doneCount = activeDay.items.filter((i) => i.completed).length;
                         const unpaidCost = activeDay.items.reduce(
@@ -1732,14 +1655,14 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                           )
                         );
                         return (
-                          <div className="flex items-center gap-2 flex-wrap mt-2 pt-2 border-t border-[#E4E4E7]/65 dark:border-slate-800/80 text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                          <div className="flex items-center gap-2 flex-wrap mt-2.5 text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
                             <span>
                               {isZh ? `${activeDay.items.length} 站` : `${activeDay.items.length} stops`}
                             </span>
                             {doneCount > 0 && (
                               <>
                                 <span aria-hidden="true">·</span>
-                                <span className="text-teal-700 dark:text-teal-400 font-bold">
+                                <span className="text-zinc-900 dark:text-zinc-100 font-medium">
                                   {isZh ? `已完成 ${doneCount}/${activeDay.items.length}` : `${doneCount}/${activeDay.items.length} done`}
                                 </span>
                               </>
@@ -1748,15 +1671,15 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                               <>
                                 <span aria-hidden="true">·</span>
                                 <span>
-                                  {isZh ? '預估現場' : 'Est. on-site'} {trip.currency} {unpaidCost.toLocaleString()}
+                                  {isZh ? '預估現場' : 'Est.'} {trip.currency} {unpaidCost.toLocaleString()}
                                 </span>
                               </>
                             )}
                             {hasJrPassLeg && (
-                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border border-sky-200/80 dark:border-sky-800/60 font-sans font-bold text-[10px]">
-                                <Ticket className="w-2.5 h-2.5" />
-                                <span>JR Pass</span>
-                              </span>
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span className="text-zinc-700 dark:text-zinc-300 font-medium">JR Pass</span>
+                              </>
                             )}
                           </div>
                         );
@@ -1777,7 +1700,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                 )}
               </div>
 
-              {/* Day Memories Compact Banner (if any exist) */}
+              {/* Day Memories Quiet Link (if any exist) */}
               {(() => {
                 const dayMems = (trip.memories || []).filter((m) => m.dayNumber === activeDay.dayNumber);
                 if (dayMems.length === 0) return null;
@@ -1785,15 +1708,15 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenMemories?.()}
-                    className="w-full rounded-xl px-3.5 py-2.5 bg-[#FAFAFA] dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 flex items-center justify-between cursor-pointer hover:border-teal-600/50 transition group"
+                    className="w-full py-2.5 border-b border-zinc-100 dark:border-zinc-800/80 flex items-center justify-between cursor-pointer hover:opacity-80 transition"
                   >
-                    <div className="flex items-center gap-2 text-xs">
-                      <Camera className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                      <span className="font-bold text-slate-900 dark:text-slate-100 font-mono tabular-nums">
-                        Day {activeDay.dayNumber} 相片回憶 ({dayMems.length})
+                    <div className="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-300">
+                      <Camera className="w-3.5 h-3.5 text-zinc-400" />
+                      <span className="font-medium font-mono tabular-nums">
+                        Day {activeDay.dayNumber} 相片 ({dayMems.length})
                       </span>
                     </div>
-                    <span className="text-xs font-semibold text-teal-700 dark:text-teal-400">相簿 →</span>
+                    <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">相簿 →</span>
                   </button>
                 );
               })()}
@@ -1805,7 +1728,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                 const key = getConflictKey(activeDay.dayNumber, report);
                 if (dismissedConflictKeys[key]) return null;
                 return (
-                  <div className="rounded-xl px-3.5 py-2.5 bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200/80 dark:border-amber-900/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                  <div className="rounded-lg px-3.5 py-2.5 bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200/80 dark:border-amber-900/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                     <div className="flex items-start sm:items-center gap-2 min-w-0">
                       <AlertTriangle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5 sm:mt-0" />
                       <p className="text-amber-950 dark:text-amber-200 font-medium truncate">
@@ -1822,16 +1745,15 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                         <button
                           type="button"
                           onClick={() => handleAutoResolveDayConflicts(activeDay.dayNumber)}
-                          className="min-h-[32px] px-2.5 py-1 rounded-lg border border-amber-300 dark:border-amber-800 bg-white dark:bg-slate-900 hover:bg-teal-50 text-teal-700 dark:text-teal-300 font-bold text-[11px] flex items-center gap-1 transition cursor-pointer"
+                          className="min-h-[30px] px-2.5 py-1 rounded-md border border-amber-300 dark:border-amber-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 font-medium text-[11px] transition cursor-pointer"
                         >
-                          <Wand2 className="w-3 h-3" />
-                          <span>{isZh ? '自動順延' : 'Auto-Shift'}</span>
+                          {isZh ? '自動順延' : 'Auto-Shift'}
                         </button>
                       )}
                       <button
                         type="button"
                         onClick={() => handleDismissDayConflict(activeDay.dayNumber, report)}
-                        className="min-h-[32px] px-2 py-1 rounded-lg text-amber-700/70 dark:text-amber-300/70 hover:text-amber-900 dark:hover:text-amber-100 text-[11px] flex items-center gap-1 transition cursor-pointer"
+                        className="min-h-[30px] px-2 py-1 rounded-md text-amber-700/70 dark:text-amber-300/70 hover:text-amber-900 dark:hover:text-amber-100 text-[11px] flex items-center gap-1 transition cursor-pointer"
                         aria-label="忽略此提醒"
                       >
                         <X className="w-3.5 h-3.5" />
@@ -1843,15 +1765,15 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
 
               {/* Timeline Items List */}
               {activeDay.items.length === 0 ? (
-                <div className="p-8 rounded-2xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 text-center">
-                  <p className="text-slate-500 dark:text-slate-400 text-xs">
+                <div className="py-14 text-center">
+                  <p className="text-zinc-500 dark:text-zinc-400 text-xs">
                     {isZh ? '這一天尚無行程安排' : 'No schedule yet.'}
                   </p>
                   {canEdit && (
                     <button
                       type="button"
                       onClick={() => onOpenAddItem(activeDay.dayNumber, '09:00')}
-                      className="mt-3 min-h-[44px] px-4 py-2 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                      className="mt-3 min-h-[38px] px-4 py-1.5 bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>{t.addSpot}</span>
@@ -1859,7 +1781,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                   )}
                 </div>
               ) : (
-                <div className="space-y-3">
+                <div>
                   {activeDay.items.map((item, index) => {
                     const cat = CATEGORY_MAP[item.category] || CATEGORY_MAP.other;
                     const catLabel = (t as any)[cat.labelKey] || cat.fallbackLabel;
@@ -1902,12 +1824,12 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                       <div
                         key={item.id}
                         data-timeline-spot-index={index}
-                        className="space-y-2 relative"
+                        className="relative"
                       >
                         {isDropTarget && dragState.fromIndex > index && (
                           <div className="h-1 rounded-full bg-teal-600 dark:bg-teal-400 mx-2 animate-pulse" />
                         )}
-                        {/* Spot Card — Full-width readable layout on mobile; click opens read-only Detail Sheet */}
+                        {/* Editorial Hairline Spot Row (No stacked card boxes, no 5 competing solid black buttons!) */}
                         <div
                           id={`spot-card-${item.id}`}
                           onClick={() => {
@@ -1915,19 +1837,19 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                             setSelectedItemId(item.id);
                             setDetailSpot({ item, index });
                           }}
-                          className={`scroll-mt-28 rounded-2xl p-3.5 sm:p-4 transition shadow-2xs border cursor-pointer ${
+                          className={`group/spot scroll-mt-28 py-4 border-b border-zinc-100 dark:border-zinc-800/80 -mx-2.5 px-2.5 rounded-xl transition-colors cursor-pointer ${
                             isDraggingThis
-                              ? 'border-teal-600 ring-2 ring-teal-500/40 shadow-lg scale-[1.01] opacity-90 bg-teal-50/40 dark:bg-teal-950/30 select-none'
+                              ? 'bg-zinc-100 dark:bg-zinc-800/80 ring-1 ring-zinc-400 select-none opacity-90'
                               : isSelected
-                              ? 'border-teal-600 ring-2 ring-teal-500/20 shadow-md bg-white dark:bg-[#161618]'
+                              ? 'bg-zinc-50 dark:bg-zinc-900/70'
                               : item.completed
-                                ? 'border-[#E4E4E7] dark:border-slate-800 bg-[#FAFAFA] dark:bg-slate-900/50'
-                                : 'border-[#E4E4E7] dark:border-slate-800 bg-white dark:bg-[#161618] hover:border-teal-600/50 dark:hover:border-teal-500/50'
+                                ? 'opacity-65 hover:opacity-90 hover:bg-zinc-50/70 dark:hover:bg-zinc-900/40'
+                                : 'hover:bg-zinc-50/80 dark:hover:bg-zinc-900/40'
                           }`}
                         >
-                          {/* Top Compact Header Row: Pin + Time/Category + Right Actions (gives Title full width on 390px!) */}
+                          {/* Top Line: Numbered Pin + Quiet Time/Category Typography + Minimal Controls */}
                           <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-2 min-w-0 flex-1">
+                            <div className="flex items-center gap-2.5 min-w-0 flex-1">
                               {canEdit && activeDay.items.length > 1 && (
                                 <button
                                   type="button"
@@ -1938,11 +1860,11 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                                     e.preventDefault();
                                     beginDragReorder(index);
                                   }}
-                                  className="hidden sm:flex touch-none -ml-1.5 w-6 h-8 rounded-lg items-center justify-center text-slate-300 hover:text-teal-600 dark:text-slate-600 dark:hover:text-teal-400 active:text-teal-700 cursor-grab active:cursor-grabbing shrink-0 transition"
-                                  title={isZh ? '按住拖曳調整景點順序' : 'Drag to reorder spot'}
-                                  aria-label={isZh ? '按住拖曳調整景點順序' : 'Drag to reorder'}
+                                  className="hidden sm:flex touch-none -ml-1.5 w-5 h-7 rounded items-center justify-center text-zinc-300 hover:text-zinc-600 dark:text-zinc-700 dark:hover:text-zinc-300 opacity-0 group-hover/spot:opacity-100 cursor-grab active:cursor-grabbing shrink-0 transition"
+                                  title={isZh ? '拖曳調整順序' : 'Drag to reorder'}
+                                  aria-label={isZh ? '拖曳調整順序' : 'Drag to reorder'}
                                 >
-                                  <GripVertical className="w-4 h-4" />
+                                  <GripVertical className="w-3.5 h-3.5" />
                                 </button>
                               )}
                               <button
@@ -1985,46 +1907,44 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                                     });
                                   }, 80);
                                 }}
-                                title={isZh ? `點擊定位第 ${index + 1} 站（長按可拖曳排序）` : `Locate stop #${index + 1} (long-press to reorder)`}
-                                className="relative shrink-0 flex flex-col items-center group/pin transition-transform active:scale-95 cursor-pointer select-none"
+                                title={isZh ? `在地圖定位第 ${index + 1} 站` : `Locate stop #${index + 1}`}
+                                className="relative shrink-0 flex items-center justify-center group/pin transition-transform active:scale-95 cursor-pointer select-none"
                               >
                                 <div
-                                  style={{ backgroundColor: pinColor }}
-                                  className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full text-white flex items-center justify-center font-black text-xs shadow-sm border-2 border-white dark:border-slate-800 transition-all ${
-                                    isSelected
-                                      ? 'ring-4 ring-teal-400 scale-110'
-                                      : 'group-hover/pin:scale-105'
+                                  className={`w-6 h-6 rounded-full flex items-center justify-center font-mono tabular-nums font-semibold text-[11px] transition-transform ${
+                                    item.completed
+                                      ? 'bg-zinc-200 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400'
+                                      : 'bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950'
+                                  } ${
+                                    isSelected ? 'ring-2 ring-offset-2 ring-zinc-900 dark:ring-white dark:ring-offset-[#0A0A0B]' : 'group-hover/pin:scale-105'
                                   }`}
                                 >
                                   <span>{index + 1}</span>
                                 </div>
                               </button>
 
-                              {/* Metadata Line */}
-                              <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-medium flex-wrap min-w-0">
+                              {/* Clean Typographic Metadata Line (Zero icon-before-every-word clutter!) */}
+                              <div className="flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400 flex-wrap min-w-0">
                                 {item.startTime && (
                                   <>
-                                    <span className="flex items-center gap-1 font-mono tabular-nums text-teal-700 dark:text-teal-400 font-bold">
-                                      <Clock className="w-3 h-3 shrink-0" />
+                                    <span className="font-mono tabular-nums text-zinc-900 dark:text-zinc-200 font-medium">
                                       {item.startTime}
-                                      {item.endTime ? `-${item.endTime}` : ''}
+                                      {item.endTime ? `–${item.endTime}` : ''}
                                     </span>
-                                    <span aria-hidden="true">·</span>
+                                    <span aria-hidden="true" className="text-zinc-300 dark:text-zinc-700">·</span>
                                   </>
                                 )}
-                                <span className={`flex items-center gap-1 font-semibold ${cat.text}`}>
-                                  <cat.icon className="w-3 h-3 shrink-0" />
-                                  <span>{catLabel}</span>
-                                </span>
+                                <span className="text-zinc-500 dark:text-zinc-400">{catLabel}</span>
                                 {isJrPassSpot && (
-                                  <span className="px-1.5 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border border-sky-200/80 dark:border-sky-800/60 font-bold text-[10px] leading-none">
-                                    JR Pass
-                                  </span>
+                                  <>
+                                    <span aria-hidden="true" className="text-zinc-300 dark:text-zinc-700">·</span>
+                                    <span className="text-zinc-700 dark:text-zinc-300 font-medium">JR Pass</span>
+                                  </>
                                 )}
                                 {item.bookingCode && (
                                   <>
-                                    <span aria-hidden="true">·</span>
-                                    <span className="font-mono tabular-nums text-slate-700 dark:text-slate-300 font-semibold truncate max-w-[110px]">
+                                    <span aria-hidden="true" className="text-zinc-300 dark:text-zinc-700">·</span>
+                                    <span className="font-mono tabular-nums text-zinc-700 dark:text-zinc-300 truncate max-w-[110px]">
                                       #{item.bookingCode}
                                     </span>
                                   </>
@@ -2036,7 +1956,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                                   return (
                                     <>
                                       <span aria-hidden="true">·</span>
-                                      <span className="inline-flex items-center gap-1 font-semibold text-amber-700 dark:text-amber-400">
+                                      <span className="inline-flex items-center gap-1 font-medium text-amber-600 dark:text-amber-400">
                                         <AlertTriangle className="w-3 h-3 shrink-0" />
                                         <span>{isZh ? '時段重疊' : 'Overlap'}</span>
                                       </span>
@@ -2046,113 +1966,102 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                               </div>
                             </div>
 
-                            {/* Right Control Actions — Clean iOS Touch Targets */}
+                            {/* Quiet Borderless Right Actions */}
                             {canEdit ? (
-                              <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+                              <div className="flex items-center gap-0.5 shrink-0" onClick={(e) => e.stopPropagation()}>
                                 <button
                                   type="button"
                                   onClick={(e) => handleToggleComplete(item.id, e)}
-                                  className={`w-9 h-9 rounded-xl transition cursor-pointer flex items-center justify-center ${
+                                  className={`w-8 h-8 rounded-full transition cursor-pointer flex items-center justify-center ${
                                     item.completed
-                                      ? 'bg-teal-50 dark:bg-teal-950/70 text-teal-700 dark:text-teal-400 border border-teal-300/70 dark:border-teal-800'
-                                      : 'bg-[#FAFAFA] dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 border border-[#E4E4E7] dark:border-slate-700'
+                                      ? 'text-zinc-900 dark:text-white'
+                                      : 'text-zinc-300 dark:text-zinc-600 hover:text-zinc-700 dark:hover:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800'
                                   }`}
-                                  title={item.completed ? '已打勾（點擊取消）' : '點擊打勾'}
-                                  aria-label={item.completed ? '已打勾' : '未打勾'}
+                                  title={item.completed ? '已造訪（點擊取消）' : '標記已造訪'}
+                                  aria-label={item.completed ? '已造訪' : '未造訪'}
                                 >
                                   {item.completed ? (
-                                    <CheckCircle2 className="w-4 h-4 text-teal-700 dark:text-teal-400 stroke-[2.4]" />
+                                    <CheckCircle2 className="w-[18px] h-[18px] stroke-[2.2]" />
                                   ) : (
-                                    <Circle className="w-4 h-4" />
+                                    <Circle className="w-[18px] h-[18px] stroke-[1.75]" />
                                   )}
                                 </button>
 
-                                {/* Desktop Quick Edit */}
-                                <div className="hidden sm:flex items-center gap-0.5">
-                                  <button
-                                    type="button"
-                                    onClick={() => onOpenEditItem(item, activeDay.dayNumber)}
-                                    className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
-                                    title="編輯"
-                                  >
-                                    <Edit2 className="w-3.5 h-3.5" />
-                                  </button>
-                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenEditItem(item, activeDay.dayNumber)}
+                                  className="hidden sm:flex w-8 h-8 items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 opacity-0 group-hover/spot:opacity-100 focus-visible:opacity-100 transition cursor-pointer"
+                                  title="編輯"
+                                >
+                                  <Edit2 className="w-3.5 h-3.5" />
+                                </button>
 
-                                {/* Universal iOS Action Sheet Trigger */}
                                 <button
                                   type="button"
                                   onClick={() => setActionMenuItem({ item, index })}
-                                  className="w-9 h-9 sm:w-8 sm:h-8 flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-[#E4E4E7] sm:border-transparent dark:border-slate-700 sm:dark:border-transparent transition cursor-pointer"
-                                  title="更多操作（編輯、移動天數、複製、刪除）"
+                                  className="w-8 h-8 flex items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 sm:opacity-50 sm:group-hover/spot:opacity-100 transition cursor-pointer"
+                                  title="更多操作"
                                   aria-label="更多景點操作"
                                 >
                                   <MoreHorizontal className="w-4 h-4" />
                                 </button>
                               </div>
                             ) : item.completed ? (
-                              <div className="shrink-0 p-1.5 rounded-xl bg-teal-50 dark:bg-teal-950/70 text-teal-700 dark:text-teal-400 border border-teal-200 dark:border-teal-800">
-                                <CheckCircle2 className="w-4 h-4 stroke-[2.4]" />
-                              </div>
+                              <CheckCircle2 className="w-4 h-4 text-zinc-700 dark:text-zinc-300 shrink-0" />
                             ) : null}
                           </div>
 
-                          {/* Full-Width Content Body (zero cramping on 390px screens!) */}
-                          <div className="mt-2 sm:pl-10 space-y-1.5">
+                          {/* Editorial Content Body */}
+                          <div className="mt-1.5 pl-8 sm:pl-9 space-y-1.5">
                             <h4
-                              className={`text-[15px] sm:text-base font-bold tracking-tight leading-snug ${
+                              className={`text-[15px] sm:text-base font-semibold tracking-[-0.01em] leading-snug ${
                                 item.completed
-                                  ? 'line-through text-slate-400 dark:text-slate-500'
-                                  : 'text-slate-900 dark:text-white'
+                                  ? 'line-through text-zinc-400 dark:text-zinc-500'
+                                  : 'text-zinc-950 dark:text-zinc-100'
                               }`}
                             >
                               {item.title}
                             </h4>
 
                             {(item.locationName || item.address) && (
-                              <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1">
-                                <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
-                                <span className="truncate">{item.locationName || item.address}</span>
+                              <p className="text-xs text-zinc-500 dark:text-zinc-400 truncate">
+                                {item.locationName || item.address}
                               </p>
                             )}
 
-                            {(item.transportNote || item.notes) && (
-                              <div className="mt-1.5 pt-1.5 border-t border-[#E4E4E7]/70 dark:border-slate-800 space-y-1">
-                                {item.transportNote && (
-                                  <p className="text-xs text-teal-800 dark:text-teal-300 flex items-start gap-1.5 leading-relaxed">
-                                    <Bus className="w-3.5 h-3.5 shrink-0 mt-0.5 text-teal-700 dark:text-teal-400" />
-                                    <span>{item.transportNote}</span>
-                                  </p>
-                                )}
-                                {item.notes && (() => {
-                                  const isLong = item.notes.length > 110 || item.notes.split('\n').length > 3;
-                                  const isNotesOpen = Boolean(expandedNoteIds[item.id]);
-                                  return (
-                                    <div>
-                                      <p
-                                        className={`text-xs text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap break-words ${
-                                          isLong && !isNotesOpen ? 'line-clamp-3' : ''
-                                        }`}
-                                      >
-                                        {item.notes}
-                                      </p>
-                                      {isLong && (
-                                        <button
-                                          type="button"
-                                          onClick={(e) => {
-                                            e.stopPropagation();
-                                            setExpandedNoteIds((prev) => ({ ...prev, [item.id]: !prev[item.id] }));
-                                          }}
-                                          className="mt-0.5 min-h-[28px] text-[11px] font-bold text-teal-700 dark:text-teal-400 cursor-pointer"
-                                        >
-                                          {isNotesOpen ? (isZh ? '收合' : 'Show less') : (isZh ? '展開全文' : 'Show more')}
-                                        </button>
-                                      )}
-                                    </div>
-                                  );
-                                })()}
-                              </div>
+                            {item.transportNote && (
+                              <p className="text-[12.5px] text-zinc-700 dark:text-zinc-300 leading-relaxed pt-0.5">
+                                {item.transportNote}
+                              </p>
                             )}
+
+                            {item.notes && (() => {
+                              const isLong = item.notes.length > 110 || item.notes.split('\n').length > 3;
+                              const isNotesOpen = Boolean(expandedNoteIds[item.id]);
+                              return (
+                                <div>
+                                  <p
+                                    className={`text-[12.5px] text-zinc-500 dark:text-zinc-400 leading-relaxed whitespace-pre-wrap break-words ${
+                                      isLong && !isNotesOpen ? 'line-clamp-3' : ''
+                                    }`}
+                                  >
+                                    {item.notes}
+                                  </p>
+                                  {isLong && (
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setExpandedNoteIds((prev) => ({ ...prev, [item.id]: !prev[item.id] }));
+                                      }}
+                                      className="mt-0.5 text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition cursor-pointer"
+                                    >
+                                      {isNotesOpen ? (isZh ? '收合' : 'Less') : (isZh ? '展開' : 'More')}
+                                    </button>
+                                  )}
+                                </div>
+                              );
+                            })()}
 
                             {/* Spot Memory Thumbnails */}
                             {((item.memoryPhotos && item.memoryPhotos.length > 0) || item.googlePhotosUrl) && (
@@ -2189,7 +2098,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                                       e.stopPropagation();
                                       setOverlaySpotPhoto({ item, photoIndex: 0 });
                                     }}
-                                    className="min-h-[34px] px-2 inline-flex items-center gap-1 text-teal-700 dark:text-teal-300 text-xs font-semibold hover:underline cursor-pointer"
+                                    className="min-h-[34px] px-2 inline-flex items-center gap-1 text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white text-xs font-medium transition cursor-pointer"
                                   >
                                     <ExternalLink className="w-3.5 h-3.5" />
                                     <span>相簿原圖</span>
@@ -2198,102 +2107,94 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                               </div>
                             )}
 
-                            {/* Cost + Auto-Detected Phone Quick Call Row */}
-                            {((typeof item.cost === 'number' && item.cost > 0) || spotPhone) && (
-                              <div className="flex items-center gap-3 flex-wrap pt-0.5">
-                                {typeof item.cost === 'number' && item.cost > 0 && (
-                                  <div className="flex items-center gap-1 text-xs text-slate-600 dark:text-slate-400 font-mono tabular-nums">
-                                    <DollarSign className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                                    <span>
-                                      {trip.currency} {item.cost.toLocaleString()}
-                                    </span>
-                                    <span className="text-[10px] text-slate-400">
-                                      · {item.costPaid ? (isZh ? '已付款' : 'Paid') : (isZh ? '現場付' : 'Unpaid')}
-                                    </span>
-                                  </div>
-                                )}
-                                {spotPhone && (
-                                  <a
-                                    href={`tel:${spotPhone.replace(/[^\d+]/g, '')}`}
-                                    onClick={(e) => e.stopPropagation()}
-                                    className="inline-flex items-center gap-1 text-[11px] font-mono tabular-nums font-bold text-teal-700 dark:text-teal-400 hover:underline"
+                            {/* Quiet Inline Cost, Phone & Utility Links (Zero heavy per-row black buttons!) */}
+                            <div className="pt-1.5 flex items-center flex-wrap gap-x-3.5 gap-y-1.5 text-xs">
+                              {typeof item.cost === 'number' && item.cost > 0 && (
+                                <span className="text-zinc-500 dark:text-zinc-400 font-mono tabular-nums">
+                                  {trip.currency} {item.cost.toLocaleString()}
+                                  <span className="text-[11px] text-zinc-400 dark:text-zinc-500 ml-1 font-sans">
+                                    {item.costPaid ? (isZh ? '已付' : 'Paid') : (isZh ? '現場' : 'On-site')}
+                                  </span>
+                                </span>
+                              )}
+
+                              {spotPhone && (
+                                <a
+                                  href={`tel:${spotPhone.replace(/[^\d+]/g, '')}`}
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="inline-flex items-center gap-1 font-mono tabular-nums text-zinc-700 dark:text-zinc-300 hover:underline"
+                                >
+                                  <Phone className="w-3 h-3 text-zinc-400" />
+                                  <span>{spotPhone}</span>
+                                </a>
+                              )}
+
+                              <div className="flex items-center gap-3 sm:ml-auto">
+                                <a
+                                  href={getGoogleMapsNavigationUrl(item)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="inline-flex items-center gap-1 font-medium text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white transition"
+                                >
+                                  <Navigation className="w-3 h-3" />
+                                  <span>{isZh ? '導航' : 'Navigate'}</span>
+                                </a>
+
+                                {onOpenMemories && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      onOpenMemories(item.id);
+                                    }}
+                                    className="inline-flex items-center gap-1 font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition cursor-pointer"
                                   >
-                                    <Phone className="w-3 h-3" />
-                                    <span>{spotPhone}</span>
-                                  </a>
+                                    <Camera className="w-3 h-3" />
+                                    <span>
+                                      {item.memoryPhotos && item.memoryPhotos.length > 0
+                                        ? `${item.memoryPhotos.length} 張`
+                                        : isZh ? '相片' : 'Photos'}
+                                    </span>
+                                  </button>
+                                )}
+
+                                {isValidCoordinate(item.lat, item.lng) && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setSelectedItemId(item.id);
+                                      setIsMapExpanded(true);
+                                      setTimeout(() => {
+                                        document.getElementById('timeline-day-map')?.scrollIntoView({
+                                          behavior: 'smooth',
+                                          block: 'center',
+                                        });
+                                      }, 80);
+                                    }}
+                                    className="inline-flex items-center gap-1 font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition cursor-pointer"
+                                  >
+                                    <MapPin className="w-3 h-3" />
+                                    <span>{isZh ? '地圖' : 'Map'}</span>
+                                  </button>
                                 )}
                               </div>
-                            )}
-                          </div>
-
-                          {/* Card Footer Bar: Balanced Actions */}
-                          <div className="mt-3 pt-2.5 border-t border-[#E4E4E7]/80 dark:border-slate-800 flex items-center justify-between gap-2 flex-wrap">
-                            <div className="flex items-center gap-1.5">
-                              <a
-                                href={getGoogleMapsNavigationUrl(item)}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                onClick={(e) => e.stopPropagation()}
-                                className="min-h-[36px] px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 font-semibold text-xs flex items-center gap-1.5 transition active:scale-95"
-                              >
-                                <Navigation className="w-3.5 h-3.5" />
-                                <span>{t.navGoogle}</span>
-                              </a>
-
-                              {onOpenMemories && (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    onOpenMemories(item.id);
-                                  }}
-                                  className="min-h-[36px] px-2.5 py-1.5 rounded-xl bg-[#FAFAFA] dark:bg-slate-800 text-teal-700 dark:text-teal-400 font-semibold text-xs flex items-center gap-1 hover:bg-teal-50 dark:hover:bg-teal-950/50 transition border border-[#E4E4E7] dark:border-slate-700 cursor-pointer"
-                                >
-                                  <Camera className="w-3.5 h-3.5" />
-                                  <span>
-                                    {item.memoryPhotos && item.memoryPhotos.length > 0
-                                      ? `${item.memoryPhotos.length} 張`
-                                      : isZh ? '相片' : 'Photos'}
-                                  </span>
-                                </button>
-                              )}
                             </div>
-
-                            {isValidCoordinate(item.lat, item.lng) && (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setSelectedItemId(item.id);
-                                  setIsMapExpanded(true);
-                                  setTimeout(() => {
-                                    document.getElementById('timeline-day-map')?.scrollIntoView({
-                                      behavior: 'smooth',
-                                      block: 'center',
-                                    });
-                                  }, 80);
-                                }}
-                                className="min-h-[36px] px-2.5 py-1.5 rounded-xl border border-[#E4E4E7] dark:border-slate-700 hover:bg-[#FAFAFA] dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold flex items-center gap-1 transition cursor-pointer"
-                              >
-                                <MapPin className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                                <span>{t.locateMap}</span>
-                              </button>
-                            )}
                           </div>
                         </div>
 
                         {isDropTarget && dragState.fromIndex < index && (
-                          <div className="h-1 rounded-full bg-teal-600 dark:bg-teal-400 mx-2 animate-pulse" />
+                          <div className="h-0.5 rounded-full bg-zinc-900 dark:bg-zinc-100 mx-2" />
                         )}
 
-                        {/* Smart Two-Point Route Connector (never shows absurd walking times for 200km Shinkansen legs!) */}
+                        {/* Quiet Inline Route Connector (Zero floating bordered capsules between rows!) */}
                         {index < activeDay.items.length - 1 && (
-                          <div className="py-1 px-1 flex flex-wrap items-center justify-center gap-1.5 group/connector">
-                            {routeUrl && (() => {
+                          <div className="pl-8 sm:pl-9 py-1.5 flex flex-wrap items-center justify-between gap-2 group/connector text-[11px] text-zinc-400 dark:text-zinc-500">
+                            {routeUrl ? (() => {
                               const km = distanceInfo?.km ?? 0;
                               const isLongIntercity = km > 30;
                               const isMediumTransit = km >= 2.5 && km <= 30;
-                              const LegIcon = isLongIntercity ? Train : isMediumTransit ? Bus : Footprints;
                               const summaryLabel = distanceInfo
                                 ? isLongIntercity
                                   ? `${distanceInfo.distStr} · ${isZh ? '跨城移動' : 'Intercity'}`
@@ -2301,8 +2202,8 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                                     ? `${distanceInfo.distStr} · ${t.driveMin.replace('{m}', String(distanceInfo.transitMin))}`
                                     : `${distanceInfo.distStr} · ${t.walkMin.replace('{m}', String(distanceInfo.walkingMin))}`
                                 : isZh
-                                  ? '前往下一站'
-                                  : 'Next leg';
+                                  ? '路線'
+                                  : 'Route';
 
                               return (
                                 <a
@@ -2310,26 +2211,23 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   onClick={(e) => e.stopPropagation()}
-                                  title={isZh ? `開啟「${item.title} → ${nextItem.title}」Google Maps 路線規劃` : `Route from ${item.title} to ${nextItem.title}`}
-                                  className="min-h-[32px] max-w-full inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white dark:bg-[#161618] hover:bg-teal-50 dark:hover:bg-teal-950/50 border border-[#E4E4E7] dark:border-slate-700 hover:border-teal-500/60 text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 shadow-2xs transition whitespace-nowrap"
+                                  className="inline-flex items-center gap-1.5 hover:text-zinc-900 dark:hover:text-zinc-200 transition tabular-nums"
                                 >
-                                  <LegIcon className="w-3 h-3 text-teal-700 dark:text-teal-400 shrink-0" />
-                                  <span className="font-mono tabular-nums truncate">{summaryLabel}</span>
-                                  <span aria-hidden="true" className="text-slate-300 dark:text-slate-600 shrink-0">|</span>
-                                  <span className="font-bold text-teal-700 dark:text-teal-400 inline-flex items-center gap-0.5 shrink-0 whitespace-nowrap">
-                                    <span>{isZh ? '路線規劃' : 'Route'}</span>
+                                  <span>{summaryLabel}</span>
+                                  <span className="text-zinc-500 dark:text-zinc-400 font-medium inline-flex items-center gap-0.5">
+                                    <span>{isZh ? '路線' : 'Route'}</span>
                                     <ArrowRight className="w-3 h-3" />
                                   </span>
                                 </a>
                               );
-                            })()}
+                            })() : <span />}
                             {canEdit && (
                               <button
                                 type="button"
                                 onClick={() => onOpenAddItem(activeDay.dayNumber, getBetweenTime(item, nextItem))}
-                                className="opacity-85 sm:opacity-0 sm:group-hover/connector:opacity-100 hover:opacity-100 transition-all duration-150 min-h-[32px] inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FAFAFA] hover:bg-teal-50 dark:bg-slate-800/80 dark:hover:bg-teal-950/60 text-[11px] font-semibold text-slate-500 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 border border-[#E4E4E7] dark:border-slate-700 cursor-pointer shrink-0 whitespace-nowrap"
+                                className="opacity-70 sm:opacity-0 sm:group-hover/connector:opacity-100 hover:opacity-100 transition inline-flex items-center gap-0.5 text-zinc-500 hover:text-zinc-950 dark:hover:text-white font-medium cursor-pointer"
                               >
-                                <Plus className="w-3 h-3 text-teal-700 dark:text-teal-400" />
+                                <Plus className="w-3 h-3" />
                                 <span>{isZh ? '插入' : 'Insert'}</span>
                               </button>
                             )}
@@ -2340,14 +2238,14 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                   })}
 
                   {canEdit && (
-                    <div className="pt-1 text-center">
+                    <div className="pt-3 pl-8 sm:pl-9">
                       <button
                         type="button"
                         onClick={() => onOpenAddItem(activeDay.dayNumber, getSuggestedNextStartTime(activeDay.items))}
-                        className="w-full min-h-[44px] py-3 px-4 rounded-2xl border-2 border-dashed border-[#E4E4E7] dark:border-slate-800 hover:border-teal-500 dark:hover:border-teal-600 hover:bg-teal-50/40 dark:hover:bg-teal-950/20 text-slate-500 dark:text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 font-bold text-xs flex items-center justify-center gap-2 transition active:scale-[0.99] cursor-pointer"
+                        className="inline-flex items-center gap-1.5 py-2 text-xs font-medium text-zinc-500 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white transition cursor-pointer"
                       >
-                        <Plus className="w-4 h-4 text-teal-700 dark:text-teal-400" />
-                        <span>{isZh ? `新增第 ${activeDay.items.length + 1} 站` : 'Add next spot'}</span>
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>{isZh ? `新增第 ${activeDay.items.length + 1} 站` : 'Add stop'}</span>
                       </button>
                     </div>
                   )}

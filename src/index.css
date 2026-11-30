@@ -142,7 +142,7 @@
 
 :root {
   --app-font-multiplier: 1.0;
-  --bg-canvas: #FAFAFA;
+  --bg-canvas: #FFFFFF;
   --bg-surface: #FFFFFF;
   --bg-subtle: #F4F4F5;
   --border-hairline: #E4E4E7;
@@ -155,9 +155,9 @@
 }
 
 html.dark {
-  --bg-canvas: #0C0C0E;
-  --bg-surface: #161618;
-  --bg-subtle: #202023;
+  --bg-canvas: #0A0A0B;
+  --bg-surface: #141416;
+  --bg-subtle: #1D1D20;
   --border-hairline: #27272A;
   --text-primary: #F4F4F5;
   --text-secondary: #A1A1AA;

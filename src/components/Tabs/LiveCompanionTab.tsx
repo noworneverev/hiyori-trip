@@ -612,18 +612,18 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
     } else if (weather.temperature >= 30) {
       weatherAdvice = isZh ? '氣候炎熱，請多補充水分並做好防曬' : 'Hot weather, stay hydrated and use sunscreen';
     } else if (weather.temperature <= 10) {
-      weatherAdvice = isZh ? '氣溫偏低偏冷，請注意頭頸防寒保暖' : 'Cold temperatures, dress warmly in layers';
+      weatherAdvice = isZh ? '氣溫偏低，建議洋蔥式穿著保暖' : 'Cold temperatures, dress in warm layers';
     } else {
-      weatherAdvice = isZh ? '舒適宜人的旅遊好天氣，祝旅途愉快！' : 'Pleasant travel weather, enjoy your day!';
+      weatherAdvice = isZh ? '氣候舒適，適合戶外步行' : 'Mild weather, comfortable for walking';
     }
   }
 
   return (
-    <div className="space-y-4">
-      {/* 1. Day Selector Ribbon + Live Destination Clock */}
-      <div className="flex items-center justify-between gap-2">
+    <div className="space-y-5">
+      {/* 1. Borderless Editorial Day Strip + Quiet Local Clock */}
+      <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-zinc-200/80 dark:border-zinc-800/80">
         <div className="relative flex-1 min-w-0">
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 pr-5 scrollbar-none">
+          <div className="flex items-center gap-1 overflow-x-auto pr-5 scrollbar-none">
             {trip.days.map((day) => {
               const isDayToday = normalizeDateKey(day.date) === destTodayStr;
               const isActive = day.dayNumber === selectedDayNumber;
@@ -632,16 +632,16 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                   key={day.id}
                   type="button"
                   onClick={() => setSelectedDayNumber(day.dayNumber)}
-                  className={`min-h-[42px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold transition shrink-0 flex items-center gap-1.5 cursor-pointer ${
+                  className={`min-h-[36px] sm:min-h-[32px] px-2.5 py-1 rounded-lg text-xs transition shrink-0 flex items-center gap-1.5 cursor-pointer ${
                     isActive
-                      ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950'
+                      ? 'bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 font-semibold'
                       : isDayToday
-                        ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border border-zinc-400 dark:border-zinc-500'
-                        : 'bg-white dark:bg-[#161618] hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-800'
+                        ? 'bg-zinc-100 dark:bg-zinc-900 text-zinc-950 dark:text-zinc-100 font-semibold'
+                        : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-zinc-100 hover:bg-zinc-100/70 dark:hover:bg-zinc-900 font-medium'
                   }`}
                 >
                   <span>D{day.dayNumber}</span>
-                  <span className="opacity-70 tabular-nums text-[10px]">{formatMonthDaySlash(day.date)}</span>
+                  <span className="opacity-65 font-mono tabular-nums text-[11px]">{formatMonthDaySlash(day.date)}</span>
                   {isDayToday && (
                     <span className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-white dark:bg-zinc-950' : 'bg-zinc-900 dark:bg-zinc-100'}`} />
                   )}
@@ -651,80 +651,72 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
           </div>
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute right-0 top-0 bottom-1 w-6 bg-gradient-to-l from-[#FAFAFA] dark:from-[#0C0C0E] to-transparent"
+            className="pointer-events-none absolute right-0 top-0 bottom-0 w-6 bg-gradient-to-l from-white dark:from-[#0A0A0B] to-transparent"
           />
         </div>
 
-        {/* Local Destination Clock Badge */}
+        {/* Quiet Destination Clock */}
         <div
-          className="flex items-center gap-1 px-2.5 py-1.5 min-h-[38px] sm:min-h-[36px] rounded-xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 text-[11px] font-mono tabular-nums shrink-0"
+          className="flex items-center gap-1.5 text-xs font-mono tabular-nums text-zinc-500 dark:text-zinc-400 shrink-0"
           title={destTzInfo.label}
         >
           <span>{destTzInfo.flag}</span>
-          <span className="font-bold text-slate-900 dark:text-white">{destClock}</span>
+          <span className="font-semibold text-zinc-900 dark:text-zinc-100">{destClock}</span>
         </div>
       </div>
 
-      {/* 1.5 Ultra-Slim 1-Line Pre-Trip Pill (Before Departure Date) */}
+      {/* 1.5 Quiet Pre-Trip Readiness Line (Before Departure Date) */}
       {preTripReadiness && (
-        <div className="rounded-2xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 px-3.5 py-2.5 shadow-2xs flex items-center justify-between gap-2 flex-wrap">
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-100">
-            <CalendarClock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
-            <span>
-              {isZh
-                ? `距離出發還有 ${preTripReadiness.daysUntil} 天`
-                : `${preTripReadiness.daysUntil}d to departure`}
-            </span>
+        <div className="pb-3 border-b border-zinc-100 dark:border-zinc-800/80 flex items-center justify-between gap-2 flex-wrap text-xs">
+          <span className="text-zinc-600 dark:text-zinc-300 font-medium tabular-nums">
+            {isZh
+              ? `距離出發還有 ${preTripReadiness.daysUntil} 天`
+              : `${preTripReadiness.daysUntil} days to departure`}
           </span>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-3 shrink-0">
             {preTripReadiness.pendingTodos > 0 && onNavigateToPrep && (
               <button
                 type="button"
                 onClick={() => onNavigateToPrep('checklist')}
-                className="min-h-[32px] px-2.5 py-1 rounded-lg bg-[#FAFAFA] dark:bg-slate-800 border border-[#E4E4E7] dark:border-slate-700 hover:border-teal-600 text-[11px] font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 transition cursor-pointer"
+                className="text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition cursor-pointer"
               >
-                <CheckSquare className="w-3 h-3 text-teal-700 dark:text-teal-400" />
-                <span>{isZh ? `待辦 ${preTripReadiness.pendingTodos}` : `Todos ${preTripReadiness.pendingTodos}`}</span>
+                {isZh ? `待辦 ${preTripReadiness.pendingTodos}` : `Todos ${preTripReadiness.pendingTodos}`} →
               </button>
             )}
             {preTripReadiness.pendingVoucherCodes > 0 && onNavigateToPrep && (
               <button
                 type="button"
                 onClick={() => onNavigateToPrep('bookings')}
-                className="min-h-[32px] px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800/70 text-[11px] font-bold text-amber-800 dark:text-amber-300 inline-flex items-center gap-1 transition cursor-pointer"
+                className="text-xs font-medium text-amber-700 dark:text-amber-400 hover:text-amber-950 dark:hover:text-amber-200 transition cursor-pointer"
               >
-                <Ticket className="w-3 h-3" />
-                <span>
-                  {isZh
-                    ? `待補憑證 ${preTripReadiness.pendingVoucherCodes}`
-                    : `${preTripReadiness.pendingVoucherCodes} Pending`}
-                </span>
+                {isZh
+                  ? `待補憑證 ${preTripReadiness.pendingVoucherCodes}`
+                  : `${preTripReadiness.pendingVoucherCodes} pending`} →
               </button>
             )}
           </div>
         </div>
       )}
 
-      {/* Responsive Workbench: Left Column | Right Column */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <div className="lg:col-span-5 space-y-3.5 lg:sticky lg:top-20">
-          {/* 1. Hero "Now / Up Next" Card — Minimalist Monochrome Editorial */}
+      {/* Responsive Workbench: Left Focus Column | Right Open Checklist Stream */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+        <div className="lg:col-span-5 space-y-5 lg:sticky lg:top-20">
+          {/* 1. Hero "Now / Up Next" Card — Single restrained editorial card */}
           {nextItem ? (
-            <div className="rounded-2xl bg-white dark:bg-[#161618] border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white p-5 sm:p-6 shadow-xs relative overflow-hidden">
-              <div className="flex items-center justify-between text-xs font-medium mb-2.5 flex-wrap gap-2">
+            <div className="rounded-xl bg-zinc-50/60 dark:bg-[#111113] border border-zinc-200/90 dark:border-zinc-800 text-zinc-900 dark:text-white p-5 relative overflow-hidden">
+              <div className="flex items-center justify-between text-xs mb-2 flex-wrap gap-2">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-900 dark:text-zinc-100">
-                    <Navigation className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
-                    <span>{liveStatusChip?.kind === 'now' ? (isZh ? '目前行程' : 'Now') : t.upNext}</span>
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                    {liveStatusChip?.kind === 'now' ? (isZh ? '目前行程' : 'Now') : t.upNext}
                   </span>
                   {liveStatusChip && (
                     <span
-                      className={`px-2 py-0.5 rounded-md text-[10px] font-semibold ${
+                      className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
                         liveStatusChip.kind === 'now'
-                          ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950'
+                          ? 'bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950'
                           : liveStatusChip.kind === 'soon'
-                            ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200'
+                            ? 'bg-zinc-200/80 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200'
                             : 'bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300'
                       }`}
                     >
@@ -732,105 +724,91 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                     </span>
                   )}
                   {nextItem.category && CATEGORY_TAGS[nextItem.category] && (
-                    <span className="text-[11px] text-slate-600 dark:text-slate-300 flex items-center gap-1 font-medium">
-                      {React.createElement(CATEGORY_TAGS[nextItem.category].Icon, {
-                        className: 'w-3 h-3 text-teal-700 dark:text-teal-400',
-                      })}
-                      <span>{CATEGORY_TAGS[nextItem.category].label}</span>
+                    <span className="text-xs text-zinc-400 dark:text-zinc-500">
+                      · {CATEGORY_TAGS[nextItem.category].label}
                     </span>
                   )}
                 </div>
 
                 {nextItem.startTime && (
-                  <span className="font-mono tabular-nums text-slate-700 dark:text-slate-300 flex items-center gap-1 text-xs font-bold">
-                    <Clock className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                    <span>{nextItem.startTime}</span>
-                    {nextItem.endTime ? <span>~ {nextItem.endTime}</span> : ''}
+                  <span className="font-mono tabular-nums text-zinc-600 dark:text-zinc-300 text-xs font-medium">
+                    {nextItem.startTime}{nextItem.endTime ? `–${nextItem.endTime}` : ''}
                   </span>
                 )}
               </div>
 
-              <h3 className="font-black text-xl sm:text-2xl mt-1 tracking-tight text-slate-900 dark:text-white">
+              <h3 className="font-semibold text-xl sm:text-[22px] tracking-[-0.02em] text-zinc-950 dark:text-white leading-snug">
                 {nextItem.title}
               </h3>
 
               {(nextItem.locationName || nextItem.address) && (
-                <p className="text-slate-600 dark:text-slate-300 text-xs sm:text-sm flex items-center gap-1.5 mt-1.5">
-                  <MapPin className="w-4 h-4 shrink-0 text-teal-700 dark:text-teal-400" />
-                  <span className="truncate">{nextItem.locationName || nextItem.address}</span>
+                <p className="text-zinc-500 dark:text-zinc-400 text-xs sm:text-sm mt-1 truncate">
+                  {nextItem.locationName || nextItem.address}
                 </p>
               )}
 
               {nextItem.notes && (
-                <div className="mt-3 pt-3 border-t border-teal-200/60 dark:border-slate-800 text-xs space-y-1">
-                  <div className="flex items-center gap-1.5 text-teal-700 dark:text-teal-300 font-bold text-[11px]">
-                    <FileText className="w-3.5 h-3.5" />
-                    <span>{isZh ? '重點備註' : 'Notes'}</span>
+                <div className="mt-3.5 pt-3 border-t border-zinc-200/70 dark:border-zinc-800 text-xs space-y-1">
+                  <div className="text-zinc-400 dark:text-zinc-500 font-medium text-[11px]">
+                    {isZh ? '備註' : 'Notes'}
                   </div>
-                  <p className="text-slate-700 dark:text-slate-200 text-xs leading-relaxed whitespace-pre-wrap">
+                  <p className="text-zinc-700 dark:text-zinc-300 text-xs leading-relaxed whitespace-pre-wrap">
                     {nextItem.notes}
                   </p>
                 </div>
               )}
 
               {nextItem.transportNote && (
-                <div className="mt-3 pt-3 border-t border-teal-200/60 dark:border-slate-800 text-slate-700 dark:text-slate-100 text-xs flex items-start gap-2">
-                  <Bus className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
-                  <div>
-                    <span className="font-bold text-[11px] text-teal-700 dark:text-teal-300 block">
-                      {isZh ? '交通指引' : 'Transit'}
-                    </span>
-                    <span>{nextItem.transportNote}</span>
+                <div className="mt-3 pt-3 border-t border-zinc-200/70 dark:border-zinc-800 text-xs space-y-1">
+                  <div className="text-zinc-400 dark:text-zinc-500 font-medium text-[11px]">
+                    {isZh ? '交通' : 'Transit'}
                   </div>
+                  <p className="text-zinc-700 dark:text-zinc-300 leading-relaxed">{nextItem.transportNote}</p>
                 </div>
               )}
 
               {(nextItem.bookingCode || (typeof nextItem.cost === 'number' && nextItem.cost > 0)) && (
-                <div className="flex items-center gap-2 flex-wrap mt-3 text-xs font-mono tabular-nums text-slate-600 dark:text-slate-300">
+                <div className="flex items-center gap-2 flex-wrap mt-3 text-xs font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
                   {nextItem.bookingCode && (
-                    <span className="inline-flex items-center gap-1 text-teal-800 dark:text-teal-300 font-bold">
-                      <Bookmark className="w-3.5 h-3.5" />
-                      <span>#{nextItem.bookingCode}</span>
+                    <span className="text-zinc-900 dark:text-zinc-100 font-semibold">
+                      #{nextItem.bookingCode}
                     </span>
                   )}
                   {nextItem.bookingCode && typeof nextItem.cost === 'number' && nextItem.cost > 0 && (
-                    <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                    <span aria-hidden="true" className="text-zinc-300 dark:text-zinc-700">·</span>
                   )}
                   {typeof nextItem.cost === 'number' && nextItem.cost > 0 && (
-                    <span className="inline-flex items-center gap-1 font-semibold">
-                      <DollarSign className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                      <span>預估 {formatCurrencyAmount(nextItem.cost, trip.currency || tripCurrency)}</span>
+                    <span>
+                      預估 {formatCurrencyAmount(nextItem.cost, trip.currency || tripCurrency)}
                     </span>
                   )}
                 </div>
               )}
 
               {followingLeg && (
-                <div className="mt-3 pt-3 border-t border-teal-200/60 dark:border-slate-800 flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 min-w-0">
-                  <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500 shrink-0">
-                    {isZh ? '接著' : 'Then'}
-                  </span>
-                  <span className="font-semibold text-slate-800 dark:text-slate-100 truncate">
+                <div className="mt-3 pt-3 border-t border-zinc-200/70 dark:border-zinc-800 flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 min-w-0">
+                  <span className="text-[11px] shrink-0">{isZh ? '下一站' : 'Then'}</span>
+                  <span className="font-medium text-zinc-800 dark:text-zinc-200 truncate">
                     {followingLeg.item.startTime ? `${followingLeg.item.startTime} · ` : ''}
                     {followingLeg.item.title}
                   </span>
                   {followingLeg.distance && (
-                    <span className="ml-auto font-mono tabular-nums text-[11px] text-teal-700 dark:text-teal-400 font-bold shrink-0">
+                    <span className="ml-auto font-mono tabular-nums text-[11px] text-zinc-400 dark:text-zinc-500 shrink-0">
                       {followingLeg.distance}
                     </span>
                   )}
                 </div>
               )}
 
-              {/* Action Buttons: Google Maps, Edit, Check Off */}
+              {/* Primary CTA + Quiet Secondary Actions */}
               <div className="mt-5 space-y-2">
                 <a
                   href={getGoogleMapsNavigationUrl(nextItem)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 font-semibold text-xs flex items-center justify-center gap-1.5 transition active:scale-95"
+                  className="w-full min-h-[42px] py-2 px-4 rounded-lg bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 font-medium text-xs flex items-center justify-center gap-1.5 transition"
                 >
-                  <Navigation className="w-4 h-4 shrink-0" />
+                  <Navigation className="w-3.5 h-3.5 shrink-0" />
                   <span className="truncate">{t.navGoogle}</span>
                 </a>
 
@@ -840,18 +818,18 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                       <button
                         type="button"
                         onClick={() => onOpenEditItem(nextItem, activeDay.dayNumber)}
-                        className="min-h-[42px] py-2 px-3 rounded-xl bg-white dark:bg-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-100 font-bold text-xs flex items-center justify-center gap-1.5 border border-[#E4E4E7] dark:border-slate-700 transition active:scale-95 cursor-pointer"
+                        className="min-h-[38px] py-1.5 px-3 rounded-lg bg-white dark:bg-[#0A0A0B] hover:bg-zinc-100 dark:hover:bg-zinc-900 text-zinc-700 dark:text-zinc-200 font-medium text-xs flex items-center justify-center gap-1.5 border border-zinc-200/90 dark:border-zinc-800 transition cursor-pointer"
                       >
-                        <Edit2 className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
-                        <span>{isZh ? '編輯景點' : 'Edit'}</span>
+                        <Edit2 className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                        <span>{isZh ? '編輯' : 'Edit'}</span>
                       </button>
                     )}
                     <button
                       type="button"
                       onClick={(e) => handleToggleComplete(nextItem.id, e)}
-                      className="min-h-[42px] py-2 px-3 rounded-xl bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/60 text-teal-800 dark:text-teal-200 font-bold text-xs flex items-center justify-center gap-1.5 border border-teal-200 dark:border-teal-800 transition active:scale-95 cursor-pointer"
+                      className="min-h-[38px] py-1.5 px-3 rounded-lg bg-white dark:bg-[#0A0A0B] hover:bg-zinc-100 dark:hover:bg-zinc-900 text-zinc-900 dark:text-zinc-100 font-medium text-xs flex items-center justify-center gap-1.5 border border-zinc-200/90 dark:border-zinc-800 transition cursor-pointer"
                     >
-                      <CheckCircle2 className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
                       <span>{t.checked}</span>
                     </button>
                   </div>
@@ -859,55 +837,54 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
               </div>
             </div>
           ) : (
-            <div className="rounded-3xl bg-teal-50/90 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800/60 text-teal-900 dark:text-teal-100 p-6 shadow-xs text-center">
-              <h3 className="font-bold text-base flex items-center justify-center gap-2">
-                <CheckCircle2 className="w-5 h-5 text-teal-700 dark:text-teal-400" />
-                <span>{totalCount === 0 ? (isZh ? '本日尚無排定景點' : 'No spots planned today') : t.doneToday}</span>
-              </h3>
+            <div className="py-8 px-4 border-y border-zinc-200/80 dark:border-zinc-800/80 text-center">
+              <p className="font-medium text-sm text-zinc-700 dark:text-zinc-200">
+                {totalCount === 0 ? (isZh ? '本日尚無排定景點' : 'No spots planned today') : t.doneToday}
+              </p>
             </div>
           )}
 
-          {/* 2. Micro Weather Capsule (Visible error states, Day forecast support, Stale offline cache) */}
-          <div className="rounded-2xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 shadow-2xs overflow-hidden transition-all duration-200">
-            <div className="p-3 sm:px-4 sm:py-3 flex items-center justify-between gap-2.5 flex-wrap">
+          {/* 2. Flat Hairline Weather Row */}
+          <div className="border-y border-zinc-200/80 dark:border-zinc-800/80 transition-all duration-200">
+            <div className="py-3 flex items-center justify-between gap-2.5 flex-wrap">
               <button
                 type="button"
                 onClick={() => setIsWeatherExpanded(!isWeatherExpanded)}
-                className="flex items-center gap-2 min-w-0 text-left hover:opacity-85 transition group cursor-pointer flex-1"
+                className="flex items-center gap-2.5 min-w-0 text-left hover:opacity-80 transition group cursor-pointer flex-1"
               >
-                <span className="w-9 h-9 rounded-xl bg-[#FAFAFA] dark:bg-slate-800/90 border border-[#E4E4E7]/80 dark:border-slate-700/80 shrink-0 select-none flex items-center justify-center">
+                <span className="shrink-0 select-none flex items-center justify-center text-zinc-600 dark:text-zinc-300">
                   {renderCrispWeatherIcon(activeWeatherCode)}
                 </span>
-                <div className="flex items-center gap-1.5 flex-wrap text-xs text-slate-700 dark:text-slate-300 min-w-0">
-                  <span className="font-black font-mono tabular-nums text-sm sm:text-base text-slate-900 dark:text-white">
+                <div className="flex items-center gap-1.5 flex-wrap text-xs text-zinc-600 dark:text-zinc-300 min-w-0">
+                  <span className="font-semibold font-mono tabular-nums text-sm text-zinc-950 dark:text-white">
                     {showingDayForecast
-                      ? `${dayForecast!.minTemp}°~${dayForecast!.maxTemp}°C`
+                      ? `${dayForecast!.minTemp}°–${dayForecast!.maxTemp}°C`
                       : weather
                         ? `${weather.temperature}°C`
                         : isWeatherLoading
                           ? '...'
                           : '--°C'}
                   </span>
-                  <span className="text-slate-300 dark:text-slate-600">·</span>
-                  <span className="font-semibold text-slate-800 dark:text-slate-200">
-                    {weatherDesc?.label || (isWeatherLoading ? '更新中' : '氣象預報')}
+                  <span className="text-zinc-300 dark:text-zinc-700">·</span>
+                  <span className="font-medium text-zinc-700 dark:text-zinc-200">
+                    {weatherDesc?.label || (isWeatherLoading ? '更新中' : '氣象')}
                   </span>
                   {(showingDayForecast || weather) && (
                     <>
-                      <span className="text-slate-300 dark:text-slate-600">·</span>
-                      <span className="text-teal-700 dark:text-teal-400 font-medium font-mono tabular-nums flex items-center gap-0.5">
+                      <span className="text-zinc-300 dark:text-zinc-700">·</span>
+                      <span className="text-zinc-500 dark:text-zinc-400 font-mono tabular-nums flex items-center gap-0.5">
                         <Umbrella className="w-3 h-3" />
                         <span>{activeRainProb}%</span>
                       </span>
                     </>
                   )}
                   {weather?.isStale && !showingDayForecast && (
-                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 font-semibold">
-                      離線快取
+                    <span className="text-[11px] text-amber-700 dark:text-amber-400">
+                      · 離線快取
                     </span>
                   )}
                 </div>
-                <span className="text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-200 transition shrink-0">
+                <span className="text-zinc-400 group-hover:text-zinc-700 dark:group-hover:text-zinc-200 transition shrink-0">
                   {isWeatherExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                 </span>
               </button>
@@ -918,10 +895,10 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                     type="button"
                     onClick={() => loadGpsWeather(true)}
                     disabled={isWeatherLoading}
-                    className="min-h-[38px] sm:min-h-[34px] px-2.5 py-1 rounded-xl border border-[#E4E4E7] dark:border-slate-700 bg-[#FAFAFA] dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs sm:text-[11px] font-semibold flex items-center gap-1 transition active:scale-95 cursor-pointer"
+                    className="px-2 py-1 rounded-md hover:bg-zinc-100 dark:hover:bg-zinc-900 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 text-xs font-medium inline-flex items-center gap-1 transition cursor-pointer"
                     title={t.useGpsLocation}
                   >
-                    <LocateFixed className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
+                    <LocateFixed className="w-3.5 h-3.5" />
                     <span>GPS</span>
                   </button>
                 ) : (
@@ -929,10 +906,10 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                     type="button"
                     onClick={() => loadDestinationWeather(true)}
                     disabled={isWeatherLoading}
-                    className="min-h-[38px] sm:min-h-[34px] px-2.5 py-1 rounded-xl border border-teal-200 dark:border-teal-800 bg-teal-50/70 dark:bg-teal-950/50 hover:bg-teal-100/60 text-teal-800 dark:text-teal-200 text-xs sm:text-[11px] font-semibold flex items-center gap-1 transition active:scale-95 cursor-pointer"
+                    className="px-2 py-1 rounded-md bg-zinc-100 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 text-xs font-medium inline-flex items-center gap-1 transition cursor-pointer"
                     title={t.useDestination}
                   >
-                    <MapPin className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
+                    <MapPin className="w-3.5 h-3.5" />
                     <span>景點</span>
                   </button>
                 )}
@@ -941,7 +918,7 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                   type="button"
                   onClick={() => (weatherMode === 'destination' ? loadDestinationWeather(true) : loadGpsWeather(true))}
                   disabled={isWeatherLoading}
-                  className="w-9 h-9 flex items-center justify-center rounded-xl border border-[#E4E4E7] dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 transition cursor-pointer"
+                  className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-zinc-100 dark:hover:bg-zinc-900 text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition cursor-pointer"
                   title="重新整理氣象"
                   aria-label="重新整理氣象"
                 >
@@ -950,9 +927,8 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
               </div>
             </div>
 
-            {/* Always surface weather/GPS error visibly even when capsule is collapsed */}
             {weatherError && (
-              <div className="px-3.5 py-2 bg-amber-50/70 dark:bg-amber-950/30 border-t border-amber-200/70 dark:border-amber-900/50 text-[11px] text-amber-800 dark:text-amber-300 flex items-center justify-between gap-2">
+              <div className="py-2 border-t border-amber-200/70 dark:border-amber-900/50 text-xs text-amber-800 dark:text-amber-300 flex items-center justify-between gap-2">
                 <div className="flex items-start gap-1.5 min-w-0">
                   <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                   <span className="leading-snug">{weatherError}</span>
@@ -960,7 +936,7 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                 <button
                   type="button"
                   onClick={() => loadDestinationWeather(true)}
-                  className="px-2.5 py-1 rounded-lg bg-amber-700 text-white font-bold text-[10px] shrink-0 cursor-pointer"
+                  className="text-xs font-semibold underline shrink-0 cursor-pointer"
                 >
                   重試
                 </button>
@@ -968,91 +944,87 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
             )}
 
             {isWeatherExpanded && (
-              <div className="px-4 pb-3.5 pt-2.5 border-t border-[#E4E4E7] dark:border-slate-800 space-y-2.5 animate-in fade-in duration-150">
+              <div className="pb-3.5 pt-2.5 border-t border-zinc-100 dark:border-zinc-800/80 space-y-2.5 animate-in fade-in duration-150">
                 {isWeatherLoading && !weather && !dayForecast ? (
-                  <div className="py-3 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin text-teal-700 dark:text-teal-400" />
+                  <div className="py-3 text-center text-xs text-zinc-400 flex items-center justify-center gap-2">
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
                     <span>{t.fetchingWeather}</span>
                   </div>
                 ) : showingDayForecast && dayForecast ? (
                   <>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
-                      <span className="truncate">📍 {dayForecast.locationName}</span>
+                    <div className="text-[11px] text-zinc-500 dark:text-zinc-400 flex items-center justify-between">
+                      <span className="truncate">{dayForecast.locationName}</span>
                       <span className="font-mono text-[10px] shrink-0">
-                        {dayForecast.source === 'archive' ? '歷史同期氣候' : `Day ${activeDay.dayNumber} 預報`}
+                        {dayForecast.source === 'archive' ? '歷史同期' : `Day ${activeDay.dayNumber} 預報`}
                       </span>
                     </div>
-                    <div className="grid grid-cols-3 rounded-xl bg-[#FAFAFA] dark:bg-slate-900/60 border border-[#E4E4E7]/80 dark:border-slate-800 divide-x divide-[#E4E4E7]/70 dark:divide-slate-800 text-xs overflow-hidden">
-                      <div className="px-3 py-2">
-                        <span className="text-slate-400 text-[10px] block">最高 / 最低</span>
-                        <span className="font-mono tabular-nums font-bold text-slate-800 dark:text-slate-200">
+                    <div className="grid grid-cols-3 divide-x divide-zinc-200/80 dark:divide-zinc-800 text-xs">
+                      <div className="pr-3">
+                        <span className="text-zinc-400 text-[10px] block">最高 / 最低</span>
+                        <span className="font-mono tabular-nums font-medium text-zinc-900 dark:text-zinc-100">
                           {dayForecast.maxTemp}° / {dayForecast.minTemp}°
                         </span>
                       </div>
-                      <div className="px-3 py-2">
-                        <span className="text-slate-400 text-[10px] block">降雨機率</span>
-                        <span className="font-mono tabular-nums font-bold text-slate-800 dark:text-slate-200">
+                      <div className="px-3">
+                        <span className="text-zinc-400 text-[10px] block">降雨機率</span>
+                        <span className="font-mono tabular-nums font-medium text-zinc-900 dark:text-zinc-100">
                           {dayForecast.rainProbability}%
                         </span>
                       </div>
-                      <div className="px-3 py-2">
-                        <span className="text-slate-400 text-[10px] block">最大風速</span>
-                        <span className="font-mono tabular-nums font-bold text-slate-800 dark:text-slate-200">
+                      <div className="pl-3">
+                        <span className="text-zinc-400 text-[10px] block">最大風速</span>
+                        <span className="font-mono tabular-nums font-medium text-zinc-900 dark:text-zinc-100">
                           {dayForecast.windSpeedMax} km/h
                         </span>
                       </div>
                     </div>
                     {weatherAdvice && (
-                      <div className="pt-2 border-t border-[#E4E4E7]/70 dark:border-slate-800 text-xs text-teal-800 dark:text-teal-200 flex items-center gap-1.5">
-                        <Info className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
-                        <span className="truncate">{weatherAdvice}</span>
-                      </div>
+                      <p className="pt-2 border-t border-zinc-100 dark:border-zinc-800/80 text-xs text-zinc-500 dark:text-zinc-400">
+                        {weatherAdvice}
+                      </p>
                     )}
                   </>
                 ) : weather ? (
                   <>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
-                      <span className="truncate">📍 {weather.locationName}</span>
+                    <div className="text-[11px] text-zinc-500 dark:text-zinc-400 flex items-center justify-between">
+                      <span className="truncate">{weather.locationName}</span>
                       <span className="font-mono text-[10px] shrink-0">
-                        {weatherMode === 'gps' ? 'GPS 即時天氣' : '目的地即時天氣'}
+                        {weatherMode === 'gps' ? 'GPS 即時' : '目的地即時'}
                       </span>
                     </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 rounded-xl bg-[#FAFAFA] dark:bg-slate-900/60 border border-[#E4E4E7]/80 dark:border-slate-800 divide-y sm:divide-y-0 sm:divide-x divide-[#E4E4E7]/70 dark:divide-slate-800 text-xs overflow-hidden">
-                      <div className="px-3 py-2 max-sm:border-r max-sm:border-[#E4E4E7]/70 max-sm:dark:border-slate-800">
-                        <span className="text-slate-400 text-[10px] block">體感溫度</span>
-                        <span className="font-mono tabular-nums font-bold text-slate-800 dark:text-slate-200">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-y-2 sm:divide-x divide-zinc-200/80 dark:divide-zinc-800 text-xs">
+                      <div className="sm:pr-3">
+                        <span className="text-zinc-400 text-[10px] block">體感</span>
+                        <span className="font-mono tabular-nums font-medium text-zinc-900 dark:text-zinc-100">
                           {weather.apparentTemperature}°C
                         </span>
                       </div>
-                      <div className="px-3 py-2">
-                        <span className="text-slate-400 text-[10px] block">最高 / 最低</span>
-                        <span className="font-mono tabular-nums font-bold text-slate-800 dark:text-slate-200">
+                      <div className="sm:px-3">
+                        <span className="text-zinc-400 text-[10px] block">最高 / 最低</span>
+                        <span className="font-mono tabular-nums font-medium text-zinc-900 dark:text-zinc-100">
                           {weather.maxTemp}° / {weather.minTemp}°
                         </span>
                       </div>
-                      <div className="px-3 py-2 max-sm:border-r max-sm:border-[#E4E4E7]/70 max-sm:dark:border-slate-800">
-                        <span className="text-slate-400 text-[10px] block">濕度</span>
-                        <span className="font-mono tabular-nums font-bold text-slate-800 dark:text-slate-200">
+                      <div className="sm:px-3">
+                        <span className="text-zinc-400 text-[10px] block">濕度</span>
+                        <span className="font-mono tabular-nums font-medium text-zinc-900 dark:text-zinc-100">
                           {weather.humidity}%
                         </span>
                       </div>
-                      <div className="px-3 py-2">
-                        <span className="text-slate-400 text-[10px] block">風速</span>
-                        <span className="font-mono tabular-nums font-bold text-slate-800 dark:text-slate-200">
+                      <div className="sm:pl-3">
+                        <span className="text-zinc-400 text-[10px] block">風速</span>
+                        <span className="font-mono tabular-nums font-medium text-zinc-900 dark:text-zinc-100">
                           {weather.windSpeed} km/h
                         </span>
                       </div>
                     </div>
 
                     {weatherAdvice && (
-                      <div className="pt-2 border-t border-[#E4E4E7]/70 dark:border-slate-800 text-xs text-teal-800 dark:text-teal-200 flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <Info className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
-                          <span className="truncate">{weatherAdvice}</span>
-                        </div>
+                      <div className="pt-2 border-t border-zinc-100 dark:border-zinc-800/80 text-xs text-zinc-500 dark:text-zinc-400 flex items-center justify-between gap-2">
+                        <span className="truncate">{weatherAdvice}</span>
                         {gpsDistanceToSpot && (
-                          <span className="font-mono tabular-nums font-bold text-teal-700 dark:text-teal-300 shrink-0 text-[11px]">
-                            · 距下站 {gpsDistanceToSpot}
+                          <span className="font-mono tabular-nums text-zinc-700 dark:text-zinc-300 shrink-0 text-[11px]">
+                            距下站 {gpsDistanceToSpot}
                           </span>
                         )}
                       </div>
@@ -1063,7 +1035,7 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
             )}
           </div>
 
-          {/* 3. Compact Collapsible Booking Codes Capsule (Zero clutter until needed at counter) */}
+          {/* 3. Flat Collapsible Booking Codes Section */}
           {(() => {
             const dayBookings: Array<{ id: string; title: string; code: string; sub?: string }> = [];
             const seenCodes = new Set<string>();
@@ -1102,35 +1074,34 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
             if (dayBookings.length === 0) return null;
 
             return (
-              <div className="rounded-2xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 shadow-2xs overflow-hidden">
+              <div className="border-b border-zinc-200/80 dark:border-zinc-800/80">
                 <button
                   type="button"
                   onClick={() => setIsBookingsExpanded((v) => !v)}
-                  className="w-full px-4 py-3 flex items-center justify-between text-xs font-bold text-slate-900 dark:text-white hover:bg-[#FAFAFA] dark:hover:bg-slate-800/40 transition cursor-pointer"
+                  className="w-full py-3 flex items-center justify-between text-xs font-medium text-zinc-900 dark:text-white hover:opacity-80 transition cursor-pointer"
                 >
                   <span className="flex items-center gap-1.5">
-                    <Ticket className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                    <span>{isZh ? '當日訂位代號速查' : 'Day Booking Codes'}</span>
-                    <span className="font-mono tabular-nums text-[11px] font-semibold text-slate-400">
-                      ({dayBookings.length})
+                    <span>{isZh ? '當日訂位代號' : 'Day Booking Codes'}</span>
+                    <span className="font-mono tabular-nums text-[11px] text-zinc-400">
+                      {dayBookings.length}
                     </span>
                   </span>
-                  <span className="text-slate-400">
+                  <span className="text-zinc-400">
                     {isBookingsExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                   </span>
                 </button>
                 {isBookingsExpanded && (
-                  <div className="border-t border-[#E4E4E7]/80 dark:border-slate-800 divide-y divide-[#E4E4E7]/75 dark:divide-slate-800 animate-in fade-in duration-150">
+                  <div className="border-t border-zinc-100 dark:border-zinc-800/80 divide-y divide-zinc-100 dark:divide-zinc-800/80 animate-in fade-in duration-150">
                     {dayBookings.map((entry) => (
                       <div
                         key={entry.id}
-                        className="flex items-center justify-between gap-2.5 px-4 py-2.5 text-xs"
+                        className="flex items-center justify-between gap-2.5 py-2.5 text-xs"
                       >
                         <div className="min-w-0">
-                          <div className="font-semibold text-slate-800 dark:text-slate-100 truncate">
+                          <div className="font-medium text-zinc-800 dark:text-zinc-100 truncate">
                             {entry.title}
                           </div>
-                          <div className="font-mono tabular-nums text-[11px] text-teal-700 dark:text-teal-400 font-bold truncate">
+                          <div className="font-mono tabular-nums text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
                             {entry.code}
                             {entry.sub ? ` · ${entry.sub}` : ''}
                           </div>
@@ -1138,20 +1109,20 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                         <button
                           type="button"
                           onClick={() => handleCopyBookingCode(entry.code, entry.id)}
-                          className={`min-h-[36px] sm:min-h-[34px] px-3 rounded-xl text-xs sm:text-[11px] font-bold flex items-center gap-1 shrink-0 transition cursor-pointer ${
+                          className={`px-2.5 py-1 rounded-md text-xs font-medium inline-flex items-center gap-1 shrink-0 transition cursor-pointer ${
                             copiedBookingKey === entry.id
-                              ? 'bg-teal-700 text-white'
-                              : 'bg-[#FAFAFA] dark:bg-slate-800 border border-[#E4E4E7] dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-teal-600'
+                              ? 'bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950'
+                              : 'text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-900'
                           }`}
                         >
                           {copiedBookingKey === entry.id ? (
                             <>
-                              <Check className="w-3.5 h-3.5" />
+                              <Check className="w-3 h-3" />
                               <span>{isZh ? '已複製' : 'Copied'}</span>
                             </>
                           ) : (
                             <>
-                              <Copy className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
+                              <Copy className="w-3 h-3" />
                               <span>{isZh ? '複製' : 'Copy'}</span>
                             </>
                           )}
@@ -1165,35 +1136,36 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
           })()}
         </div>
 
-        {/* 4. Progress & Complete Day Itinerary Checklist (with integrated Day Theme & Notes) */}
-        <div className="lg:col-span-7 bg-white dark:bg-[#161618] rounded-3xl p-4 sm:p-6 border border-[#E4E4E7] dark:border-slate-800 shadow-2xs space-y-4">
-          <div className="space-y-2 pb-3 border-b border-[#E4E4E7] dark:border-slate-800">
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <h4 className="font-bold text-slate-900 dark:text-slate-100 text-xs sm:text-sm">
-                {t.day.replace('{n}', String(activeDay.dayNumber))} ({formatDateSlash(activeDay.date)}) {isZh ? '行程清單' : 'Itinerary'}
-              </h4>
-              <div className="flex items-center gap-3 shrink-0">
-                <span className="font-mono tabular-nums font-bold text-xs text-teal-700 dark:text-teal-400">
-                  {completedCount} / {totalCount} · {progressPercent}%
+        {/* 4. Open Editorial Day Checklist Stream (Directly on canvas — zero outer box, zero nested stop cards) */}
+        <div className="lg:col-span-7 space-y-3">
+          <div className="space-y-2 pb-3 border-b border-zinc-200/80 dark:border-zinc-800/80">
+            <div className="flex items-baseline justify-between gap-2 flex-wrap">
+              <div className="flex items-baseline gap-2.5">
+                <h4 className="font-semibold text-zinc-950 dark:text-white text-lg tracking-[-0.02em]">
+                  {t.day.replace('{n}', String(activeDay.dayNumber))}
+                </h4>
+                <span className="text-xs font-mono tabular-nums text-zinc-400 dark:text-zinc-500">
+                  {formatDateSlash(activeDay.date)} · {completedCount}/{totalCount}
                 </span>
+              </div>
+              <div className="flex items-center gap-3 shrink-0">
                 {canEdit && !isEditingFocus && (
                   <button
                     type="button"
                     onClick={handleStartEditFocus}
-                    className="text-[11px] font-bold text-slate-500 dark:text-slate-400 hover:text-teal-700 dark:hover:text-teal-400 flex items-center gap-0.5 cursor-pointer"
+                    className="text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition cursor-pointer"
                     title={isZh ? '編輯當日主題與備註' : 'Edit day focus'}
                   >
-                    <Edit2 className="w-3 h-3" />
-                    <span>{hasDayFocus ? (isZh ? '編輯備註' : 'Edit') : isZh ? '當日主題' : 'Day focus'}</span>
+                    {hasDayFocus ? (isZh ? '編輯備註' : 'Edit') : isZh ? '當日備註' : 'Day notes'}
                   </button>
                 )}
                 {onNavigateToTimelineDay && (
                   <button
                     type="button"
                     onClick={() => onNavigateToTimelineDay(activeDay.dayNumber)}
-                    className="text-[11px] font-bold text-slate-500 dark:text-slate-400 hover:text-teal-700 dark:hover:text-teal-400 flex items-center gap-0.5 cursor-pointer"
+                    className="text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white inline-flex items-center gap-0.5 transition cursor-pointer"
                   >
-                    <span>完整時序</span>
+                    <span>完整行程</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />
                   </button>
                 )}
@@ -1207,27 +1179,27 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                   value={focusThemeInput}
                   onChange={(e) => setFocusThemeInput(e.target.value)}
                   placeholder={isZh ? '當日主題（例：廣島城・宮島夕陽）' : 'Day focus title...'}
-                  className="w-full min-h-[40px] px-3 py-1.5 rounded-xl bg-[#FAFAFA] dark:bg-slate-900 border border-[#E4E4E7] dark:border-slate-700 text-[16px] sm:text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-teal-600"
+                  className="w-full min-h-[38px] px-3 py-1.5 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-[16px] sm:text-xs font-medium text-zinc-950 dark:text-white outline-none focus:border-zinc-400"
                 />
                 <textarea
                   rows={2}
                   value={focusNotesInput}
                   onChange={(e) => setFocusNotesInput(e.target.value)}
                   placeholder={isZh ? '當日重點備註或提醒...' : 'Day notes...'}
-                  className="w-full px-3 py-1.5 rounded-xl bg-[#FAFAFA] dark:bg-slate-900 border border-[#E4E4E7] dark:border-slate-700 text-[16px] sm:text-xs text-slate-700 dark:text-slate-200 outline-none focus:border-teal-600 resize-none"
+                  className="w-full px-3 py-1.5 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-[16px] sm:text-xs text-zinc-700 dark:text-zinc-200 outline-none focus:border-zinc-400 resize-none"
                 />
                 <div className="flex justify-end gap-2">
                   <button
                     type="button"
                     onClick={() => setIsEditingFocus(false)}
-                    className="min-h-[34px] px-3 rounded-xl text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 font-semibold text-xs cursor-pointer"
+                    className="min-h-[32px] px-3 rounded-lg text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200 font-medium text-xs cursor-pointer"
                   >
                     {isZh ? '取消' : 'Cancel'}
                   </button>
                   <button
                     type="button"
                     onClick={handleSaveDayFocus}
-                    className="min-h-[34px] px-3.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs flex items-center gap-1 cursor-pointer"
+                    className="min-h-[32px] px-3.5 rounded-lg bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 font-medium text-xs inline-flex items-center gap-1 cursor-pointer"
                   >
                     <Check className="w-3.5 h-3.5" />
                     <span>{isZh ? '儲存' : 'Save'}</span>
@@ -1237,12 +1209,12 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
             ) : hasDayFocus ? (
               <div className="space-y-0.5">
                 {activeDay.theme?.trim() && (
-                  <p className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100">
+                  <p className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
                     {activeDay.theme.trim()}
                   </p>
                 )}
                 {activeDay.notes && (
-                  <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
                     {activeDay.notes}
                   </p>
                 )}
@@ -1250,14 +1222,14 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
             ) : null}
           </div>
 
-          <div className="w-full bg-[#FAFAFA] dark:bg-slate-800 border border-[#E4E4E7]/60 dark:border-slate-700/50 h-2 rounded-full overflow-hidden">
+          <div className="w-full bg-zinc-100 dark:bg-zinc-900 h-0.5 overflow-hidden">
             <div
-              className="bg-teal-700 dark:bg-teal-500 h-full transition-all duration-300 rounded-full"
+              className="bg-zinc-950 dark:bg-zinc-100 h-full transition-all duration-300"
               style={{ width: `${progressPercent}%` }}
             />
           </div>
 
-          <div className="space-y-3 pt-1">
+          <div className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
             {activeDay.items
               .filter((it) => !(shouldGroupCompleted && it.completed && !showCompletedItems))
               .map((item) => {
@@ -1267,102 +1239,101 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
               return (
                 <div
                   key={item.id}
-                  className={`rounded-2xl p-3.5 sm:p-4 border transition ${
-                    item.completed
-                      ? 'bg-[#FAFAFA] dark:bg-slate-900/40 border-[#E4E4E7]/70 dark:border-slate-800 opacity-65'
-                      : 'bg-white dark:bg-[#161618] border-[#E4E4E7] dark:border-slate-800 shadow-2xs hover:border-teal-600/50 dark:hover:border-teal-500/50'
-                  }`}
+                  className={`py-4 transition ${item.completed ? 'opacity-50' : ''}`}
                 >
-                  <div className="flex items-start justify-between gap-2.5">
-                    <div className="flex items-start gap-1.5 flex-1 min-w-0">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-start gap-2 flex-1 min-w-0">
                       <button
                         type="button"
                         disabled={!canEdit}
                         onClick={(e) => handleToggleComplete(item.id, e)}
-                        className={`w-11 h-11 sm:w-9 sm:h-9 -ml-2 -mt-1.5 flex items-center justify-center rounded-xl shrink-0 text-slate-400 transition ${
+                        className={`w-9 h-9 -ml-2 -mt-1 flex items-center justify-center rounded-lg shrink-0 text-zinc-400 transition ${
                           canEdit
-                            ? 'hover:text-teal-700 dark:hover:text-teal-400 hover:bg-slate-100/70 dark:hover:bg-slate-800 cursor-pointer'
+                            ? 'hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer'
                             : 'cursor-default opacity-80'
                         }`}
                         title={item.completed ? '標記為未完成' : '標記為已造訪'}
                       >
                         {item.completed ? (
-                          <CheckCircle2 className="w-5 h-5 text-teal-700 dark:text-teal-400" />
+                          <CheckCircle2 className="w-[18px] h-[18px] text-zinc-900 dark:text-zinc-100" />
                         ) : (
-                          <Circle className="w-5 h-5 text-slate-300 dark:text-slate-600" />
+                          <Circle className="w-[18px] h-[18px] text-zinc-300 dark:text-zinc-600" />
                         )}
                       </button>
 
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5 flex-wrap mb-1 text-xs">
+                        <div className="flex items-center gap-1.5 flex-wrap text-xs text-zinc-500 dark:text-zinc-400">
                           {item.startTime && (
                             <>
-                              <span className="font-mono tabular-nums font-bold text-teal-700 dark:text-teal-400">
-                                {item.startTime}{item.endTime ? ` ~ ${item.endTime}` : ''}
+                              <span className="font-mono tabular-nums font-medium text-zinc-700 dark:text-zinc-300">
+                                {item.startTime}{item.endTime ? `–${item.endTime}` : ''}
                               </span>
-                              <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                              <span aria-hidden="true" className="text-zinc-300 dark:text-zinc-700">·</span>
                             </>
                           )}
-                          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-400 inline-flex items-center gap-1">
-                            <catTag.Icon className="w-3 h-3 text-teal-700 dark:text-teal-400" />
-                            <span>{catTag.label}</span>
-                          </span>
+                          <span>{catTag.label}</span>
                           {item.bookingCode && (
                             <>
-                              <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
-                              <span className="text-[11px] font-mono tabular-nums font-semibold text-slate-600 dark:text-slate-300 inline-flex items-center gap-1">
-                                <Bookmark className="w-3 h-3 text-teal-700 dark:text-teal-400" />
-                                <span>#{item.bookingCode}</span>
+                              <span aria-hidden="true" className="text-zinc-300 dark:text-zinc-700">·</span>
+                              <span className="font-mono tabular-nums text-zinc-700 dark:text-zinc-300">
+                                #{item.bookingCode}
+                              </span>
+                            </>
+                          )}
+                          {typeof item.cost === 'number' && item.cost > 0 && (
+                            <>
+                              <span aria-hidden="true" className="text-zinc-300 dark:text-zinc-700">·</span>
+                              <span className="font-mono tabular-nums">
+                                {formatCurrencyAmount(item.cost, trip.currency || tripCurrency)}
                               </span>
                             </>
                           )}
                         </div>
 
                         <h5
-                          className={`text-sm sm:text-base font-bold transition ${
+                          className={`text-[15px] font-semibold mt-0.5 leading-snug transition ${
                             item.completed
-                              ? 'line-through text-slate-400 dark:text-slate-500'
-                              : 'text-slate-900 dark:text-white'
+                              ? 'line-through text-zinc-400 dark:text-zinc-500'
+                              : 'text-zinc-950 dark:text-white'
                           }`}
                         >
                           {item.title}
                         </h5>
 
                         {(item.locationName || item.address) && (
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1 mt-0.5 truncate">
-                            <MapPin className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
-                            <span className="truncate">{item.locationName || item.address}</span>
+                          <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 truncate">
+                            {item.locationName || item.address}
                           </p>
                         )}
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex items-center gap-0.5 shrink-0">
                       <a
                         href={getGoogleMapsNavigationUrl(item)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="w-11 h-11 sm:w-9 sm:h-9 flex items-center justify-center rounded-xl bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/60 text-teal-700 dark:text-teal-300 border border-teal-200/70 dark:border-teal-800/60 transition active:scale-95"
+                        className="w-8 h-8 flex items-center justify-center rounded-md text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-900 transition"
                         title={t.navGoogle}
                       >
-                        <Navigation className="w-4 h-4" />
+                        <Navigation className="w-3.5 h-3.5" />
                       </a>
                       {canEdit && onOpenEditItem && (
                         <button
                           type="button"
                           onClick={() => onOpenEditItem(item, activeDay.dayNumber)}
-                          className="w-11 h-11 sm:w-9 sm:h-9 flex items-center justify-center rounded-xl bg-[#FAFAFA] dark:bg-slate-800 border border-[#E4E4E7] dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 hover:border-teal-500/60 transition active:scale-95 cursor-pointer"
+                          className="w-8 h-8 flex items-center justify-center rounded-md text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-900 transition cursor-pointer"
                           title={isZh ? '編輯景點資訊' : 'Edit spot'}
                           aria-label={isZh ? '編輯景點資訊' : 'Edit spot'}
                         >
-                          <Edit2 className="w-4 h-4" />
+                          <Edit2 className="w-3.5 h-3.5" />
                         </button>
                       )}
                       {(item.notes || item.transportNote) && (
                         <button
                           type="button"
                           onClick={() => toggleItemExpanded(item.id)}
-                          className="w-11 h-11 sm:w-9 sm:h-9 flex items-center justify-center rounded-xl bg-[#FAFAFA] dark:bg-slate-800 border border-[#E4E4E7] dark:border-slate-700 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 transition cursor-pointer"
+                          className="w-8 h-8 flex items-center justify-center rounded-md text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-900 transition cursor-pointer"
                           title={isExpanded ? '收合說明' : '展開說明'}
                         >
                           {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -1371,63 +1342,36 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                     </div>
                   </div>
 
-                  {isExpanded && (item.notes || item.transportNote || item.cost || (item.memoryPhotos && item.memoryPhotos.length > 0)) && (
-                    <div className="mt-3 pt-2.5 border-t border-[#E4E4E7] dark:border-slate-800 divide-y divide-[#E4E4E7]/65 dark:divide-slate-800/80 text-xs">
+                  {isExpanded && (item.notes || item.transportNote || (item.memoryPhotos && item.memoryPhotos.length > 0)) && (
+                    <div className="mt-2.5 pl-9 space-y-2 text-xs">
                       {item.notes && (
-                        <div className="py-2 first:pt-0">
-                          <div className="flex items-center gap-1 text-[11px] font-bold text-teal-700 dark:text-teal-400 mb-1">
-                            <FileText className="w-3.5 h-3.5" />
-                            <span>{isZh ? '備註' : 'Notes'}</span>
-                          </div>
-                          <p className="text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-wrap text-xs">
-                            {item.notes}
-                          </p>
-                        </div>
+                        <p className="text-zinc-600 dark:text-zinc-300 leading-relaxed whitespace-pre-wrap">
+                          {item.notes}
+                        </p>
                       )}
 
                       {item.transportNote && (
-                        <div className="py-2 first:pt-0 text-teal-900 dark:text-teal-200 text-xs flex items-start gap-2">
-                          <Bus className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
-                          <div>
-                            <span className="font-semibold text-teal-800 dark:text-teal-300 mr-1.5">
-                              {isZh ? '交通' : 'Transit'} ·
-                            </span>
-                            <span>{item.transportNote}</span>
-                          </div>
-                        </div>
-                      )}
-
-                      {typeof item.cost === 'number' && item.cost > 0 && (
-                        <div className="py-2 first:pt-0 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1">
-                          <DollarSign className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                          <span>
-                            {isZh ? '預估費用' : 'Cost'} ·{' '}
-                            <strong className="text-slate-800 dark:text-slate-200 font-mono tabular-nums">
-                              {formatCurrencyAmount(item.cost, trip.currency || tripCurrency)}
-                            </strong>
+                        <p className="text-zinc-500 dark:text-zinc-400 leading-relaxed">
+                          <span className="font-medium text-zinc-700 dark:text-zinc-300 mr-1.5">
+                            {isZh ? '交通' : 'Transit'} ·
                           </span>
-                        </div>
+                          <span>{item.transportNote}</span>
+                        </p>
                       )}
 
                       {item.memoryPhotos && item.memoryPhotos.length > 0 && (
-                        <div className="pt-2 border-t border-[#E4E4E7] dark:border-slate-800">
-                          <div className="flex items-center gap-1.5 text-[11px] font-bold text-teal-700 dark:text-teal-400 mb-1.5">
-                            <Camera className="w-3.5 h-3.5" />
-                            <span className="font-mono tabular-nums">打卡回憶相片 ({item.memoryPhotos.length})</span>
-                          </div>
-                          <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-                            {item.memoryPhotos.map((photo, pIdx) => (
-                              <MediaImage
-                                key={pIdx}
-                                tripId={trip.id}
-                                ownerId={trip.ownerId}
-                                collabId={trip.collabId}
-                                src={photo}
-                                alt="Memory photo"
-                                className="w-14 h-14 rounded-xl object-cover border border-[#E4E4E7] dark:border-slate-700 shadow-2xs shrink-0"
-                              />
-                            ))}
-                          </div>
+                        <div className="flex items-center gap-2 overflow-x-auto pt-1 scrollbar-none">
+                          {item.memoryPhotos.map((photo, pIdx) => (
+                            <MediaImage
+                              key={pIdx}
+                              tripId={trip.id}
+                              ownerId={trip.ownerId}
+                              collabId={trip.collabId}
+                              src={photo}
+                              alt="Memory photo"
+                              className="w-14 h-14 rounded-lg object-cover border border-zinc-200/80 dark:border-zinc-800 shrink-0"
+                            />
+                          ))}
                         </div>
                       )}
                     </div>
@@ -1435,18 +1379,19 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                 </div>
               );
             })}
+          </div>
 
+          <div className="pt-2 space-y-2">
             {shouldGroupCompleted && (
               <button
                 type="button"
                 onClick={() => setShowCompletedItems((prev) => !prev)}
-                className="w-full min-h-[40px] px-3 rounded-xl bg-[#FAFAFA] dark:bg-slate-900/50 border border-[#E4E4E7]/80 dark:border-slate-800 text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 flex items-center justify-center gap-1.5 transition cursor-pointer"
+                className="w-full py-2 text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white flex items-center justify-center gap-1.5 transition cursor-pointer"
               >
-                <CheckCircle2 className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
                 <span className="tabular-nums">
                   {showCompletedItems
                     ? isZh ? `隱藏已完成 ${completedCount} 站` : `Hide ${completedCount} completed`
-                    : isZh ? `已完成 ${completedCount} 站` : `${completedCount} completed`}
+                    : isZh ? `顯示已完成 ${completedCount} 站` : `Show ${completedCount} completed`}
                 </span>
                 {showCompletedItems ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
               </button>
@@ -1456,10 +1401,10 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenAddItem(activeDay.dayNumber, getSuggestedNextStartTime(activeDay.items))}
-                className="w-full min-h-[44px] py-3 px-4 rounded-2xl border-2 border-dashed border-[#E4E4E7] dark:border-slate-700 hover:border-teal-600/60 dark:hover:border-teal-500/60 hover:bg-teal-50/40 dark:hover:bg-teal-950/20 text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-98 cursor-pointer"
+                className="w-full py-2.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-50 dark:hover:bg-zinc-900 text-xs font-medium flex items-center justify-center gap-1.5 transition cursor-pointer"
               >
-                <Plus className="w-4 h-4 text-teal-700 dark:text-teal-400" />
-                <span>{isZh ? `新增 Day ${activeDay.dayNumber} 行程景點` : `Add Spot to Day ${activeDay.dayNumber}`}</span>
+                <Plus className="w-3.5 h-3.5" />
+                <span>{isZh ? `新增 Day ${activeDay.dayNumber} 景點` : `Add spot to Day ${activeDay.dayNumber}`}</span>
               </button>
             )}
           </div>

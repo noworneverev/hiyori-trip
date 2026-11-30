@@ -1322,106 +1322,103 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
     (withReceiptFilter ? 1 : 0);
 
   return (
-    <div className="space-y-4 pb-24 sm:pb-8">
-      {/* 1. 預算資訊與財務總覽卡 */}
-      <div className="rounded-3xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 p-4 sm:p-6 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#E4E4E7]/60 dark:border-slate-800">
-          <div>
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 flex items-center justify-center">
-                <DollarSign className="w-4 h-4" />
-              </div>
-              <div>
-                <h3 className="font-bold text-slate-900 dark:text-white text-base">
-                  {lang === 'zh' ? '旅程支出' : 'Trip Expenses'}
-                </h3>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 flex-wrap">
-            {/* Live Exchange Rate Indicator */}
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-teal-50/80 dark:bg-teal-950/50 border border-teal-200/80 dark:border-teal-800 text-[11px] font-semibold text-teal-800 dark:text-teal-300 font-mono tabular-nums">
-              <span>1 {displayRateSource} ≈ {displayRateFormatted} {displayRateTarget}</span>
+    <div className="space-y-6 pb-32 sm:pb-10">
+      {/* 1. Editorial Financial Overview (Apple Wallet / Mercury style — directly on canvas) */}
+      <section className="space-y-5">
+        {/* Top Row: Hero Spend Figure + Inline Exchange Rate & Controls */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div className="space-y-1 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap text-xs text-zinc-500 dark:text-zinc-400">
+              <span>{lang === 'zh' ? '累計支出' : 'Total Spent'}</span>
+              <span aria-hidden="true" className="text-zinc-300 dark:text-zinc-700">·</span>
+              <span className="font-mono tabular-nums text-[11px]">
+                1 {displayRateSource} ≈ {displayRateFormatted} {displayRateTarget}
+              </span>
               <button
                 type="button"
                 onClick={handleRefreshLiveRates}
                 disabled={isFetchingRates}
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md hover:bg-teal-100 dark:hover:bg-teal-900 text-[10px] font-bold text-teal-800 dark:text-teal-300 transition disabled:opacity-50 ml-0.5 cursor-pointer"
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition disabled:opacity-50 cursor-pointer"
                 title="更新匯率"
               >
-                <RefreshCw className={`w-2.5 h-2.5 ${isFetchingRates ? 'animate-spin' : ''}`} />
-                <span className="font-sans">{isFetchingRates ? '更新中' : '更新'}</span>
+                <RefreshCw className={`w-3 h-3 ${isFetchingRates ? 'animate-spin' : ''}`} />
+                <span>{isFetchingRates ? '更新中' : '更新'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowRateModal(true)}
+                className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition cursor-pointer"
+                title="自訂匯率"
+              >
+                自訂匯率
               </button>
             </div>
 
-            {/* Base Display Currency Selector (Quick Pills + All 13 Currencies Sheet) */}
-            <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800/90 p-1 rounded-xl text-xs font-semibold">
-              <span className="text-[10px] text-slate-400 pl-1.5 hidden sm:flex items-center gap-1">
-                <ArrowRightLeft className="w-3 h-3" />
-                <span>幣別:</span>
+            <div className="flex items-baseline gap-3 flex-wrap">
+              <div className="font-semibold font-mono tabular-nums text-3xl sm:text-4xl text-zinc-950 dark:text-white tracking-[-0.03em]">
+                {formatCurrencyAmount(totalSpentInBase, baseCurrency)}
+              </div>
+              <span className="text-xs text-zinc-400 dark:text-zinc-500 font-mono tabular-nums">
+                {baseCurrency !== 'TWD'
+                  ? `≈ ${formatCurrencyAmount(convertAmount(totalSpentInBase, baseCurrency, 'TWD', trip.customExchangeRates), 'TWD')}`
+                  : `≈ ${formatCurrencyAmount(convertAmount(totalSpentInBase, 'TWD', 'JPY', trip.customExchangeRates), 'JPY')}`}
               </span>
+            </div>
+          </div>
+
+          {/* Quiet Right Controls: Display Currency + Solo/Split */}
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="inline-flex items-center gap-0.5 rounded-lg border border-zinc-200/90 dark:border-zinc-800 p-0.5 text-xs">
               {quickCurrencyCodes.map((cur) => (
                 <button
                   key={cur.code}
                   type="button"
                   onClick={() => setBaseCurrency(cur.code)}
-                  className={`px-2 py-1 rounded-lg text-xs transition cursor-pointer ${
+                  className={`px-2 py-1 rounded-md text-xs transition cursor-pointer ${
                     baseCurrency === cur.code
-                      ? 'bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 font-bold shadow-2xs'
-                      : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                      ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 font-semibold'
+                      : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 font-medium'
                   }`}
                 >
-                  {cur.flag} {cur.code}
+                  {cur.code}
                 </button>
               ))}
               <button
                 type="button"
                 onClick={() => setShowBaseCurrencySheet(true)}
-                className={`px-2 py-1 rounded-lg text-xs transition flex items-center gap-0.5 cursor-pointer ${
+                className={`px-2 py-1 rounded-md text-xs transition inline-flex items-center gap-0.5 cursor-pointer ${
                   !quickCurrencyCodes.some((c) => c.code === baseCurrency)
-                    ? 'bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 font-bold shadow-2xs'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-white dark:hover:bg-slate-700'
+                    ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 font-semibold'
+                    : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 font-medium'
                 }`}
                 title="切換全部 13 種支援幣別"
                 aria-label="更多幣別"
               >
                 <span>
                   {!quickCurrencyCodes.some((c) => c.code === baseCurrency)
-                    ? `${CURRENCY_MAP[baseCurrency]?.flag || ''} ${baseCurrency}`
+                    ? baseCurrency
                     : '更多'}
                 </span>
                 <ChevronDown className="w-3 h-3" />
               </button>
-              <button
-                type="button"
-                onClick={() => setShowRateModal(true)}
-                className="px-2 py-1 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-white dark:hover:bg-slate-700 transition flex items-center gap-1 cursor-pointer"
-                title="自訂匯率"
-              >
-                <Tag className="w-3 h-3 text-teal-600 dark:text-teal-400" />
-                <span>匯率</span>
-              </button>
             </div>
 
-            {/* Solo Traveler vs Friends Split Mode Toggle */}
             {!trip.isSoloTrip && canEdit && (
-              <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl text-xs font-semibold">
+              <div className="inline-flex items-center gap-0.5 rounded-lg border border-zinc-200/90 dark:border-zinc-800 p-0.5 text-xs">
                 <button
                   type="button"
                   onClick={() => {
                     onUpdateTrip({ ...trip, isSplitEnabled: false, updatedAt: Date.now() });
                     setExpenseSubTab('records');
                   }}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-md text-xs transition cursor-pointer ${
                     !trip.isSplitEnabled
-                      ? 'bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 shadow-2xs'
-                      : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                      ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 font-semibold'
+                      : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 font-medium'
                   }`}
                   title="純個人自用記帳，無分帳欄位"
                 >
-                  <User className="w-3.5 h-3.5" />
-                  <span>{lang === 'zh' ? '個人獨旅' : 'Solo'}</span>
+                  {lang === 'zh' ? '個人' : 'Solo'}
                 </button>
                 <button
                   type="button"
@@ -1436,130 +1433,93 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                     });
                     setExpenseSubTab('split');
                   }}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-md text-xs transition cursor-pointer ${
                     trip.isSplitEnabled
-                      ? 'bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 shadow-2xs'
-                      : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                      ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 font-semibold'
+                      : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 font-medium'
                   }`}
                   title="啟用旅伴共同分帳與自動結算"
                 >
-                  <Users className="w-3.5 h-3.5" />
-                  <span>{lang === 'zh' ? '朋友分帳' : 'Split'}</span>
+                  {lang === 'zh' ? '分帳' : 'Split'}
                 </button>
               </div>
             )}
           </div>
         </div>
 
-        {/* Unified Hairline-Divided 4-KPI Summary Strip (No cards-within-cards or pill clutter) */}
-        <div className="mt-4 rounded-2xl bg-[#FAFAFA] dark:bg-slate-900/50 border border-[#E4E4E7] dark:border-slate-800 grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-[#E4E4E7]/80 dark:divide-slate-800 overflow-hidden">
-          {/* Metric 1: Grand Total */}
-          <div className="p-3.5 sm:p-4 bg-white dark:bg-[#161618] flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400 font-medium mb-1">
-                <span>{lang === 'zh' ? '累計支出' : 'Total Spent'}</span>
-                <span className="font-mono text-zinc-500 dark:text-zinc-400">
-                  {baseCurrency}
-                </span>
-              </div>
-              <div className="font-bold font-mono tabular-nums text-lg sm:text-2xl text-zinc-950 dark:text-white tracking-tight truncate">
-                {formatCurrencyAmount(totalSpentInBase, baseCurrency)}
-              </div>
-            </div>
-            {baseCurrency !== 'TWD' ? (
-              <p className="text-[10px] text-zinc-500 dark:text-zinc-400 mt-1 font-mono tabular-nums truncate">
-                ≈ {formatCurrencyAmount(convertAmount(totalSpentInBase, baseCurrency, 'TWD', trip.customExchangeRates), 'TWD')}
-              </p>
-            ) : (
-              <p className="text-[10px] text-zinc-500 dark:text-zinc-400 mt-1 font-mono tabular-nums truncate">
-                ≈ {formatCurrencyAmount(convertAmount(totalSpentInBase, 'TWD', 'JPY', trip.customExchangeRates), 'JPY')}
-              </p>
-            )}
-          </div>
-
-          {/* Metric 2: Budget Progress (accurately converted from tripPrimaryCurrency -> baseCurrency) */}
-          <div className="p-3.5 sm:p-4 flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between text-[11px] text-slate-700 dark:text-slate-300 font-semibold mb-1">
-                <span className="flex items-center gap-1">
-                  <Coins className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                  <span>預算執行率</span>
-                </span>
-                {budgetInBase > 0 && (
-                  <span className={`font-mono tabular-nums font-bold ${
-                    totalSpentInBase > budgetInBase
-                      ? 'text-rose-600 dark:text-rose-400'
-                      : 'text-teal-700 dark:text-teal-400'
-                  }`}>
-                    {Math.round((totalSpentInBase / budgetInBase) * 100)}%
-                  </span>
-                )}
-              </div>
-              <div className="font-black font-mono tabular-nums text-lg sm:text-2xl text-slate-900 dark:text-white tracking-tight truncate">
-                {budgetInBase > 0 ? (
-                  formatCurrencyAmount(budgetInBase, baseCurrency)
-                ) : (
-                  <span className="text-sm font-bold text-slate-400">尚未設定總預算</span>
-                )}
-              </div>
-            </div>
-            {budgetInBase > 0 ? (
-              <div className="mt-1.5 space-y-1">
-                <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
-                  <span>剩餘 {formatCurrencyAmount(Math.max(0, roundForBase(budgetInBase - totalSpentInBase)), baseCurrency)}</span>
-                  <span>{totalSpentInBase > budgetInBase ? '已超支' : '可支配'}</span>
-                </div>
-                <div className="w-full h-1.5 rounded-full bg-[#E4E4E7] dark:bg-slate-700 overflow-hidden">
-                  <div
-                    className={`h-full transition-all ${totalSpentInBase > budgetInBase ? 'bg-rose-500' : 'bg-teal-600'}`}
-                    style={{ width: `${Math.min(100, (totalSpentInBase / budgetInBase) * 100)}%` }}
-                  />
-                </div>
-              </div>
-            ) : (
-              <p className="text-[10px] text-slate-400 mt-1">
-                可在編輯旅程資訊中設定預算
-              </p>
-            )}
-          </div>
-
-          {/* Metric 3: Today's Expense (Clickable filter) */}
+        {/* Hairline 3-Column Secondary Metrics Strip (Zero KPI card boxes) */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 border-y border-zinc-200/80 dark:border-zinc-800/80 divide-y sm:divide-y-0 sm:divide-x divide-zinc-200/80 dark:divide-zinc-800/80">
+          {/* Metric 1: Today's Expense (Clickable filter) */}
           <button
             type="button"
             onClick={() => {
               setExpenseSubTab('records');
               setSelectedDateFilter((prev) => (prev === 'today' ? 'all' : 'today'));
             }}
-            className={`p-3.5 sm:p-4 text-left transition flex flex-col justify-between cursor-pointer ${
+            className={`py-3.5 sm:pr-5 text-left transition flex flex-col justify-between cursor-pointer ${
               selectedDateFilter === 'today' && expenseSubTab === 'records'
-                ? 'bg-teal-50/75 dark:bg-teal-950/45'
-                : 'hover:bg-[#F4F4F5]/70 dark:hover:bg-slate-800/60'
+                ? 'bg-zinc-50 dark:bg-zinc-900/60 sm:px-3 sm:-mx-3 rounded-lg'
+                : 'hover:opacity-80'
             }`}
             title="點擊只檢視當日支出明細"
           >
-            <div>
-              <div className="flex items-center justify-between text-[11px]">
-                <span className="text-slate-600 dark:text-slate-300 font-semibold">
-                  {lang === 'zh' ? '今日消費' : 'Today'}
-                </span>
-                <span className={`font-bold ${
-                  selectedDateFilter === 'today' && expenseSubTab === 'records'
-                    ? 'text-teal-700 dark:text-teal-400'
-                    : 'text-slate-400'
-                }`}>
-                  {selectedDateFilter === 'today' && expenseSubTab === 'records' ? '篩選中' : '檢視 ›'}
-                </span>
-              </div>
-              <div className="font-black font-mono tabular-nums text-lg sm:text-2xl text-teal-800 dark:text-teal-300 mt-1 truncate">
-                {formatCurrencyAmount(todaySpentInBase, baseCurrency)}
-              </div>
+            <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
+              <span>{lang === 'zh' ? '今日消費' : 'Today'}</span>
+              <span className="text-[11px] font-medium">
+                {selectedDateFilter === 'today' && expenseSubTab === 'records' ? '篩選中' : `${todayExpensesCount} 筆`}
+              </span>
             </div>
-            <span className="text-[10px] text-slate-400 font-mono tabular-nums block mt-1">
-              {formatDateSlash(todayStr)} · {todayExpensesCount} 筆
+            <div className="font-semibold font-mono tabular-nums text-lg text-zinc-950 dark:text-white mt-1 truncate">
+              {formatCurrencyAmount(todaySpentInBase, baseCurrency)}
+            </div>
+            <span className="text-[11px] text-zinc-400 dark:text-zinc-500 font-mono tabular-nums mt-0.5">
+              {formatDateSlash(todayStr)}
             </span>
           </button>
 
-          {/* Metric 4: Cash on Hand */}
+          {/* Metric 2: Budget */}
+          <div className="py-3.5 sm:px-5 flex flex-col justify-between">
+            <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
+              <span>{lang === 'zh' ? '預算' : 'Budget'}</span>
+              {budgetInBase > 0 && (
+                <span className={`font-mono tabular-nums text-[11px] font-medium ${
+                  totalSpentInBase > budgetInBase
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : 'text-zinc-600 dark:text-zinc-300'
+                }`}>
+                  {Math.round((totalSpentInBase / budgetInBase) * 100)}%
+                </span>
+              )}
+            </div>
+            <div className="font-semibold font-mono tabular-nums text-lg text-zinc-950 dark:text-white mt-1 truncate">
+              {budgetInBase > 0 ? (
+                formatCurrencyAmount(budgetInBase, baseCurrency)
+              ) : (
+                <span className="text-sm font-normal text-zinc-400 dark:text-zinc-500">未設定</span>
+              )}
+            </div>
+            {budgetInBase > 0 ? (
+              <div className="mt-1.5 space-y-1">
+                <div className="w-full h-1 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
+                  <div
+                    className={`h-full transition-all ${totalSpentInBase > budgetInBase ? 'bg-rose-500' : 'bg-zinc-900 dark:bg-zinc-100'}`}
+                    style={{ width: `${Math.min(100, (totalSpentInBase / budgetInBase) * 100)}%` }}
+                  />
+                </div>
+                <div className="text-[11px] text-zinc-400 dark:text-zinc-500 font-mono tabular-nums truncate">
+                  {totalSpentInBase > budgetInBase
+                    ? `超支 ${formatCurrencyAmount(roundForBase(totalSpentInBase - budgetInBase), baseCurrency)}`
+                    : `剩餘 ${formatCurrencyAmount(Math.max(0, roundForBase(budgetInBase - totalSpentInBase)), baseCurrency)}`}
+                </div>
+              </div>
+            ) : (
+              <p className="text-[11px] text-zinc-400 dark:text-zinc-500 mt-0.5">
+                可於旅程設定新增
+              </p>
+            )}
+          </div>
+
+          {/* Metric 3: Cash on Hand */}
           <button
             type="button"
             onClick={() => {
@@ -1568,120 +1528,114 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
               setShowCashCurrencyPicker(false);
               setShowCashModal(true);
             }}
-            className="p-3.5 sm:p-4 text-left cursor-pointer hover:bg-[#F4F4F5]/70 dark:hover:bg-slate-800/60 transition flex flex-col justify-between group"
+            className="py-3.5 sm:pl-5 text-left cursor-pointer hover:opacity-80 transition flex flex-col justify-between group"
             title="點擊設定或修改手頭初始現金"
           >
-            <div>
-              <div className="flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400 font-medium mb-1">
-                <span className="flex items-center gap-1">
-                  <Wallet className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
-                  <span>手頭現金餘額</span>
-                </span>
-                <span className="text-zinc-600 dark:text-zinc-300 group-hover:underline flex items-center gap-0.5">
-                  <Pencil className="w-2.5 h-2.5" />
-                  <span>{hasInitialCash ? '修改' : '設定'}</span>
-                </span>
-              </div>
-              <div className={`font-bold font-mono tabular-nums text-lg sm:text-2xl tracking-tight truncate ${
-                hasInitialCash && remainingCash < 0
-                  ? 'text-rose-600 dark:text-rose-400'
-                  : 'text-zinc-950 dark:text-white'
-              }`}>
-                {hasInitialCash
-                  ? formatCurrencyAmount(remainingCash, initialCashCur)
-                  : <span className="text-sm font-medium text-zinc-600 dark:text-zinc-300">+ 輸入初始現金</span>}
-              </div>
+            <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
+              <span>{lang === 'zh' ? '手頭現金' : 'Cash'}</span>
+              <span className="text-[11px] text-zinc-500 dark:text-zinc-400 group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition">
+                {hasInitialCash ? '修改' : '設定'}
+              </span>
             </div>
-
+            <div className={`font-semibold font-mono tabular-nums text-lg mt-1 truncate ${
+              hasInitialCash && remainingCash < 0
+                ? 'text-rose-600 dark:text-rose-400'
+                : 'text-zinc-950 dark:text-white'
+            }`}>
+              {hasInitialCash
+                ? formatCurrencyAmount(remainingCash, initialCashCur)
+                : <span className="text-sm font-normal text-zinc-400 dark:text-zinc-500">+ 設定初始現金</span>}
+            </div>
             {hasInitialCash ? (
               <div className="mt-1.5 space-y-1">
-                <div className="flex items-center justify-between gap-1 text-[10px] text-zinc-500 dark:text-zinc-400 font-mono tabular-nums">
-                  <span className="truncate">初始 {formatCurrencyAmount(initialCashAmt, initialCashCur)}</span>
-                  <span className="truncate">已付 {formatCurrencyAmount(totalCashSpent, initialCashCur)}</span>
-                </div>
-                <div className="w-full h-1.5 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
+                <div className="w-full h-1 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
                   <div
                     className={`h-full transition-all ${remainingCash < 0 ? 'bg-rose-500' : 'bg-zinc-900 dark:bg-zinc-100'}`}
                     style={{ width: `${cashSpentPercent}%` }}
                   />
                 </div>
+                <div className="text-[11px] text-zinc-400 dark:text-zinc-500 font-mono tabular-nums truncate">
+                  初始 {formatCurrencyAmount(initialCashAmt, initialCashCur)} · 已付 {formatCurrencyAmount(totalCashSpent, initialCashCur)}
+                </div>
               </div>
             ) : (
-              <p className="text-[10px] text-zinc-400 dark:text-zinc-500 mt-1">
-                追蹤錢包剩餘現金
-              </p>
+              <span className="text-[11px] text-zinc-400 dark:text-zinc-500 mt-0.5">
+                追蹤現金餘額
+              </span>
             )}
           </button>
         </div>
 
-
-        {/* Navigation Segmented Control for Expenses: 明細 / 統計 / 分帳 */}
-        <div className="pt-4 border-t border-[#E4E4E7]/80 dark:border-slate-800 mt-4">
-          <div
-            className={`grid ${
-              !trip.isSoloTrip && trip.isSplitEnabled ? 'grid-cols-3' : 'grid-cols-2'
-            } p-1 rounded-xl bg-[#F4F4F5] dark:bg-slate-800/90 gap-1`}
+        {/* Clean Underline Sub-Tabs: 明細 / 統計 / 分帳 */}
+        <div className="flex items-center gap-5 border-b border-zinc-200/80 dark:border-zinc-800/80">
+          <button
+            type="button"
+            onClick={() => setExpenseSubTab('records')}
+            className={`relative pb-2.5 text-sm transition cursor-pointer ${
+              effectiveSubTab === 'records'
+                ? 'text-zinc-950 dark:text-white font-semibold'
+                : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 font-medium'
+            }`}
           >
-            <button
-              type="button"
-              onClick={() => setExpenseSubTab('records')}
-              className={`min-h-[38px] sm:min-h-[34px] px-2.5 rounded-lg text-xs transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                effectiveSubTab === 'records'
-                  ? 'bg-white dark:bg-[#161618] text-teal-800 dark:text-teal-300 shadow-xs font-bold'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 font-semibold'
-              }`}
-            >
-              <Receipt className="w-3.5 h-3.5 shrink-0" />
-              <span>{lang === 'zh' ? '明細' : 'Records'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setExpenseSubTab('stats')}
-              className={`min-h-[38px] sm:min-h-[34px] px-2.5 rounded-lg text-xs transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                effectiveSubTab === 'stats'
-                  ? 'bg-white dark:bg-[#161618] text-teal-800 dark:text-teal-300 shadow-xs font-bold'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 font-semibold'
-              }`}
-            >
-              <BarChart3 className="w-3.5 h-3.5 shrink-0" />
-              <span>{lang === 'zh' ? '統計' : 'Stats'}</span>
-            </button>
-            {!trip.isSoloTrip && trip.isSplitEnabled && (
-              <button
-                type="button"
-                onClick={() => setExpenseSubTab('split')}
-                className={`min-h-[38px] sm:min-h-[34px] px-2.5 rounded-lg text-xs transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                  effectiveSubTab === 'split'
-                    ? 'bg-white dark:bg-[#161618] text-teal-800 dark:text-teal-300 shadow-xs font-bold'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 font-semibold'
-                }`}
-              >
-                <Users className="w-3.5 h-3.5 shrink-0" />
-                <span>{lang === 'zh' ? `分帳 (${splitMembersList.length})` : `Split (${splitMembersList.length})`}</span>
-              </button>
+            <span>{lang === 'zh' ? '明細' : 'Records'}</span>
+            <span className="ml-1.5 font-mono tabular-nums text-xs text-zinc-400 dark:text-zinc-500">
+              {filteredExpenses.length}
+            </span>
+            {effectiveSubTab === 'records' && (
+              <span className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-zinc-950 dark:bg-white rounded-full" />
             )}
-          </div>
+          </button>
+          <button
+            type="button"
+            onClick={() => setExpenseSubTab('stats')}
+            className={`relative pb-2.5 text-sm transition cursor-pointer ${
+              effectiveSubTab === 'stats'
+                ? 'text-zinc-950 dark:text-white font-semibold'
+                : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 font-medium'
+            }`}
+          >
+            <span>{lang === 'zh' ? '統計' : 'Stats'}</span>
+            {effectiveSubTab === 'stats' && (
+              <span className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-zinc-950 dark:bg-white rounded-full" />
+            )}
+          </button>
+          {!trip.isSoloTrip && trip.isSplitEnabled && (
+            <button
+              type="button"
+              onClick={() => setExpenseSubTab('split')}
+              className={`relative pb-2.5 text-sm transition cursor-pointer ${
+                effectiveSubTab === 'split'
+                  ? 'text-zinc-950 dark:text-white font-semibold'
+                  : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 font-medium'
+              }`}
+            >
+              <span>{lang === 'zh' ? '分帳' : 'Split'}</span>
+              <span className="ml-1.5 font-mono tabular-nums text-xs text-zinc-400 dark:text-zinc-500">
+                {splitMembersList.length}
+              </span>
+              {effectiveSubTab === 'split' && (
+                <span className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-zinc-950 dark:bg-white rounded-full" />
+              )}
+            </button>
+          )}
         </div>
-      </div>
+      </section>
 
       {/* ================= SECTION A: FRIEND BILL SPLITTING & SETTLEMENT VIEW ================= */}
       {effectiveSubTab === 'split' && !trip.isSoloTrip && trip.isSplitEnabled && splitsResult && (
         <div className="space-y-4 animate-in fade-in duration-150">
-          {/* Member Management Box */}
-          <div className="bg-white dark:bg-[#161618] rounded-3xl p-4 sm:p-5 border border-[#E4E4E7] dark:border-slate-800 shadow-xs space-y-3">
+          {/* Member Management Section */}
+          <div className="pb-5 border-b border-zinc-200/80 dark:border-zinc-800/80 space-y-3">
             <div className="flex items-center justify-between flex-wrap gap-2">
-              <div>
-                <h4 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
-                  <Users className="w-4 h-4 text-teal-700 dark:text-teal-400" />
-                  <span>同行分帳夥伴</span>
-                </h4>
-              </div>
+              <h4 className="font-semibold text-sm text-zinc-900 dark:text-white">
+                同行分帳夥伴
+              </h4>
 
               {canEdit && !showAddCompanionInput && (
                 <button
                   type="button"
                   onClick={() => setShowAddCompanionInput(true)}
-                  className="min-h-[36px] px-3 py-1.5 rounded-xl bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 text-teal-800 dark:text-teal-300 font-bold text-xs flex items-center gap-1 transition cursor-pointer"
+                  className="text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white inline-flex items-center gap-1 transition cursor-pointer"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
                   <span>新增旅伴</span>
@@ -1986,46 +1940,41 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
       {/* ================= SECTION B: CHARTS & EXPENSES LIST ================= */}
       {effectiveSubTab !== 'split' && (
         <>
-          {/* 2. Unified Stats Section (Charts + Daily Summary Table combined) */}
+          {/* 2. Unified Stats Section (Charts + Daily Summary Table — open on canvas) */}
           {effectiveSubTab === 'stats' && (
-      <div className="rounded-3xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 p-4 sm:p-6 shadow-xs">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 mb-4">
-          <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+      <div className="space-y-4 pb-6 border-b border-zinc-200/80 dark:border-zinc-800/80">
+        <div className="flex items-center justify-between pb-2">
+          <div className="inline-flex items-center gap-1 rounded-lg border border-zinc-200/90 dark:border-zinc-800 p-0.5">
             <button
               onClick={() => setChartView('daily')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 rounded-md text-xs font-medium transition cursor-pointer ${
                 chartView === 'daily'
-                  ? 'bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 shadow-2xs'
-                  : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 font-semibold'
+                  : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
               }`}
             >
-              <BarChart3 className="w-3.5 h-3.5" />
-              <span>{lang === 'zh' ? '每日花費長條圖' : 'Daily Trend'}</span>
+              {lang === 'zh' ? '每日趨勢' : 'Daily Trend'}
             </button>
             <button
               onClick={() => setChartView('category')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 rounded-md text-xs font-medium transition cursor-pointer ${
                 chartView === 'category'
-                  ? 'bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 shadow-2xs'
-                  : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 font-semibold'
+                  : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
               }`}
             >
-              <PieChartIcon className="w-3.5 h-3.5" />
-              <span>{lang === 'zh' ? '類別占比圓餅圖' : 'Category Breakdown'}</span>
+              {lang === 'zh' ? '類別占比' : 'Category'}
             </button>
           </div>
 
-          <span className="text-[11px] font-mono text-slate-400 font-bold hidden sm:inline-block">
+          <span className="text-[11px] font-mono text-zinc-400 dark:text-zinc-500 hidden sm:inline-block">
             {baseCurrency} 計價
           </span>
         </div>
 
         {trip.expenses.length === 0 ? (
-          <div className="py-10 text-center text-slate-400 text-xs space-y-2">
-            <div className="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto">
-              <DollarSign className="w-6 h-6 stroke-1" />
-            </div>
-            <p>{lang === 'zh' ? '目前尚無花費記錄，點擊右下角 ＋ 新增支出與發票' : 'No expenses recorded yet. Tap + at bottom-right to add.'}</p>
+          <div className="py-12 text-center text-zinc-400 text-xs">
+            <p>{lang === 'zh' ? '尚無支出記錄。點右下角 ＋ 記一筆。' : 'No expenses yet. Tap + to add one.'}</p>
           </div>
         ) : chartView === 'daily' ? (
           /* Daily Spending Bar Chart */
@@ -2298,61 +2247,46 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
 
           {/* 2.5 Daily Expense Table Section (shown right beneath Charts inside unified Stats tab) */}
           {effectiveSubTab === 'stats' && (
-            <div className="bg-white dark:bg-[#161618] rounded-3xl p-4 sm:p-6 border border-[#E4E4E7] dark:border-slate-800 shadow-xs space-y-4 animate-in fade-in duration-150">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
-                <div>
-                  <h4 className="font-bold text-slate-800 dark:text-slate-200 text-sm sm:text-base flex items-center gap-2">
-                    <TableProperties className="w-4 h-4 text-teal-600" />
-                    <span>{lang === 'zh' ? '每日支出統計表' : 'Daily Expenses Table'}</span>
-                  </h4>
-                </div>
+            <div className="space-y-3 animate-in fade-in duration-150">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <h4 className="font-semibold text-zinc-900 dark:text-white text-sm">
+                  {lang === 'zh' ? '每日統計表' : 'Daily Breakdown'}
+                </h4>
 
-                <div className="flex items-center gap-2 self-start sm:self-auto">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (expandedTableDate) {
-                        setExpandedTableDate(null);
-                      } else {
-                        const firstWithExp = dailyTableData.find((d) => d.count > 0);
-                        if (firstWithExp) setExpandedTableDate(firstWithExp.date);
-                      }
-                    }}
-                    className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold text-xs transition"
-                  >
-                    {expandedTableDate ? '全部折疊' : '展開最近明細'}
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (expandedTableDate) {
+                      setExpandedTableDate(null);
+                    } else {
+                      const firstWithExp = dailyTableData.find((d) => d.count > 0);
+                      if (firstWithExp) setExpandedTableDate(firstWithExp.date);
+                    }
+                  }}
+                  className="text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition self-start sm:self-auto cursor-pointer"
+                >
+                  {expandedTableDate ? '全部折疊' : '展開最近明細'}
+                </button>
               </div>
 
-              {/* Table Container */}
-              <div className="overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
+              {/* Clean Hairline Table */}
+              <div className="overflow-x-auto border-y border-zinc-200/80 dark:border-zinc-800/80">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
-                    <tr className="bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800 font-bold select-none">
-                      <th className="py-3 px-3.5 whitespace-nowrap">日期 / 行程天數</th>
-                      <th className="py-3 px-3 text-center whitespace-nowrap">筆數</th>
-                      <th className="py-3 px-3.5 text-right whitespace-nowrap">
-                        <span className="inline-flex items-center gap-1 justify-end">
-                          <Coins className="w-3.5 h-3.5 text-amber-500" />
-                          <span>現金支出</span>
-                        </span>
-                      </th>
-                      <th className="py-3 px-3.5 text-right whitespace-nowrap">
-                        <span className="inline-flex items-center gap-1 justify-end">
-                          <CreditCard className="w-3.5 h-3.5 text-blue-500" />
-                          <span>信用卡/電子</span>
-                        </span>
-                      </th>
-                      <th className="py-3 px-3.5 text-right whitespace-nowrap">當日總計 ({baseCurrency})</th>
-                      <th className="py-3 px-3.5 text-center whitespace-nowrap">明細操作</th>
+                    <tr className="text-zinc-500 dark:text-zinc-400 border-b border-zinc-200/80 dark:border-zinc-800/80 font-medium select-none">
+                      <th className="py-2.5 pr-3 whitespace-nowrap">日期</th>
+                      <th className="py-2.5 px-3 text-center whitespace-nowrap">筆數</th>
+                      <th className="py-2.5 px-3 text-right whitespace-nowrap">現金</th>
+                      <th className="py-2.5 px-3 text-right whitespace-nowrap">信用卡 / 電子</th>
+                      <th className="py-2.5 px-3 text-right whitespace-nowrap">總計 ({baseCurrency})</th>
+                      <th className="py-2.5 pl-3 text-center whitespace-nowrap">明細</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-sans">
+                  <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/70 font-sans">
                     {dailyTableData.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="py-8 text-center text-slate-400 text-xs">
-                          目前尚無支出記錄，點擊右下角 ＋ 即可新增
+                        <td colSpan={6} className="py-8 text-center text-zinc-400 text-xs">
+                          尚無支出記錄
                         </td>
                       </tr>
                     ) : (
@@ -2366,23 +2300,23 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                               onClick={() => setExpandedTableDate(isExpanded ? null : row.date)}
                               className={`transition cursor-pointer ${
                                 isExpanded
-                                  ? 'bg-teal-50/60 dark:bg-teal-950/30'
-                                  : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/50'
+                                  ? 'bg-zinc-50 dark:bg-zinc-900/60'
+                                  : 'hover:bg-zinc-50/70 dark:hover:bg-zinc-900/40'
                               }`}
                             >
                               {/* Date & Label */}
-                              <td className="py-3 px-3.5">
+                              <td className="py-3 pr-3">
                                 <div className="flex items-center gap-2">
                                   <div>
-                                    <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                                    <div className="font-medium text-zinc-900 dark:text-white flex items-center gap-1.5">
                                       <span>{row.label}</span>
                                       {isToday && (
-                                        <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-teal-600 text-white leading-none">
-                                          今日
+                                        <span className="text-[10px] font-semibold text-zinc-500 dark:text-zinc-400">
+                                          · 今日
                                         </span>
                                       )}
                                     </div>
-                                    <span className="text-[10px] text-slate-400 font-mono">
+                                    <span className="text-[11px] text-zinc-400 dark:text-zinc-500 font-mono">
                                       {row.date}
                                     </span>
                                   </div>
@@ -2391,12 +2325,12 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
 
                               {/* Count */}
                               <td className="py-3 px-3 text-center">
-                                <span className={`inline-block px-2 py-0.5 rounded-full font-mono text-[11px] font-bold ${
+                                <span className={`font-mono text-[11px] tabular-nums ${
                                   row.count > 0
-                                    ? 'bg-teal-100 dark:bg-teal-900/60 text-teal-800 dark:text-teal-300'
-                                    : 'text-slate-400'
+                                    ? 'text-zinc-700 dark:text-zinc-300 font-medium'
+                                    : 'text-zinc-400'
                                 }`}>
-                                  {row.count} 筆
+                                  {row.count}
                                 </span>
                               </td>
 
@@ -2629,26 +2563,11 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
               </div>
           )}
 
-          {/* ================= SECTION B: RECENT TRANSACTIONS (Pie chart lives exclusively in 統計 subtab) ================= */}
+          {/* ================= SECTION B: RECENT TRANSACTIONS (Open Editorial Ledger) ================= */}
           {effectiveSubTab === 'records' && (
             <>
-              {/* Card 3: 近期交易明細記錄卡 */}
-              <div className="rounded-3xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 p-4 sm:p-6 shadow-xs space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
-          <div className="flex items-center gap-2">
-            <h4 className="font-bold text-slate-800 dark:text-slate-200 text-xs sm:text-sm tabular-nums">
-              {lang === 'zh' ? '支出明細記錄' : 'Expense Records'} ({filteredExpenses.length})
-            </h4>
-            {totalReceiptsCount > 0 && (
-              <span className="text-teal-700 dark:text-teal-400 font-semibold text-[11px] font-mono tabular-nums flex items-center gap-1">
-                <span>·</span>
-                <Receipt className="w-3 h-3" />
-                <span>{totalReceiptsCount} 張發票</span>
-              </span>
-            )}
-          </div>
-        </div>
-
+              {/* Open Ledger Directly on Canvas (No box-in-box rounded-3xl wrapper) */}
+              <div className="space-y-4">
         {/* Collapsible Month Calendar Date Switcher */}
         <ExpenseCalendarBar
           trip={trip}
@@ -2665,20 +2584,20 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
         <div className="flex items-center gap-2">
           {/* Instant Search Bar */}
           <div className="relative flex-1">
-            <div className="flex items-center gap-2 px-3 min-h-[44px] sm:min-h-[40px] rounded-xl bg-[#FAFAFA] dark:bg-slate-800/60 border border-[#E4E4E7] dark:border-slate-700/80 focus-within:ring-2 focus-within:ring-teal-500/40 focus-within:border-teal-600 transition">
-              <Search className="w-4 h-4 text-slate-400 shrink-0" />
+            <div className="flex items-center gap-2 px-3 min-h-[42px] sm:min-h-[38px] rounded-lg bg-zinc-50 dark:bg-zinc-900/70 border border-zinc-200/80 dark:border-zinc-800 focus-within:border-zinc-400 dark:focus-within:border-zinc-600 transition">
+              <Search className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
               <input
                 type="text"
                 value={expenseSearchQuery}
                 onChange={(e) => setExpenseSearchQuery(e.target.value)}
-                placeholder={lang === 'zh' ? '搜尋品名、標籤、付款方式、備註或金額...' : 'Search expenses...'}
-                className="w-full bg-transparent text-[16px] sm:text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-hidden"
+                placeholder={lang === 'zh' ? '搜尋品名、類別、備註或金額...' : 'Search expenses...'}
+                className="w-full bg-transparent text-[16px] sm:text-xs text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-hidden"
               />
               {expenseSearchQuery && (
                 <button
                   type="button"
                   onClick={() => setExpenseSearchQuery('')}
-                  className="p-1 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition shrink-0"
+                  className="p-1 rounded-full text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 transition shrink-0"
                   aria-label="清除搜尋"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -2692,10 +2611,10 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
             <button
               type="button"
               onClick={() => setShowCategoryManageModal(true)}
-              className="min-h-[44px] sm:min-h-[40px] px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0 border shadow-2xs active:scale-95 cursor-pointer bg-white dark:bg-slate-800 border-[#E4E4E7] dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-[#FAFAFA] dark:hover:bg-slate-700"
+              className="min-h-[42px] sm:min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 shrink-0 border cursor-pointer bg-white dark:bg-[#0A0A0B] border-zinc-200/90 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-900"
               title="新增、修改或還原記帳類別"
             >
-              <Tag className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
+              <Tag className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
               <span>{lang === 'zh' ? '類別' : 'Categories'}</span>
             </button>
           )}
@@ -2704,17 +2623,17 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
           <button
             type="button"
             onClick={() => setShowFilterDrawer(true)}
-            className={`min-h-[44px] sm:min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0 border shadow-2xs active:scale-95 cursor-pointer ${
+            className={`min-h-[42px] sm:min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 shrink-0 border cursor-pointer ${
               activeFilterCount > 0
                 ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 border-zinc-900 dark:border-zinc-100'
-                : 'bg-white dark:bg-slate-800 border-[#E4E4E7] dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-[#FAFAFA] dark:hover:bg-slate-700'
+                : 'bg-white dark:bg-[#0A0A0B] border-zinc-200/90 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-900'
             }`}
             title="開啟篩選抽屜"
           >
             <Filter className="w-3.5 h-3.5" />
             <span>{lang === 'zh' ? '篩選' : 'Filter'}</span>
             {activeFilterCount > 0 && (
-              <span className="font-mono tabular-nums font-black">
+              <span className="font-mono tabular-nums font-semibold">
                 ({activeFilterCount})
               </span>
             )}
@@ -2838,7 +2757,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                 setChartCategoryDetail(null);
                 setExpenseSearchQuery('');
               }}
-              className="text-[11px] font-bold text-teal-700 dark:text-teal-300 hover:underline shrink-0 cursor-pointer"
+              className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition shrink-0 cursor-pointer"
             >
               {lang === 'zh' ? '全部清除' : 'Clear All'}
             </button>
@@ -2846,28 +2765,21 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
         )}
 
         {filteredExpenses.length === 0 ? (
-          <div className="py-12 px-4 text-center space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 mx-auto flex items-center justify-center">
-              <Calendar className="w-6 h-6 text-slate-400" />
-            </div>
-            <div>
-              <p className="font-bold text-sm text-slate-700 dark:text-slate-200">
-                {expenseSearchQuery.trim()
-                  ? `找不到符合「${expenseSearchQuery}」的記帳記錄`
-                  : activeFilterCount > 0
-                  ? '目前篩選條件下尚無支出記錄'
-                  : '尚未有任何記帳支出'}
-              </p>
-              <p className="text-xs text-slate-400 mt-0.5">
-                {expenseSearchQuery.trim()
-                  ? '可嘗試更換關鍵字，或點擊下方按鈕顯示全部明細'
-                  : activeFilterCount > 0
-                  ? '點擊下方按鈕可為此日期新增支出，或重設檢視全部'
-                  : '旅途中隨手記下一筆，即時換算匯率與掌握預算'}
-              </p>
-            </div>
-            <div className="flex items-center justify-center gap-2 pt-1">
-              {(activeFilterCount > 0 || expenseSearchQuery.trim()) && (
+          <div className="py-14 px-4 text-center space-y-2.5">
+            <p className="font-medium text-sm text-zinc-700 dark:text-zinc-200">
+              {expenseSearchQuery.trim()
+                ? `找不到「${expenseSearchQuery}」`
+                : activeFilterCount > 0
+                ? '此篩選條件下無支出'
+                : '尚無支出記錄'}
+            </p>
+            <p className="text-xs text-zinc-400 dark:text-zinc-500">
+              {expenseSearchQuery.trim() || activeFilterCount > 0
+                ? '可清除條件檢視全部明細'
+                : '點右下角 ＋ 記一筆'}
+            </p>
+            {(activeFilterCount > 0 || expenseSearchQuery.trim()) && (
+              <div className="pt-1">
                 <button
                   type="button"
                   onClick={() => {
@@ -2878,49 +2790,51 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                     setChartCategoryDetail(null);
                     setExpenseSearchQuery('');
                   }}
-                  className="px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold transition active:scale-95 cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-900 text-zinc-600 dark:text-zinc-300 text-xs font-medium transition cursor-pointer"
                 >
                   顯示全部明細
                 </button>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         ) : (
-          <div className="space-y-4 pt-1">
+          <div className="space-y-6 pt-1">
             {canEdit && !hasSeenSwipeHint && (
-              <div className="md:hidden flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#F4F4F5] dark:bg-slate-800/75 border border-[#E4E4E7] dark:border-slate-700/80 text-xs text-slate-600 dark:text-slate-300">
+              <div className="md:hidden flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 text-xs text-zinc-600 dark:text-zinc-300">
                 <div className="flex items-center gap-2 min-w-0">
-                  <ChevronLeft className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0" />
+                  <ChevronLeft className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
                   <span className="truncate">
                     {lang === 'zh'
-                      ? '向左滑動任一支出列，可快速編輯或刪除'
-                      : 'Swipe left on any row to edit or delete'}
+                      ? '左滑任一列可編輯或刪除'
+                      : 'Swipe left to edit or delete'}
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={dismissSwipeHint}
-                  className="min-h-[36px] px-2.5 py-1 rounded-lg font-semibold text-teal-700 dark:text-teal-300 hover:bg-white/70 dark:hover:bg-slate-700/60 transition shrink-0 cursor-pointer"
+                  className="px-2 py-1 rounded font-medium text-zinc-900 dark:text-zinc-100 shrink-0 cursor-pointer"
                 >
                   {lang === 'zh' ? '知道了' : 'Got it'}
                 </button>
               </div>
             )}
             {groupedDailyExpenses.map((group) => (
-              <div key={group.date} className="space-y-1.5">
-                {/* Apple Wallet Style Date Group Header */}
-                <div className="flex items-center justify-between px-1 text-xs">
-                  <span className="font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+              <div key={group.date}>
+                {/* Editorial Date Group Header */}
+                <div className="flex items-center justify-between pb-2 border-b border-zinc-200/80 dark:border-zinc-800/80 text-xs">
+                  <span className="font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
                     <span>{group.label}</span>
-                    <span className="text-[11px] font-normal text-slate-400">({group.items.length} 筆)</span>
+                    <span className="text-[11px] font-normal text-zinc-400 dark:text-zinc-500">
+                      {group.items.length} 筆
+                    </span>
                   </span>
-                  <span className="font-mono text-slate-500 dark:text-slate-400 font-semibold tabular-nums text-[11px]">
-                    小計 {formatCurrencyAmount(group.totalInBase, baseCurrency)}
+                  <span className="font-mono text-zinc-500 dark:text-zinc-400 font-medium tabular-nums text-xs">
+                    {formatCurrencyAmount(group.totalInBase, baseCurrency)}
                   </span>
                 </div>
 
-                {/* Apple Wallet Grouped Inset Card */}
-                <div className="rounded-2xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 divide-y divide-[#E4E4E7]/60 dark:divide-slate-800 shadow-2xs overflow-hidden">
+                {/* Unboxed Hairline-Divided Transaction Rows */}
+                <div className="divide-y divide-zinc-100 dark:divide-zinc-800/80 border-b border-zinc-100 dark:border-zinc-800/80">
                   {group.items.map((item) => {
                     const catMeta = getCategoryMeta(item.category);
                     const payInfo = PAYMENT_LABELS[item.paymentMethod] || PAYMENT_LABELS.card;
@@ -2940,6 +2854,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                         canEdit={canEdit}
                         onOpenChange={setOpenSwipeId}
                         onSwipeRevealed={dismissSwipeHint}
+                        containerClassName="bg-white dark:bg-[#0A0A0B]"
                         onRowClick={() => {
                           if (canEdit) {
                             handleOpenEditExpense(item);
@@ -2958,16 +2873,16 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                         onDelete={() => requestDeleteExpense(item)}
                         editLabel={lang === 'zh' || lang === 'zh-CN' ? '編輯' : 'Edit'}
                         deleteLabel={lang === 'zh' || lang === 'zh-CN' ? '刪除' : 'Delete'}
-                        className={`p-3 sm:px-4 md:hover:bg-[#FAFAFA] md:dark:hover:bg-slate-800/60 transition-colors flex items-center justify-between gap-3 group ${canEdit || allImages.length > 0 ? 'cursor-pointer' : ''}`}
+                        className={`py-3 px-1 sm:px-2 md:hover:bg-zinc-50 md:dark:hover:bg-zinc-900/60 transition-colors flex items-center justify-between gap-3 group ${canEdit || allImages.length > 0 ? 'cursor-pointer' : ''}`}
                       >
                         <div className="flex items-center gap-3 min-w-0 flex-1">
-                          <div className="w-10 h-10 rounded-2xl bg-slate-100 dark:bg-white/10 flex items-center justify-center shrink-0 text-slate-700 dark:text-slate-200 md:group-hover:scale-105 transition-transform">
-                            <catMeta.Icon className="w-5 h-5" />
+                          <div className="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-zinc-900 flex items-center justify-center shrink-0 text-zinc-600 dark:text-zinc-300">
+                            <catMeta.Icon className="w-4 h-4" />
                           </div>
 
                           <div className="min-w-0 space-y-0.5 flex-1">
                             <div className="flex items-center gap-2">
-                              <span className="font-bold text-slate-900 dark:text-slate-100 text-xs sm:text-sm truncate md:group-hover:text-teal-600 md:dark:group-hover:text-teal-400 transition">
+                              <span className="font-medium text-zinc-950 dark:text-zinc-100 text-sm truncate">
                                 {item.title}
                               </span>
                               {allImages.length > 0 && (
@@ -2984,46 +2899,39 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                                       expenseId: item.id,
                                     });
                                   }}
-                                  className="px-1.5 py-0.5 rounded-md bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/60 text-[10px] text-teal-700 dark:text-teal-300 font-bold flex items-center gap-0.5 shrink-0 cursor-pointer transition"
-                                  title="直接檢視發票收據"
+                                  className="text-[11px] text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 font-medium inline-flex items-center gap-0.5 shrink-0 cursor-pointer transition"
+                                  title="檢視發票收據"
                                 >
                                   <Receipt className="w-3 h-3" />
-                                  <span>{allImages.length}</span>
+                                  <span className="font-mono tabular-nums">{allImages.length}</span>
                                 </button>
                               )}
                             </div>
 
-                            <div className="flex items-center gap-2 text-[11px] text-slate-400 flex-wrap">
+                            <div className="flex items-center gap-1.5 text-xs text-zinc-400 dark:text-zinc-500 flex-wrap">
                               <span>{catMeta.label}</span>
-                              <span>·</span>
-                              <span className="flex items-center gap-1">
-                                {payInfo.Icon ? (
-                                  React.createElement(payInfo.Icon, { className: 'w-3 h-3' })
-                                ) : (
-                                  <Coins className="w-3 h-3" />
-                                )}
-                                <span>{payInfo[lang]}</span>
-                              </span>
+                              <span aria-hidden="true">·</span>
+                              <span>{payInfo[lang]}</span>
                               {item.paidBy && !trip.isSoloTrip && trip.isSplitEnabled && (
                                 <>
-                                  <span>·</span>
-                                  <span className="text-teal-700 dark:text-teal-400 font-medium">
+                                  <span aria-hidden="true">·</span>
+                                  <span className="text-zinc-600 dark:text-zinc-300">
                                     {item.paidBy} 代墊
                                   </span>
                                 </>
                               )}
                               {item.tags && item.tags.length > 0 && (
                                 <>
-                                  <span>·</span>
-                                  <span className="text-teal-700 dark:text-teal-300 font-medium">
+                                  <span aria-hidden="true">·</span>
+                                  <span className="text-zinc-500 dark:text-zinc-400">
                                     {item.tags.map((tg) => `#${tg}`).join(' ')}
                                   </span>
                                 </>
                               )}
                               {item.notes && (
                                 <>
-                                  <span>·</span>
-                                  <span className="italic text-slate-500 dark:text-slate-400 truncate max-w-[140px] sm:max-w-[200px]">
+                                  <span aria-hidden="true">·</span>
+                                  <span className="text-zinc-500 dark:text-zinc-400 truncate max-w-[160px] sm:max-w-[240px]">
                                     {item.notes}
                                   </span>
                                 </>
@@ -3035,11 +2943,11 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                         {/* Right Amount Display & Desktop Hover Action Buttons */}
                         <div className="flex items-center gap-3 shrink-0">
                           <div className="text-right font-mono">
-                            <div className="font-extrabold text-xs sm:text-sm text-slate-900 dark:text-slate-100 tabular-nums">
+                            <div className="font-semibold text-sm text-zinc-950 dark:text-zinc-100 tabular-nums">
                               {formatCurrencyAmount(item.amount, item.currency)}
                             </div>
                             {isDiffCurrency && (
-                              <div className="text-[10px] text-teal-600 dark:text-teal-400 tabular-nums font-medium">
+                              <div className="text-[11px] text-zinc-400 dark:text-zinc-500 tabular-nums">
                                 ≈ {formatCurrencyAmount(convertedEquivalent, baseCurrency)}
                               </div>
                             )}
@@ -3047,12 +2955,12 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
 
                           {canEdit && (
                             <>
-                              <ChevronRight className="w-4 h-4 text-slate-300 dark:text-slate-600 md:hidden shrink-0" aria-hidden="true" />
-                              <div className="hidden md:flex items-center gap-1 md:opacity-70 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition" onClick={(e) => e.stopPropagation()}>
+                              <ChevronRight className="w-4 h-4 text-zinc-300 dark:text-zinc-700 md:hidden shrink-0" aria-hidden="true" />
+                              <div className="hidden md:flex items-center gap-0.5 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity" onClick={(e) => e.stopPropagation()}>
                                 <button
                                   type="button"
                                   onClick={() => handleOpenEditExpense(item)}
-                                  className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-xl text-slate-400 hover:text-teal-600 hover:bg-teal-50 dark:hover:bg-teal-950/40 transition cursor-pointer"
+                                  className="w-8 h-8 flex items-center justify-center rounded-md text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-200/60 dark:hover:bg-zinc-800 transition cursor-pointer"
                                   title="編輯"
                                   aria-label="編輯"
                                 >

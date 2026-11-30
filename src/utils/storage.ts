@@ -715,7 +715,7 @@ export function parseTextItinerary(rawText: string, tripTitle = '匯入的旅遊
               id: `day-${Date.now()}-1`,
               dayNumber: 1,
               date: startDate,
-              theme: '精彩第一天',
+              theme: '第 1 天',
               items: [],
             },
           ],

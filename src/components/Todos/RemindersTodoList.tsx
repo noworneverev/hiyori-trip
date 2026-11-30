@@ -467,7 +467,7 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
           canEdit={canEdit}
           onOpenChange={setOpenSwipeId}
           onDelete={() => handleDeleteTodo(todo.id)}
-          containerClassName="bg-white dark:bg-[#161618]"
+          containerClassName="bg-white dark:bg-[#0A0A0B]"
         >
           {rowInner}
         </SwipeableActionRow>

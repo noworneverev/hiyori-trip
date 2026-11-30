@@ -524,94 +524,87 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
 
   return (
     <div className="space-y-5 pb-24 sm:pb-12">
-      {/* Header & Toolbar Card */}
-      <div className="rounded-3xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 p-5 sm:p-6 shadow-2xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E4E4E7] dark:border-slate-800">
-          <div>
-            <h3 className="font-bold text-slate-900 dark:text-white text-base flex items-center gap-2 flex-wrap">
-              <Ticket className="w-5 h-5 text-teal-700 dark:text-teal-400" />
-              <span className="tabular-nums">
-                {isZh ? `訂位憑證夾 (${unifiedEntries.length})` : `Booking Vault (${unifiedEntries.length})`}
-              </span>
-              {pendingPlaceholderCount > 0 && (
-                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/70">
-                  {isZh ? `${pendingPlaceholderCount} 筆待補確認碼` : `${pendingPlaceholderCount} code(s) pending`}
-                </span>
-              )}
+      {/* Open Editorial Header & Filter Strip (Directly on canvas, zero marketing blurb) */}
+      <div className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-3 border-b border-zinc-200/80 dark:border-zinc-800/80">
+          <div className="flex items-baseline gap-2.5 flex-wrap">
+            <h3 className="text-xl font-semibold tracking-[-0.02em] text-zinc-950 dark:text-white tabular-nums">
+              {isZh ? '預約憑證' : 'Booking Vault'}
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              {isZh
-                ? '集中管理機票、訂房、QR Code 憑證截圖與網卡代號，離線即可放大出示給櫃檯人員掃描。'
-                : 'Centralize PNRs, hotel confirmations, and offline QR screenshots for counter display.'}
-            </p>
+            <span className="text-xs font-mono tabular-nums text-zinc-400 dark:text-zinc-500">
+              {unifiedEntries.length} 筆
+            </span>
+            {pendingPlaceholderCount > 0 && (
+              <span className="text-xs font-medium text-amber-700 dark:text-amber-400">
+                · {isZh ? `${pendingPlaceholderCount} 筆待補確認碼` : `${pendingPlaceholderCount} pending`}
+              </span>
+            )}
           </div>
 
           {canEdit && !hideInlineAddButton && (
             <button
               type="button"
               onClick={openCreateForm}
-              className="min-h-[44px] sm:min-h-[40px] px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 font-semibold text-xs flex items-center justify-center gap-1.5 transition active:scale-95 shrink-0 cursor-pointer"
+              className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 font-medium text-xs inline-flex items-center justify-center gap-1.5 transition shrink-0 cursor-pointer"
             >
-              <Plus className="w-4 h-4" />
-              <span>{isZh ? '新增訂位憑證' : 'Add Voucher'}</span>
+              <Plus className="w-3.5 h-3.5" />
+              <span>{isZh ? '新增憑證' : 'Add Voucher'}</span>
             </button>
           )}
         </div>
 
-        {/* Category Filter Tabs & Search */}
+        {/* Category Filter Strip & Compact Search */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none">
             <button
               type="button"
               onClick={() => setFilterCat('all')}
-              className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold border transition shrink-0 cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+              className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-medium transition shrink-0 cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ${
                 filterCat === 'all'
-                  ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 border-zinc-900 dark:border-zinc-100'
-                  : 'bg-[#FAFAFA] dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-[#E4E4E7] dark:border-slate-700 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 font-semibold'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-900 hover:text-zinc-950 dark:hover:text-white'
               }`}
             >
               <span>{isZh ? '全部' : 'All'}</span>
-              <span className="font-mono tabular-nums opacity-80">{categoryCounts.all}</span>
+              <span className="font-mono tabular-nums text-[11px] opacity-70">{categoryCounts.all}</span>
             </button>
 
             {BOOKING_CATEGORIES.map((c) => {
-              const Icon = c.icon;
               const isActive = filterCat === c.key;
               return (
                 <button
                   key={c.key}
                   type="button"
                   onClick={() => setFilterCat(c.key)}
-                  className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold border transition shrink-0 cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+                  className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-medium transition shrink-0 cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ${
                     isActive
-                      ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 border-zinc-900 dark:border-zinc-100'
-                      : 'bg-[#FAFAFA] dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-[#E4E4E7] dark:border-slate-700 hover:text-slate-900 dark:hover:text-white'
+                      ? 'bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 font-semibold'
+                      : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-900 hover:text-zinc-950 dark:hover:text-white'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5" />
                   <span>{isZh ? c.labelZh : c.labelEn}</span>
                   {categoryCounts[c.key] > 0 && (
-                    <span className="font-mono tabular-nums opacity-80">{categoryCounts[c.key]}</span>
+                    <span className="font-mono tabular-nums text-[11px] opacity-70">{categoryCounts[c.key]}</span>
                   )}
                 </button>
               );
             })}
           </div>
 
-          <div className="relative w-full lg:w-64 shrink-0">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <div className="relative w-full lg:w-60 shrink-0">
+            <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={isZh ? '搜尋代號、航班或飯店...' : 'Search code, hotel, flight...'}
-              className="w-full min-h-[42px] sm:min-h-[38px] pl-8 pr-8 py-1.5 rounded-xl bg-[#FAFAFA] dark:bg-slate-900 border border-[#E4E4E7] dark:border-slate-700 text-[16px] sm:text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-teal-600"
+              className="w-full min-h-[38px] sm:min-h-[34px] pl-8 pr-8 py-1 rounded-lg bg-zinc-50 dark:bg-zinc-900/70 border border-zinc-200/80 dark:border-zinc-800 text-[16px] sm:text-xs text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 outline-none focus:border-zinc-400 dark:focus:border-zinc-600"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-1 top-1/2 -translate-y-1/2 min-w-[36px] min-h-[36px] flex items-center justify-center text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="absolute right-1 top-1/2 -translate-y-1/2 min-w-[32px] min-h-[32px] flex items-center justify-center text-zinc-400 hover:text-zinc-700 cursor-pointer"
                 aria-label="Clear search"
               >
                 <X className="w-3.5 h-3.5" />
@@ -950,37 +943,34 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
         </IosModalSheet>
       )}
 
-      {/* Empty State */}
+      {/* Empty State (Directly on canvas, no outer card box) */}
       {filteredEntries.length === 0 ? (
-        <div className="rounded-3xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 p-10 text-center space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-[#FAFAFA] dark:bg-slate-800 border border-[#E4E4E7] dark:border-slate-700 flex items-center justify-center mx-auto text-teal-700 dark:text-teal-400">
-            <Ticket className="w-6 h-6" />
-          </div>
-          <div className="space-y-1">
-            <h4 className="font-bold text-sm text-slate-900 dark:text-white">
-              {unifiedEntries.length === 0
-                ? isZh ? '尚未建立任何訂位憑證' : 'No booking vouchers yet'
-                : isZh ? '找不到符合條件的憑證' : 'No matching vouchers found'}
-            </h4>
-            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-              {unifiedEntries.length === 0
-                ? isZh
-                  ? '新增機票確認碼、飯店憑證或 QR Code 截圖，離線即可放大出示給櫃檯。'
-                  : 'Add flights, hotels, QR screenshots, or itinerary booking codes here.'
-                : isZh
-                  ? '請嘗試更換分類篩選或清除搜尋關鍵字。'
-                  : 'Try changing the category filter or clearing your search.'}
-            </p>
-          </div>
+        <div className="py-16 px-4 text-center space-y-2.5">
+          <h4 className="font-medium text-sm text-zinc-800 dark:text-zinc-200">
+            {unifiedEntries.length === 0
+              ? isZh ? '尚無預約憑證' : 'No booking vouchers yet'
+              : isZh ? '找不到符合條件的憑證' : 'No matching vouchers'}
+          </h4>
+          <p className="text-xs text-zinc-400 dark:text-zinc-500 max-w-sm mx-auto">
+            {unifiedEntries.length === 0
+              ? isZh
+                ? '點右下角 ＋ 存入訂位代號或 QR Code 截圖。'
+                : 'Tap + to add confirmation codes or QR screenshots.'
+              : isZh
+                ? '嘗試更換分類或清除搜尋關鍵字。'
+                : 'Try changing the category or clearing search.'}
+          </p>
           {canEdit && unifiedEntries.length === 0 && (
-            <button
-              type="button"
-              onClick={openCreateForm}
-              className="min-h-[44px] px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>{isZh ? '新增第一筆憑證' : 'Add First Voucher'}</span>
-            </button>
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={openCreateForm}
+                className="min-h-[38px] px-4 py-1.5 rounded-lg bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 font-medium text-xs inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>{isZh ? '新增憑證' : 'Add Voucher'}</span>
+              </button>
+            </div>
           )}
         </div>
       ) : (
@@ -1004,7 +994,7 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
               return (
                 <div
                   key={v.id}
-                  className="rounded-2xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 shadow-2xs flex flex-col justify-between divide-y divide-[#E4E4E7]/75 dark:divide-slate-800 overflow-hidden"
+                  className="rounded-xl bg-white dark:bg-[#111113] border border-zinc-200/90 dark:border-zinc-800 flex flex-col justify-between divide-y divide-zinc-100 dark:divide-zinc-800/80 overflow-hidden"
                 >
                   <div className="px-4 sm:px-5 pt-4 pb-3.5 space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
@@ -1238,7 +1228,7 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
                         <button
                           type="button"
                           onClick={() => onJumpToDay(v.dayNumber!)}
-                          className="min-h-[36px] font-semibold text-teal-700 dark:text-teal-400 hover:underline flex items-center gap-1 cursor-pointer"
+                          className="min-h-[36px] font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white flex items-center gap-1 transition cursor-pointer"
                         >
                           <span>{isZh ? `前往 Day ${v.dayNumber} 行程` : `Go to Day ${v.dayNumber}`}</span>
                           <ArrowUpRight className="w-3.5 h-3.5" />
@@ -1253,7 +1243,7 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
                             href={safeUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="min-h-[36px] font-semibold text-teal-700 dark:text-teal-400 hover:underline flex items-center gap-1"
+                            className="min-h-[36px] font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white flex items-center gap-1 transition"
                           >
                             <span>{isZh ? '開啟電子憑證' : 'Open Link'}</span>
                             <ExternalLink className="w-3.5 h-3.5" />
@@ -1364,9 +1354,9 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onJumpToDay(entry.dayNumber)}
-                      className="min-h-[36px] font-semibold text-teal-700 dark:text-teal-400 hover:underline flex items-center gap-1 cursor-pointer"
+                      className="min-h-[36px] font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white flex items-center gap-1 transition cursor-pointer"
                     >
-                      <span>{isZh ? `查看 Day ${entry.dayNumber} 時間軸` : `View Day ${entry.dayNumber}`}</span>
+                      <span>{isZh ? `查看 Day ${entry.dayNumber} 行程` : `View Day ${entry.dayNumber}`}</span>
                       <ArrowUpRight className="w-3.5 h-3.5" />
                     </button>
                   </div>

@@ -29,13 +29,13 @@ interface LeafletMapProps {
 }
 
 export const CATEGORY_COLORS: Record<string, string> = {
-  spot: '#0d9488',      // teal
-  food: '#ea580c',      // orange
-  transport: '#0284c7', // sky
-  hotel: '#7c3aed',     // violet
-  shopping: '#db2777',  // pink
-  activity: '#e11d48',  // rose
-  other: '#475569',     // slate
+  spot: '#18181b',      // obsidian
+  food: '#27272a',      // charcoal
+  transport: '#3f3f46', // zinc-700
+  hotel: '#18181b',     // obsidian
+  shopping: '#27272a',  // charcoal
+  activity: '#18181b',  // obsidian
+  other: '#52525b',     // zinc-600
 };
 
 function isCoarseTouchDevice(): boolean {

@@ -71,11 +71,11 @@ export class ErrorBoundary extends Component<Props, State> {
             </div>
 
             <div className="space-y-1">
-              <h2 className="text-lg font-black text-slate-900 dark:text-white">
+              <h2 className="text-lg font-semibold text-zinc-950 dark:text-white">
                 載入旅程時發生異常
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                別擔心！您的旅程資料已安全儲存在本機與雲端，請先嘗試重新整理頁面。
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
+                旅程資料已儲存在本機與雲端，請先嘗試重新整理頁面。
               </p>
             </div>
 

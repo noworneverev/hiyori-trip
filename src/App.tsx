@@ -21,7 +21,6 @@ import { useScrollDirection } from './hooks/useScrollDirection';
 import { useIsMobileViewport } from './hooks/useIsMobileViewport';
 import { resetSavedScrollPosition } from './hooks/useBodyScrollLock';
 import { IosModalSheet, IosNavBar, IosInsetGroup } from './components/UI/IosPrimitives';
-import { TripPhaseBanner } from './components/UI/TripPhaseBanner';
 import { TimelineTab } from './components/Tabs/TimelineTab';
 import { AuthButton } from './components/Auth/AuthButton';
 import { AppMenu } from './components/Navigation/AppMenu';
@@ -182,14 +181,6 @@ export default function App() {
     return active || PRESET_TRIPS[0]?.id || '';
   });
   const [activeTab, setActiveTab] = useState<TabType>('timeline');
-  const [dismissedPhaseTripIds, setDismissedPhaseTripIds] = useState<Record<string, boolean>>(() => {
-    try {
-      const raw = localStorage.getItem('hiyori_dismissed_phase_banners_v1');
-      return raw ? JSON.parse(raw) || {} : {};
-    } catch {
-      return {};
-    }
-  });
   const [memoriesSpotId, setMemoriesSpotId] = useState<string | undefined>(undefined);
   const [requestedTimelineDay, setRequestedTimelineDay] = useState<{
     dayNumber: number;
@@ -1834,16 +1825,16 @@ export default function App() {
   const mobileTabLabels = TAB_MOBILE_LABELS[lang] || TAB_MOBILE_LABELS.zh;
 
   return (
-    <div className="min-h-dvh flex flex-col bg-[#FAFAFA] dark:bg-[#0C0C0E] text-zinc-900 dark:text-zinc-100 transition-colors overflow-x-clip">
-      {/* Persistent iOS Safe-Area Status Bar Scrim (keeps Dynamic Island / clock crisp even when header hides) */}
+    <div className="min-h-dvh flex flex-col bg-white dark:bg-[#0A0A0B] text-zinc-900 dark:text-zinc-100 transition-colors overflow-x-clip">
+      {/* Persistent iOS Safe-Area Status Bar Scrim */}
       <div
         aria-hidden="true"
-        className="sm:hidden fixed top-0 inset-x-0 h-[env(safe-area-inset-top,0px)] bg-white/92 dark:bg-[#0C0C0E]/92 backdrop-blur-xl z-[46] pointer-events-none"
+        className="sm:hidden fixed top-0 inset-x-0 h-[env(safe-area-inset-top,0px)] bg-white/95 dark:bg-[#0A0A0B]/95 backdrop-blur-xl z-[46] pointer-events-none"
       />
 
-      {/* Minimalist Top Navigation Bar (Notion / Airbnb / Flighty style: single quiet breadcrumb bar) */}
+      {/* Minimalist Top Navigation Bar */}
       <header
-        className={`sticky top-0 z-40 bg-white/92 dark:bg-[#0C0C0E]/92 backdrop-blur-xl border-b border-zinc-200/80 dark:border-zinc-800/80 pt-[env(safe-area-inset-top,0px)] max-sm:transition-transform max-sm:duration-300 max-sm:ease-[cubic-bezier(0.32,0.72,0,1)] ios-chrome ${
+        className={`sticky top-0 z-40 bg-white/95 dark:bg-[#0A0A0B]/95 backdrop-blur-xl border-b border-zinc-200/80 dark:border-zinc-800/80 pt-[env(safe-area-inset-top,0px)] max-sm:transition-transform max-sm:duration-300 max-sm:ease-[cubic-bezier(0.32,0.72,0,1)] ios-chrome ${
           isNavHidden ? 'max-sm:-translate-y-full' : 'max-sm:translate-y-0'
         }`}
       >
@@ -2122,48 +2113,90 @@ export default function App() {
         </div>
       </header>
 
-      {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 pt-3 sm:pt-3 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] sm:pb-24 space-y-3 sm:space-y-4">
-        {/* Desktop Underline Tab Navigation (Fixed top position across all tabs — zero vertical shift when switching!) */}
-        <div
-          role="tablist"
-          aria-label={isZh ? '旅程功能分頁' : 'Trip sections'}
-          className="hidden sm:flex items-center gap-1 border-b border-zinc-200 dark:border-zinc-800 overflow-x-auto scrollbar-none ios-chrome"
-        >
-          {(
-            [
-              { id: 'timeline' as TabType, label: t.timeline, Icon: Route },
-              { id: 'live' as TabType, label: t.live, Icon: Compass },
-              { id: 'expenses' as TabType, label: t.expenses, Icon: Wallet },
-              { id: 'prep' as TabType, label: TAB_DESKTOP_PREP_LABELS[lang] || '待辦', Icon: CheckCircle },
-              { id: 'memories' as TabType, label: t.memories, Icon: Camera },
-            ] as const
-          ).map(({ id, label, Icon }) => {
-            const active = activeTab === id;
-            return (
+      {/* Main Content Area — Open Paper Canvas (Zero redundant stacked banners above the fold!) */}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 pt-2 sm:pt-2 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] sm:pb-24 space-y-4">
+        {/* Unified Desktop Underline Tab Bar + Quiet Right-Aligned Trip Actions */}
+        <div className="hidden sm:flex items-center justify-between gap-4 border-b border-zinc-200/80 dark:border-zinc-800/80 ios-chrome">
+          <div
+            role="tablist"
+            aria-label={isZh ? '旅程功能分頁' : 'Trip sections'}
+            className="flex items-center gap-1 overflow-x-auto scrollbar-none"
+          >
+            {(
+              [
+                { id: 'timeline' as TabType, label: t.timeline, Icon: Route },
+                { id: 'live' as TabType, label: t.live, Icon: Compass },
+                { id: 'expenses' as TabType, label: t.expenses, Icon: Wallet },
+                { id: 'prep' as TabType, label: TAB_DESKTOP_PREP_LABELS[lang] || '待辦', Icon: CheckCircle },
+                { id: 'memories' as TabType, label: t.memories, Icon: Camera },
+              ] as const
+            ).map(({ id, label, Icon }) => {
+              const active = activeTab === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => switchTab(id)}
+                  className={`relative px-3.5 py-2.5 text-[13px] transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+                    active
+                      ? 'text-zinc-950 dark:text-white font-semibold'
+                      : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 font-medium'
+                  }`}
+                >
+                  <Icon className={`w-3.5 h-3.5 shrink-0 ${active ? 'stroke-[2.2]' : 'stroke-[1.7] opacity-70'}`} />
+                  <span>{label}</span>
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-zinc-950 dark:bg-white"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Quiet Right-Aligned Trip Actions (Replaces the redundant Trip Ribbon box completely!) */}
+          <div className="flex items-center gap-1 shrink-0 pb-1">
+            <button
+              type="button"
+              onClick={() => setShowShareModal(true)}
+              className="h-8 px-2.5 rounded-lg text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800/80 flex items-center gap-1.5 transition cursor-pointer"
+              title={isZh ? '分享行程' : 'Share Trip'}
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              <span className="hidden md:inline">{isZh ? '分享' : 'Share'}</span>
+            </button>
+            {permission.canEdit && (
               <button
-                key={id}
                 type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => switchTab(id)}
-                className={`relative px-3.5 py-2.5 text-[13px] transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
-                  active
-                    ? 'text-zinc-950 dark:text-white font-semibold'
-                    : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 font-medium'
-                }`}
+                onClick={() => {
+                  setTripModalData(currentTrip);
+                  setShowTripModal(true);
+                }}
+                className="h-8 px-2.5 rounded-lg text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800/80 flex items-center gap-1.5 transition cursor-pointer"
+                title={isZh ? '編輯行程' : 'Edit Trip'}
               >
-                <Icon className={`w-4 h-4 shrink-0 ${active ? 'stroke-[2.2]' : 'stroke-[1.75] opacity-75'}`} />
-                <span>{label}</span>
-                {active && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-zinc-950 dark:bg-white"
-                  />
-                )}
+                <Edit className="w-3.5 h-3.5" />
+                <span className="hidden md:inline">{isZh ? '編輯' : 'Edit'}</span>
               </button>
-            );
-          })}
+            )}
+            <button
+              type="button"
+              onClick={() => setIsHeroExpanded((v) => !v)}
+              className={`h-8 px-2.5 rounded-lg text-xs font-medium flex items-center gap-1 transition cursor-pointer ${
+                isHeroExpanded
+                  ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-950 dark:text-white'
+                  : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800/80'
+              }`}
+              title={isZh ? '旅程詳情與筆記' : 'Trip Info & Notes'}
+            >
+              <span>{isZh ? '詳情' : 'Info'}</span>
+              {isHeroExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            </button>
+          </div>
         </div>
         {/* Collaborative Trip Connected Alert */}
         {collabBannerTrip && (
@@ -2241,84 +2274,52 @@ export default function App() {
           </div>
         )}
 
-        {/* Slim Editorial Trip Ribbon (Shown ONLY on Timeline tab so Live/Expenses/Todos/Memories start immediately above the fold!) */}
-        {activeTab === 'timeline' && (!isHeroExpanded ? (
-          <div className="rounded-2xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 px-3 py-2 sm:px-5 sm:py-3 flex items-center justify-between gap-2 animate-in fade-in duration-150">
+        {/* Mobile-only Ultra-Slim Trip Meta Strip (Desktop shows actions inline in tab bar!) */}
+        {activeTab === 'timeline' && !isHeroExpanded && (
+          <div className="sm:hidden flex items-center justify-between gap-2 pb-2 border-b border-zinc-200/80 dark:border-zinc-800/80">
             <button
               type="button"
               onClick={() => setIsHeroExpanded(true)}
-              className="min-w-0 flex-1 text-left space-y-0.5 cursor-pointer group"
+              className="min-w-0 flex-1 text-left text-[12px] text-zinc-500 dark:text-zinc-400 truncate cursor-pointer"
             >
-              <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400 font-mono tabular-nums min-w-0">
-                <span className="font-sans font-semibold text-teal-700 dark:text-teal-400 truncate max-w-[115px] xs:max-w-[155px] sm:max-w-none">
-                  {currentTrip.destination}
-                </span>
-                <span aria-hidden="true" className="shrink-0">
-                  ·
-                </span>
-                <span className="shrink-0 whitespace-nowrap">
-                  {formatDateSlash(currentTrip.startDate)} – {formatDateSlash(currentTrip.endDate).slice(5)}
-                </span>
-                <span aria-hidden="true" className="hidden xs:inline shrink-0">
-                  ·
-                </span>
-                <span className="hidden xs:inline shrink-0 whitespace-nowrap">
-                  {dayCount}天{nightCount}夜
-                </span>
-              </div>
-              <h2 className="hidden sm:block font-bold text-slate-900 dark:text-white text-base tracking-tight truncate group-hover:text-teal-700 dark:group-hover:text-teal-300 transition-colors">
-                {currentTrip.title}
-              </h2>
+              <span className="font-medium text-zinc-900 dark:text-zinc-100">{currentTrip.destination}</span>
+              <span className="mx-1.5 text-zinc-300 dark:text-zinc-700">·</span>
+              <span className="tabular-nums">{dayCount}天{nightCount}夜</span>
             </button>
-
-            <div className="flex items-center gap-1 shrink-0">
+            <div className="flex items-center gap-0.5 shrink-0">
               <button
                 type="button"
                 onClick={() => setShowShareModal(true)}
-                className="w-11 h-11 sm:w-9 sm:h-9 rounded-xl border border-[#E4E4E7] dark:border-slate-800 hover:bg-[#F4F4F5] dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center transition cursor-pointer active:scale-95"
-                title={isZh ? '分享行程' : 'Share Trip'}
+                className="w-9 h-9 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-300 flex items-center justify-center transition cursor-pointer"
                 aria-label={isZh ? '分享行程' : 'Share Trip'}
               >
-                <Share2 className="w-4 h-4 text-teal-700 dark:text-teal-400" />
+                <Share2 className="w-4 h-4" />
               </button>
-              {permission.canEdit && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTripModalData(currentTrip);
-                    setShowTripModal(true);
-                  }}
-                  className="w-11 h-11 sm:w-9 sm:h-9 rounded-xl border border-[#E4E4E7] dark:border-slate-800 hover:bg-[#F4F4F5] dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center transition cursor-pointer active:scale-95"
-                  title={isZh ? '編輯行程' : 'Edit Trip'}
-                  aria-label={isZh ? '編輯行程' : 'Edit Trip'}
-                >
-                  <Edit className="w-4 h-4" />
-                </button>
-              )}
               <button
                 type="button"
                 onClick={() => setIsHeroExpanded(true)}
-                className="min-w-[44px] h-11 sm:min-w-0 sm:h-9 sm:px-3 rounded-xl text-xs font-semibold text-teal-700 dark:text-teal-300 bg-[#FAFAFA] dark:bg-slate-900 border border-[#E4E4E7] dark:border-slate-800 hover:bg-[#F4F4F5] dark:hover:bg-slate-800 flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition active:scale-95"
-                title={isZh ? '展開行程封面' : 'Expand Trip Details'}
-                aria-label={isZh ? '展開行程封面' : 'Expand Trip Details'}
+                className="h-9 px-2 rounded-lg text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center gap-0.5 cursor-pointer"
+                aria-label={isZh ? '旅程詳情' : 'Trip Details'}
               >
-                <span className="hidden sm:inline">{isZh ? '詳情' : 'Info'}</span>
-                <ChevronDown className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+                <span>{isZh ? '詳情' : 'Info'}</span>
+                <ChevronDown className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
-        ) : (
-          /* Expanded Editorial Trip Cover Card */
-          <div className="rounded-3xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 p-4 sm:p-6 shadow-xs animate-in fade-in duration-150">
+        )}
+
+        {/* Expanded Trip Details & Notes Drawer (Clean hairline surface, never a heavy card-in-card!) */}
+        {isHeroExpanded && (
+          <div className="pb-5 border-b border-zinc-200/80 dark:border-zinc-800/80 animate-in fade-in duration-150">
             <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
               <div className="min-w-0 flex-1 space-y-2">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
-                  <span className="font-sans font-bold text-teal-700 dark:text-teal-400">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400 tabular-nums">
+                  <span className="font-medium text-zinc-900 dark:text-zinc-100">
                     {currentTrip.destination}
                   </span>
                   <span aria-hidden="true">·</span>
                   <span>
-                    {formatDateSlash(currentTrip.startDate)} ~ {formatDateSlash(currentTrip.endDate)}
+                    {formatDateSlash(currentTrip.startDate)} – {formatDateSlash(currentTrip.endDate)}
                   </span>
                   <span aria-hidden="true">·</span>
                   <span>
@@ -2332,68 +2333,49 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setShowCollabModal(true)}
-                        className="font-sans text-teal-700 dark:text-teal-300 font-semibold hover:underline inline-flex items-center gap-1 cursor-pointer min-h-[32px]"
-                        title={isZh ? '管理成員與權限' : 'Manage Members'}
+                        className="text-zinc-900 dark:text-zinc-100 font-medium hover:underline inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Users className="w-3.5 h-3.5" />
                         <span>
                           {permission.isOwner
-                            ? isZh
-                              ? '擁有者 · 多人共編'
-                              : 'Owner · Collaborative'
+                            ? isZh ? '多人共編' : 'Collaborative'
                             : permission.role === 'editor'
-                            ? isZh
-                              ? '協作編輯中'
-                              : 'Editor'
-                            : isZh
-                            ? '僅檢視模式'
-                            : 'View Only'}
+                            ? isZh ? '協作中' : 'Editor'
+                            : isZh ? '僅檢視' : 'View Only'}
                         </span>
                       </button>
                     </>
                   )}
                 </div>
 
-                <h2 className="font-extrabold text-xl sm:text-2xl tracking-tight text-slate-900 dark:text-white break-words">
+                <h2 className="font-semibold text-xl sm:text-2xl tracking-[-0.02em] text-zinc-950 dark:text-white break-words">
                   {currentTrip.title}
                 </h2>
 
                 {currentTrip.notes && (
-                  <p className="text-slate-600 dark:text-slate-400 text-xs sm:text-sm max-w-2xl leading-relaxed whitespace-pre-line">
+                  <p className="text-zinc-600 dark:text-zinc-400 text-xs sm:text-sm max-w-3xl leading-relaxed whitespace-pre-line">
                     {currentTrip.notes}
                   </p>
                 )}
               </div>
 
-              {/* Balanced Action Grid (44px+ touch targets, no orphaned second row) */}
-              <div className="w-full md:w-auto grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 pt-3 md:pt-0 border-t border-[#E4E4E7] dark:border-slate-800 md:border-0 shrink-0">
+              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => setShowCollabModal(true)}
-                  className="min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-xl border border-[#E4E4E7] dark:border-slate-700 bg-[#FAFAFA] dark:bg-slate-900 hover:bg-[#F4F4F5] dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-xs flex items-center justify-center gap-1.5 transition whitespace-nowrap cursor-pointer"
+                  className="min-h-[38px] px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-200 font-medium text-xs flex items-center gap-1.5 transition cursor-pointer"
                 >
-                  <ShieldCheck className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                  <span>{currentTrip.isCollaborative ? (isZh ? '成員權限' : 'Members') : isZh ? '多人共編' : 'Collaborate'}</span>
+                  <ShieldCheck className="w-3.5 h-3.5 text-zinc-500" />
+                  <span>{currentTrip.isCollaborative ? (isZh ? '成員' : 'Members') : isZh ? '共編' : 'Collaborate'}</span>
                 </button>
-
-                <button
-                  type="button"
-                  onClick={() => setShowShareModal(true)}
-                  className="min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-xl border border-[#E4E4E7] dark:border-slate-700 bg-[#FAFAFA] dark:bg-slate-900 hover:bg-[#F4F4F5] dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-xs flex items-center justify-center gap-1.5 transition whitespace-nowrap cursor-pointer"
-                >
-                  <Share2 className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                  <span>{isZh ? '分享行程' : 'Share'}</span>
-                </button>
-
                 <button
                   type="button"
                   onClick={() => setShowPDFExportModal(true)}
-                  className="min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-xl border border-[#E4E4E7] dark:border-slate-700 bg-[#FAFAFA] dark:bg-slate-900 hover:bg-[#F4F4F5] dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-xs flex items-center justify-center gap-1.5 transition whitespace-nowrap cursor-pointer"
+                  className="min-h-[38px] px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-200 font-medium text-xs flex items-center gap-1.5 transition cursor-pointer"
                 >
-                  <Printer className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+                  <Printer className="w-3.5 h-3.5 text-zinc-500" />
                   <span>{t.exportPDF}</span>
                 </button>
-
                 {permission.canEdit && (
                   <button
                     type="button"
@@ -2401,41 +2383,35 @@ export default function App() {
                       setTripModalData(currentTrip);
                       setShowTripModal(true);
                     }}
-                    className="min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 font-semibold text-xs flex items-center justify-center gap-1.5 transition whitespace-nowrap cursor-pointer"
+                    className="min-h-[38px] px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 font-semibold text-xs flex items-center gap-1.5 transition cursor-pointer"
                   >
                     <Edit className="w-3.5 h-3.5" />
                     <span>{t.editTrip}</span>
                   </button>
                 )}
-
-                <div className="col-span-2 sm:col-span-1 flex items-center justify-between sm:justify-end gap-2">
-                  {permission.isOwner && trips.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={handleDeleteCurrentTrip}
-                      className="min-h-[44px] sm:min-h-[40px] px-3 rounded-xl border border-[#E4E4E7] dark:border-slate-700 hover:border-rose-300 dark:hover:border-rose-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-500 hover:text-rose-700 dark:text-slate-400 dark:hover:text-rose-300 flex items-center justify-center gap-1.5 text-xs font-semibold transition cursor-pointer"
-                      title={t.deleteTrip}
-                      aria-label={t.deleteTrip}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                      <span className="sm:hidden">{t.deleteTrip}</span>
-                    </button>
-                  )}
-
+                {permission.isOwner && trips.length > 1 && (
                   <button
                     type="button"
-                    onClick={() => setIsHeroExpanded(false)}
-                    className="min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-[#F4F4F5] dark:hover:bg-slate-800 text-xs font-semibold transition flex items-center gap-1 whitespace-nowrap cursor-pointer ml-auto"
-                    title={isZh ? '收合封面' : 'Collapse'}
+                    onClick={handleDeleteCurrentTrip}
+                    className="min-h-[38px] px-2.5 rounded-lg text-zinc-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center justify-center transition cursor-pointer"
+                    title={t.deleteTrip}
+                    aria-label={t.deleteTrip}
                   >
-                    <span>{isZh ? '收合封面' : 'Collapse'}</span>
-                    <ChevronUp className="w-3.5 h-3.5" />
+                    <Trash2 className="w-4 h-4" />
                   </button>
-                </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setIsHeroExpanded(false)}
+                  className="min-h-[38px] px-2.5 rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-medium flex items-center gap-1 transition cursor-pointer"
+                >
+                  <span>{isZh ? '收合' : 'Close'}</span>
+                  <ChevronUp className="w-3.5 h-3.5" />
+                </button>
               </div>
             </div>
           </div>
-        ))}
+        )}
 
         {/* Read-Only Collaborator Viewer Notice Banner */}
         {!permission.canEdit && currentTrip.isCollaborative && (
@@ -2462,31 +2438,6 @@ export default function App() {
             </button>
           </div>
         )}
-
-        {/* Smart 3-Phase Trip Context Strip (Shown on Timeline planner tab, persisted dismissal) */}
-        {activeTab === 'timeline' &&
-          currentTrip.tripMode !== 'memory' &&
-          !dismissedPhaseTripIds[currentTrip.id] && (
-            <TripPhaseBanner
-              trip={currentTrip}
-              lang={lang}
-              activeTab={activeTab}
-              onSwitchTab={switchTab}
-              onJumpToDay={(dayNum) => {
-                setRequestedTimelineDay({ dayNumber: dayNum, nonce: Date.now() });
-                switchTab('timeline');
-              }}
-              onDismiss={() => {
-                setDismissedPhaseTripIds((prev) => {
-                  const next = { ...prev, [currentTrip.id]: true };
-                  try {
-                    localStorage.setItem('hiyori_dismissed_phase_banners_v1', JSON.stringify(next));
-                  } catch {}
-                  return next;
-                });
-              }}
-            />
-          )}
 
         {/* Active Tab Content */}
         <Suspense fallback={<TabLoadingFallback />}>

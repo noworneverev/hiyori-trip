@@ -292,18 +292,18 @@ export const formatSplitsForSharing = (
     });
   }
 
-  text += `\n【待轉帳結算建議】\n`;
+  text += `\n【待轉帳結算】\n`;
   if (result.transfers.length === 0) {
     text +=
       result.settledRecords.length > 0
-        ? `✨ 所有分帳款項皆已全數還清結案！\n`
-        : `✨ 太棒了！大家的代墊與消費完全打平，無須轉帳！\n`;
+        ? `所有分帳款項已全數結清。\n`
+        : `目前收支平衡，無須轉帳。\n`;
   } else {
     result.transfers.forEach((t, idx) => {
-      text += `${idx + 1}. 👉 由【${t.from}】支付給【${t.to}】：${formatCurrencyAmount(t.amount, cur)}\n`;
+      text += `${idx + 1}. ${t.from} → ${t.to}：${formatCurrencyAmount(t.amount, cur)}\n`;
     });
   }
 
-  text += `\n結算日期：${new Date().toLocaleDateString()}\n日和手帳 Hiyori 隨行紀錄 ✨`;
+  text += `\n結算日期：${new Date().toLocaleDateString()}\nHiyori 日和手帳`;
   return text;
 };

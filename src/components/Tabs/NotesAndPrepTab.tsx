@@ -75,38 +75,46 @@ export const NotesAndPrepTab: React.FC<NotesAndPrepTabProps> = ({
   };
 
   return (
-    <div className="space-y-4">
-      {/* Ultra-Clean 2-Tab iOS Segmented Control: 待辦清單 / 預約憑證 */}
-      <div className="grid grid-cols-2 sm:inline-flex w-full sm:w-auto p-1 rounded-2xl bg-[#FAFAFA] dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 gap-1">
+    <div className="space-y-6">
+      {/* Clean Underline Sub-Tabs: 待辦清單 / 預約憑證 */}
+      <div className="flex items-center gap-5 border-b border-zinc-200/80 dark:border-zinc-800/80">
         <button
           type="button"
           onClick={() => setSubTab('checklist')}
-          className={`min-h-[42px] sm:min-h-[38px] px-3 sm:px-5 py-1.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition whitespace-nowrap cursor-pointer ${
+          className={`relative pb-2.5 text-sm transition whitespace-nowrap cursor-pointer ${
             subTab === 'checklist'
-              ? 'bg-white dark:bg-slate-800 text-teal-700 dark:text-teal-300 shadow-2xs border border-[#E4E4E7]/60 dark:border-slate-700'
-              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+              ? 'text-zinc-950 dark:text-white font-semibold'
+              : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 font-medium'
           }`}
         >
-          <CheckSquare className="w-3.5 h-3.5 shrink-0" />
           <span>{isZh ? '待辦清單' : 'To-Do List'}</span>
           {pendingTodosCount > 0 && (
-            <span className="font-mono tabular-nums text-[10px] opacity-80">{pendingTodosCount}</span>
+            <span className="ml-1.5 font-mono tabular-nums text-xs text-zinc-400 dark:text-zinc-500">
+              {pendingTodosCount}
+            </span>
+          )}
+          {subTab === 'checklist' && (
+            <span className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-zinc-950 dark:bg-white rounded-full" />
           )}
         </button>
 
         <button
           type="button"
           onClick={() => setSubTab('bookings')}
-          className={`min-h-[42px] sm:min-h-[38px] px-3 sm:px-5 py-1.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition whitespace-nowrap cursor-pointer ${
+          className={`relative pb-2.5 text-sm transition whitespace-nowrap cursor-pointer ${
             subTab === 'bookings'
-              ? 'bg-white dark:bg-slate-800 text-teal-700 dark:text-teal-300 shadow-2xs border border-[#E4E4E7]/60 dark:border-slate-700'
-              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+              ? 'text-zinc-950 dark:text-white font-semibold'
+              : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 font-medium'
           }`}
         >
-          <Ticket className="w-3.5 h-3.5 shrink-0" />
           <span>{isZh ? '預約憑證' : 'Vault'}</span>
           {totalBookingCount > 0 && (
-            <span className="font-mono tabular-nums text-[10px] opacity-80">{totalBookingCount}</span>
+            <span className="ml-1.5 font-mono tabular-nums text-xs text-zinc-400 dark:text-zinc-500">
+              {totalBookingCount}
+            </span>
+          )}
+          {subTab === 'bookings' && (
+            <span className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-zinc-950 dark:bg-white rounded-full" />
           )}
         </button>
       </div>

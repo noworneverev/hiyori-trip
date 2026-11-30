@@ -1526,60 +1526,64 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
         }
       `}</style>
 
-      {/* 1. Apple Photos Minimalist Single-Row Header Toolbar */}
-      <div className="no-print space-y-2.5">
-        <div className="flex items-center justify-between gap-2">
-          {/* Left: Clean 2-Way Segmented Control (相片牆 / 景點足跡) */}
-          <div className="inline-flex p-1 rounded-2xl bg-[#F4F4F5] dark:bg-slate-800/90 border border-[#E4E4E7]/80 dark:border-slate-800 gap-1">
+      {/* 1. Apple Photos Minimalist Single-Row Header Toolbar (Clean Underline Tabs) */}
+      <div className="no-print space-y-3">
+        <div className="flex items-center justify-between gap-2 border-b border-zinc-200/80 dark:border-zinc-800/80">
+          {/* Left: Clean Underline Sub-Tabs (相片牆 / 景點足跡) */}
+          <div className="flex items-center gap-5">
             <button
               type="button"
               onClick={() => setViewMode('gallery')}
-              className={`min-h-[36px] px-3.5 rounded-xl text-xs transition flex items-center gap-1.5 cursor-pointer ${
+              className={`relative pb-2.5 text-sm transition whitespace-nowrap cursor-pointer ${
                 viewMode === 'gallery' || viewMode === 'polaroid'
-                  ? 'bg-white dark:bg-[#161618] text-teal-800 dark:text-teal-300 font-bold shadow-2xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-semibold'
+                  ? 'text-zinc-950 dark:text-white font-semibold'
+                  : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 font-medium'
               }`}
             >
-              <ImageIcon className="w-3.5 h-3.5 shrink-0" />
-              <span className="whitespace-nowrap">
+              <span>
                 {viewMode === 'polaroid'
                   ? lang === 'zh' ? '拍立得' : 'Polaroid'
                   : lang === 'zh' ? '相片牆' : 'Photos'}
               </span>
               {allMemories.length > 0 && (
-                <span className="font-mono tabular-nums text-[10px] opacity-75">
+                <span className="ml-1.5 font-mono tabular-nums text-xs text-zinc-400 dark:text-zinc-500">
                   {allMemories.length}
                 </span>
+              )}
+              {(viewMode === 'gallery' || viewMode === 'polaroid') && (
+                <span className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-zinc-950 dark:bg-white rounded-full" />
               )}
             </button>
 
             <button
               type="button"
               onClick={() => setViewMode('itinerary')}
-              className={`min-h-[36px] px-3.5 rounded-xl text-xs transition flex items-center gap-1.5 cursor-pointer ${
+              className={`relative pb-2.5 text-sm transition whitespace-nowrap cursor-pointer ${
                 viewMode === 'itinerary'
-                  ? 'bg-white dark:bg-[#161618] text-teal-800 dark:text-teal-300 font-bold shadow-2xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-semibold'
+                  ? 'text-zinc-950 dark:text-white font-semibold'
+                  : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 font-medium'
               }`}
             >
-              <Route className="w-3.5 h-3.5 shrink-0" />
-              <span className="whitespace-nowrap">
+              <span>
                 {lang === 'zh'
                   ? trip.tripMode === 'memory' && allSpots.length === 0
                     ? '按日整理'
                     : '景點足跡'
                   : 'Spots'}
               </span>
+              {viewMode === 'itinerary' && (
+                <span className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-zinc-950 dark:bg-white rounded-full" />
+              )}
             </button>
           </div>
 
-          {/* Right: Quiet Filter Toggle (only when relevant) + iOS More (...) Menu */}
-          <div className="flex items-center gap-1.5 shrink-0">
+          {/* Right: Quiet Filter Toggle + More (...) Menu */}
+          <div className="flex items-center gap-1 shrink-0 pb-1.5">
             {viewMode === 'polaroid' && (
               <button
                 type="button"
                 onClick={handlePrintPolaroids}
-                className="min-h-[38px] px-3 rounded-full bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 text-teal-700 dark:text-teal-300 text-xs font-bold inline-flex items-center gap-1 shadow-2xs cursor-pointer"
+                className="px-2.5 py-1 rounded-md hover:bg-zinc-100 dark:hover:bg-zinc-900 text-zinc-700 dark:text-zinc-300 text-xs font-medium inline-flex items-center gap-1 cursor-pointer transition"
                 title="列印拍立得"
               >
                 <Printer className="w-3.5 h-3.5" />
@@ -1591,10 +1595,10 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
               <button
                 type="button"
                 onClick={() => setShowDayFilterBar((v) => !v)}
-                className={`w-10 h-10 rounded-full border flex items-center justify-center transition cursor-pointer ${
+                className={`w-8 h-8 rounded-md flex items-center justify-center transition cursor-pointer ${
                   showDayFilterBar || selectedDayFilter !== 'all'
-                    ? 'bg-zinc-900 dark:bg-zinc-100 border-zinc-900 dark:border-zinc-100 text-white dark:text-zinc-950'
-                    : 'bg-white dark:bg-[#161618] border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white'
+                    ? 'bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950'
+                    : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-900'
                 }`}
                 title={lang === 'zh' ? '依天數篩選' : 'Filter by day'}
                 aria-label={lang === 'zh' ? '依天數篩選' : 'Filter by day'}
@@ -1606,7 +1610,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
             <button
               type="button"
               onClick={() => setShowMoreMenu(true)}
-              className="w-10 h-10 rounded-full bg-white dark:bg-[#161618] border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white flex items-center justify-center transition cursor-pointer"
+              className="w-8 h-8 rounded-md text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-900 flex items-center justify-center transition cursor-pointer"
               title={lang === 'zh' ? '更多相簿選項' : 'More options'}
               aria-label={lang === 'zh' ? '更多相簿選項' : 'More options'}
             >
@@ -2282,28 +2286,23 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
           })}
         </div>
       ) : filteredMemories.length === 0 ? (
-        <div className="rounded-3xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 px-6 py-16 text-center space-y-3 mb-24">
-          <div className="w-14 h-14 rounded-full bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-400 flex items-center justify-center mx-auto">
-            <Camera className="w-7 h-7 stroke-[1.75]" />
-          </div>
-          <div className="space-y-1 max-w-xs mx-auto">
-            <h4 className="font-bold text-base text-slate-900 dark:text-white">
-              {lang === 'zh' ? '尚無旅途回憶' : 'No Memories Yet'}
-            </h4>
-            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              {lang === 'zh'
-                ? '點擊右下角 ＋ 匯入相片，系統將自動依拍攝時間與 GPS 座標為你整理成相簿。'
-                : 'Tap + at the bottom-right to add photos. Dates and GPS locations are organized automatically.'}
-            </p>
-          </div>
+        <div className="px-6 py-20 text-center space-y-2 mb-24">
+          <h4 className="font-medium text-sm text-zinc-800 dark:text-zinc-200">
+            {lang === 'zh' ? '尚無相片' : 'No photos yet'}
+          </h4>
+          <p className="text-xs text-zinc-400 dark:text-zinc-500 max-w-xs mx-auto leading-relaxed">
+            {lang === 'zh'
+              ? '點右下角 ＋ 匯入相片，依拍攝時間與地點自動整理。'
+              : 'Tap + to add photos. Sorted by date and location.'}
+          </p>
         </div>
       ) : viewMode === 'gallery' ? (
         /* ================= 2A. APPLE PHOTOS STYLE GALLERY GRID ================= */
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-2 sm:gap-4 pb-24">
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4 pb-24">
           {filteredMemories.map((mem) => (
             <div
               key={mem.id}
-              className="group rounded-2xl sm:rounded-3xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 overflow-hidden shadow-2xs hover:shadow-lg transition flex flex-col"
+              className="group rounded-xl bg-white dark:bg-[#111113] border border-zinc-200/80 dark:border-zinc-800 overflow-hidden transition flex flex-col"
             >
               {/* Image Container: Crisp Apple Photos square tile on mobile, 4:3 editorial on sm+ */}
               <div
