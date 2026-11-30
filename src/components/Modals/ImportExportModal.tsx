@@ -479,7 +479,7 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
             </IosInsetGroup>
 
             <IosInsetGroup
-              header="貼上行程文字智慧解析"
+              header="貼上行程文字匯入"
               headerRight={
                 pastedText ? (
                   <button
@@ -536,12 +536,12 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
                         {isAiLoading ? (
                           <>
                             <Loader2 className="w-4 h-4 animate-spin text-teal-100" />
-                            <span>{aiStatusStep || '智慧解析中...'}</span>
+                            <span>{aiStatusStep || '解析中...'}</span>
                           </>
                         ) : (
                           <>
                             <Bot className="w-4 h-4 text-teal-100" />
-                            <span>{aiMode === 'byok' ? 'AI 行程解析（自訂 Key）' : 'AI 智慧行程解析'}</span>
+                            <span>{aiMode === 'byok' ? 'AI 解析行程（自訂 Key）' : 'AI 解析行程'}</span>
                           </>
                         )}
                       </button>
@@ -550,10 +550,10 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
                         onClick={handleLocalRuleParse}
                         disabled={!pastedText.trim() || isAiLoading}
                         className="min-h-[44px] px-4 py-2.5 bg-[#FAFAFA] dark:bg-slate-800 hover:bg-[#F4F4F5] dark:hover:bg-slate-700 border border-[#E4E4E7] dark:border-slate-700 disabled:opacity-40 text-slate-700 dark:text-slate-200 font-semibold rounded-xl text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
-                        title="無須連網，純本地規則解析"
+                        title="無須連網，純本機規則解析"
                       >
                         <Zap className="w-3.5 h-3.5 text-amber-500" />
-                        <span>本機快速解析</span>
+                        <span>本機規則解析</span>
                       </button>
                     </>
                   ) : (
@@ -562,10 +562,10 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
                       onClick={handleLocalRuleParse}
                       disabled={!pastedText.trim() || isAiLoading}
                       className="flex-1 min-h-[44px] px-4 py-2.5 bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 disabled:opacity-45 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2 shadow-xs transition active:scale-[0.99] cursor-pointer"
-                      title="離線或靜態部署自動採用免 Key 本機解析；如需進階 AI 解析可至設定填寫 Gemini API Key"
+                      title="純本機規則解析（不需 API Key）；如需使用 Gemini 解析可至設定填入個人金鑰"
                     >
                       <Zap className="w-4 h-4 text-amber-300" />
-                      <span>智慧規則解析（免 Key 離線可用）</span>
+                      <span>離線解析行程（免 Key）</span>
                     </button>
                   )}
                 </div>
@@ -631,9 +631,9 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
               <IosInsetGroup
                 header={
                   parseSource === 'server_ai'
-                    ? 'AI 雲端智慧解析結果'
+                    ? 'AI 解析結果'
                     : parseSource === 'local_fallback'
-                    ? '本機離線規則解析結果'
+                    ? '本機規則解析結果'
                     : '檔案解析預覽'
                 }
                 headerRight={
@@ -801,7 +801,7 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
                     {isExporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <HardDrive className="w-4 h-4" />}
                   </div>
                 }
-                label="一鍵備份全部旅程 (.JSON)"
+                label="備份全部旅程 (.JSON)"
                 subtitle={`一次打包本機全部 ${allTrips.length} 趟旅程與相片資料庫`}
                 trailing={<ChevronRight className="w-4 h-4 text-slate-400" />}
               />

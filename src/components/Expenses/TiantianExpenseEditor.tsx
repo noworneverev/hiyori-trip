@@ -1020,7 +1020,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                     <div>
                       <p className="font-bold text-slate-900 dark:text-white text-sm">目前為個人獨旅模式</p>
                       <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                        若與朋友同行，可一鍵啟用多成員分帳與結算
+                        與旅伴同行時可開啟多人分帳與結算
                       </p>
                     </div>
                     {!trip.isSoloTrip && (

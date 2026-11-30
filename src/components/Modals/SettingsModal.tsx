@@ -536,8 +536,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           header={lang === 'zh' ? '關於日和手帳' : 'About Hiyori'}
           footer={
             lang === 'zh'
-              ? '在雲端預覽環境自動使用安全代理執行智慧解析；離線或靜態部署環境自動無縫切換為本機規則解析，無須輸入 API Key。'
-              : 'Uses secure server proxy when available and falls back automatically to zero-key local parsing offline.'
+              ? '離線或純前端環境會改用本機規則解析，不需設定 API Key。'
+              : 'Uses server proxy when available and falls back to local parsing offline.'
           }
         >
           <IosRow

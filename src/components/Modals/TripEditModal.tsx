@@ -239,7 +239,7 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
 
     const targets = files.slice(0, remaining);
     if (files.length > remaining) {
-      setPhotoError(`單次建立上限 24 張，已自動為您匯入前 ${remaining} 張，其餘可於相簿中補傳。`);
+      setPhotoError(`單次上限 24 張，已選取前 ${remaining} 張，其餘可於相簿補傳。`);
     } else {
       setPhotoError(null);
     }
@@ -1407,7 +1407,7 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
                       ) : (
                         <>
                           <ClipboardPaste className="w-4 h-4" />
-                          <span>一鍵解析並建立行程</span>
+                          <span>解析並建立行程</span>
                         </>
                       )}
                     </button>

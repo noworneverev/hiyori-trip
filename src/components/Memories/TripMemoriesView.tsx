@@ -88,19 +88,6 @@ interface TripMemoriesViewProps {
   requireAuth?: (action: () => void, reason?: string) => boolean;
 }
 
-const PRESET_MOODS = [
-  { icon: '✨', label: '感動難忘' },
-  { icon: '❄️', label: '冬日雪景' },
-  { icon: '☀️', label: '陽光明媚' },
-  { icon: '🍜', label: '絕品美食' },
-  { icon: '🌸', label: '春日櫻景' },
-  { icon: '🍁', label: '秋葉紅楓' },
-  { icon: '☕', label: '悠閒午後' },
-  { icon: '🏯', label: '歷史古蹟' },
-  { icon: '🛍️', label: '滿載而歸' },
-  { icon: '✈️', label: '隨行啟程' },
-];
-
 const isLikelyDirectImageUrl = (url?: string): boolean => {
   if (!url) return false;
   const trimmed = url.trim();
@@ -187,12 +174,11 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
   // Memory metadata edit modal state
   const [editingMemory, setEditingMemory] = useState<TripMemoryItem | null>(null);
   const [editCaption, setEditCaption] = useState('');
-  const [editMood, setEditMood] = useState('✨');
   const [editLocation, setEditLocation] = useState('');
   const [editDayNumber, setEditDayNumber] = useState<number | 'all'>('all');
   const [editDate, setEditDate] = useState('');
   const [editGoogleUrl, setEditGoogleUrl] = useState('');
-  const [editPicker, setEditPicker] = useState<'none' | 'day' | 'mood'>('none');
+  const [editPicker, setEditPicker] = useState<'none' | 'day'>('none');
 
   // Sync default tab & reset upload state when switching trips (Apple Photos: Gallery first!)
   useEffect(() => {
@@ -393,13 +379,12 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
   const [customDayNumber, setCustomDayNumber] = useState<number | 'all'>('all');
   const [customDate, setCustomDate] = useState<string>('');
   const [uploadCaption, setUploadCaption] = useState('');
-  const [uploadMood, setUploadMood] = useState('✨');
   const [uploadGooglePhotosUrl, setUploadGooglePhotosUrl] = useState('');
   const [uploadImagePreviews, setUploadImagePreviews] = useState<PendingMemoryUpload[]>([]);
   const [uploadBatchProgress, setUploadBatchProgress] = useState<{ done: number; total: number } | null>(null);
   const [uploadLimitWarning, setUploadLimitWarning] = useState<string | null>(null);
   const [isProcessingImage, setIsProcessingImage] = useState(false);
-  const [activeUploadPicker, setActiveUploadPicker] = useState<'none' | 'spot' | 'day' | 'mood'>('none');
+  const [activeUploadPicker, setActiveUploadPicker] = useState<'none' | 'spot' | 'day'>('none');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const closeUploadModalAndCleanup = (skipMediaDelete = false) => {
@@ -489,7 +474,6 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                 spotTitle: item.title,
                 dayNumber: day.dayNumber,
                 date: day.date,
-                mood: item.memoryMood || '✨',
                 location: item.locationName || item.title,
                 googlePhotosUrl: item.googlePhotosUrl,
                 createdAt: trip.createdAt + pIdx * 1000,
@@ -508,7 +492,6 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
               spotTitle: item.title,
               dayNumber: day.dayNumber,
               date: day.date,
-              mood: item.memoryMood || '✨',
               location: item.locationName || item.title,
               googlePhotosUrl: item.googlePhotosUrl,
               createdAt: trip.createdAt + 1000,
@@ -730,7 +713,6 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
     if (!canEdit) return;
     setEditingMemory(mem);
     setEditCaption(mem.caption || '');
-    setEditMood(mem.mood || '✨');
     setEditLocation(mem.location || mem.spotTitle || '');
     setEditDayNumber(mem.dayNumber && trip.days.some((d) => d.dayNumber === mem.dayNumber) ? mem.dayNumber : 'all');
     setEditDate(mem.date || '');
@@ -745,12 +727,11 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
     const nextDayNum = editDayNumber === 'all' ? undefined : Number(editDayNumber);
     const matchedDay = nextDayNum ? trip.days.find((d) => d.dayNumber === nextDayNum) : undefined;
     const nextDate = editDate || matchedDay?.date || editingMemory.date;
-    const nextCaption = editCaption.trim() || editingMemory.spotTitle || editingMemory.location || '旅途回憶';
+    const nextCaption = editCaption.trim() || editingMemory.spotTitle || editingMemory.location || '旅途相片';
     const nextLocation = editLocation.trim() || editingMemory.location || trip.destination;
 
     const updatedFields: Partial<TripMemoryItem> = {
       caption: nextCaption,
-      mood: editMood,
       location: nextLocation,
       spotTitle: editingMemory.spotId ? editingMemory.spotTitle : nextLocation,
       dayNumber: nextDayNum,
@@ -772,7 +753,6 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
             ? {
                 ...item,
                 memoryNotes: nextCaption,
-                memoryMood: editMood,
                 googlePhotosUrl: safeUrl ?? item.googlePhotosUrl,
               }
             : item
@@ -1107,7 +1087,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
       : (customDate || (chosenDayNum ? trip.days.find((d) => d.dayNumber === chosenDayNum)?.date : undefined));
 
     const finalTitle = isCustom
-      ? (customLocationName.trim() || '自由隨拍打卡')
+      ? (customLocationName.trim() || '未指定景點')
       : (matchedSpotObj?.spot.title || '行程景點');
 
     const finalLocation = isCustom
@@ -1147,7 +1127,6 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
             date: photoDate,
             lat: preview.lat,
             lng: preview.lng,
-            mood: uploadMood,
             location: finalLocation,
             googlePhotosUrl: safeGoogleUrl || undefined,
             driveFolderId: nextDriveFolderId,
@@ -1160,7 +1139,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
         });
         updatedMemories = [...newMemories, ...updatedMemories];
       } else if (!isCustom && uploadSpotId) {
-        // User updated caption, mood, or Google Photos link on an existing itinerary spot (no new files)
+        // User updated caption or Google Photos link on an existing itinerary spot (no new files)
         const spotMems = updatedMemories.filter((m) => m.spotId === uploadSpotId);
         if (spotMems.length > 0) {
           updatedMemories = updatedMemories.map((m) =>
@@ -1169,7 +1148,6 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                   ...m,
                   googlePhotosUrl: safeGoogleUrl || m.googlePhotosUrl,
                   caption: uploadCaption.trim() || m.caption,
-                  mood: uploadMood || m.mood,
                 }
               : m
           );
@@ -1182,7 +1160,6 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
             spotTitle: finalTitle,
             dayNumber: chosenDayNum,
             date: chosenDate,
-            mood: uploadMood,
             location: finalLocation,
             googlePhotosUrl: safeGoogleUrl,
             createdAt: now,
@@ -1196,7 +1173,6 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
           caption: uploadCaption.trim() || finalTitle,
           dayNumber: chosenDayNum,
           date: chosenDate,
-          mood: uploadMood,
           location: finalLocation,
           googlePhotosUrl: safeGoogleUrl,
           createdAt: now,
@@ -1220,7 +1196,6 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                 completed: true,
                 memoryPhotos: merged.length > 0 ? merged : undefined,
                 memoryNotes: uploadCaption.trim() || item.memoryNotes,
-                memoryMood: uploadMood,
                 googlePhotosUrl: safeGoogleUrl || item.googlePhotosUrl || undefined,
               };
             }
@@ -1729,7 +1704,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                   }`}
                 >
                   <Check className="w-3 h-3 stroke-[2.5]" />
-                  <span>已打卡 ({visitedSpotsCount})</span>
+                  <span>已造訪 ({visitedSpotsCount})</span>
                 </button>
                 <button
                   type="button"
@@ -1754,19 +1729,19 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
             <div className="rounded-3xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 p-4 sm:p-5 shadow-2xs space-y-3">
               <div className="flex items-center justify-between pb-2 border-b border-[#E4E4E7] dark:border-slate-800">
                 <div className="flex items-center gap-2">
-                  <span className="w-8 h-8 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 flex items-center justify-center font-bold text-sm">
-                    ✨
+                  <span className="w-8 h-8 rounded-xl bg-zinc-100 dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 flex items-center justify-center">
+                    <Camera className="w-4 h-4" />
                   </span>
                   <div>
                     <h4 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white flex items-center gap-1.5">
-                      <span>漫遊隨拍</span>
+                      <span>未歸類相片</span>
                       <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
-                      <span className="text-xs font-mono tabular-nums text-teal-700 dark:text-teal-400 font-bold">
+                      <span className="text-xs font-mono tabular-nums text-zinc-600 dark:text-zinc-400 font-semibold">
                         {unassignedMemories.length} 張
                       </span>
                     </h4>
                     <p className="text-[11px] text-slate-400">
-                      自由探索剪影與隨手記錄
+                      未指定行程景點的相片
                     </p>
                   </div>
                 </div>
@@ -1797,13 +1772,12 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                         <span className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
                           {m.spotTitle || m.location}
                         </span>
-                        <span className="text-xs">{m.mood}</span>
                       </div>
                       <p className="text-[11px] text-slate-500 italic truncate">
                         {m.caption}
                       </p>
                       <div className="flex items-center justify-between text-[10px] text-slate-400 pt-0.5">
-                        <span>漫遊隨拍</span>
+                        <span>未歸類</span>
                         {canShowUploadAction && (confirmDeleteMemId === m.id ? (
                           <div className="flex items-center gap-1.5">
                             <button
@@ -2218,8 +2192,8 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                 {/* Custom Day Memories */}
                 {customDayMemories.length > 0 && (
                   <div className="pt-2">
-                    <span className="text-[11px] font-bold text-slate-400 block mb-2">
-                      ✨ Day {day.dayNumber} 自由隨拍：
+                    <span className="text-[11px] font-semibold text-slate-400 block mb-2">
+                      Day {day.dayNumber} 其他相片
                     </span>
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                       {customDayMemories.map((m) => (
@@ -2241,13 +2215,12 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                               <span className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
                                 {m.spotTitle || m.location}
                               </span>
-                              <span className="text-xs">{m.mood}</span>
                             </div>
                             <p className="text-[11px] text-slate-500 italic truncate">
                               {m.caption}
                             </p>
                             <div className="flex items-center justify-between text-[10px] text-slate-400">
-                              <span>自由隨拍</span>
+                              <span>其他相片</span>
                               {canShowUploadAction && (confirmDeleteMemId === m.id ? (
                                 <div className="flex items-center gap-1.5">
                                   <button
@@ -2348,7 +2321,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                   onClick={() => setLightboxMemory(mem)}
                   className="sm:hidden px-2.5 py-1.5 text-[11px] text-slate-600 dark:text-slate-300 truncate cursor-pointer"
                 >
-                  {mem.mood ? `${mem.mood} ` : ''}{mem.caption}
+                  {mem.caption}
                 </div>
               )}
 
@@ -2361,7 +2334,6 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                       <span className="truncate">{mem.location || mem.spotTitle || trip.destination}</span>
                     </span>
                     <div className="flex items-center gap-1.5 text-[11px] text-slate-400 font-mono tabular-nums shrink-0">
-                      {mem.mood && <span className="text-xs">{mem.mood}</span>}
                       {mem.dayNumber && (
                         <span className="font-bold text-slate-600 dark:text-slate-300">
                           D{mem.dayNumber}
@@ -2474,13 +2446,6 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                   <div className="absolute top-2 left-2 z-10">
                     {renderSyncBadge(mem)}
                   </div>
-
-                  {/* Retro Mood Stamp (positioned at bottom-right so it never collides with top-right hover delete button) */}
-                  {mem.mood && (
-                    <div className="absolute bottom-2 right-2 text-base bg-white/85 dark:bg-slate-900/85 backdrop-blur-xs w-7 h-7 rounded-full flex items-center justify-center shadow-xs pointer-events-none">
-                      {mem.mood}
-                    </div>
-                  )}
                 </div>
 
                 {/* Polaroid Signature Bottom Margin with Authentic Handwritten Layout */}
@@ -2874,7 +2839,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                             <span>景點照片已達 3 張上限</span>
                           </p>
                           <p className="text-[11px] text-slate-500">
-                            您仍可在下方更新隨筆心得，或貼上 Google 相簿 4K 原圖連結並直接儲存！
+                            可在下方更新文字說明或 Google 相簿原圖連結。
                           </p>
                         </div>
                       );
@@ -2927,7 +2892,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                         });
                         setUploadImagePreviews((prev) => prev.slice(0, maxAllowed));
                         setUploadLimitWarning(
-                          `單一行程景點最多保留 3 張相片，已自動保留前 ${maxAllowed} 張（大量相片建議使用「自訂隨拍打卡」）。`
+                          `單一行程景點最多保留 3 張相片，已保留前 ${maxAllowed} 張（大量相片請改用「自訂地點」）。`
                         );
                       }
                     }}
@@ -2963,9 +2928,9 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                 <IosDisclosureRow
                   label="對應行程景點"
                   value={(() => {
-                    if (!uploadSpotId) return '全行程通用打卡回憶';
+                    if (!uploadSpotId) return '不指定景點';
                     const matched = allSpots.find((s) => s.spot.id === uploadSpotId);
-                    return matched ? `Day ${matched.dayNumber} · ${matched.spot.title}` : '全行程通用打卡回憶';
+                    return matched ? `Day ${matched.dayNumber} · ${matched.spot.title}` : '不指定景點';
                   })()}
                   valueAccent={Boolean(uploadSpotId)}
                   expanded={activeUploadPicker === 'spot'}
@@ -2973,7 +2938,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                 >
                   <div className="max-h-56 overflow-y-auto divide-y divide-[#E4E4E7]/65 dark:divide-slate-800/70">
                     <IosCheckmarkRow
-                      label="全行程通用打卡回憶"
+                      label="不指定景點"
                       selected={!uploadSpotId}
                       onSelect={() => {
                         setUploadSpotId('');
@@ -3001,7 +2966,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                       htmlFor="mem-custom-loc"
                       className="text-xs font-semibold text-slate-600 dark:text-slate-400 shrink-0"
                     >
-                      打卡地點 *
+                      拍攝地點 *
                     </label>
                     <input
                       id="mem-custom-loc"
@@ -3069,44 +3034,21 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
               )}
             </IosInsetGroup>
 
-            {/* Mood, Caption & Google Photos URL Group */}
-            <IosInsetGroup header="氛圍與隨筆">
-              <IosDisclosureRow
-                label="打卡心情與天氣氛圍"
-                value={`${uploadMood} ${PRESET_MOODS.find((m) => m.icon === uploadMood)?.label || ''}`}
-                valueAccent
-                expanded={activeUploadPicker === 'mood'}
-                onToggle={() => setActiveUploadPicker((prev) => (prev === 'mood' ? 'none' : 'mood'))}
-              >
-                <div className="max-h-56 overflow-y-auto divide-y divide-[#E4E4E7]/65 dark:divide-slate-800/70">
-                  {PRESET_MOODS.map((m) => (
-                    <IosCheckmarkRow
-                      key={m.label}
-                      icon={<span className="text-base">{m.icon}</span>}
-                      label={m.label}
-                      selected={uploadMood === m.icon}
-                      onSelect={() => {
-                        setUploadMood(m.icon);
-                        setActiveUploadPicker('none');
-                      }}
-                    />
-                  ))}
-                </div>
-              </IosDisclosureRow>
-
+            {/* Caption & Google Photos URL Group */}
+            <IosInsetGroup header="相片備註">
               <div className="px-4 py-3 space-y-1.5">
                 <label
                   htmlFor="mem-caption"
                   className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400"
                 >
-                  心得隨筆
+                  文字說明
                 </label>
                 <textarea
                   id="mem-caption"
                   rows={2}
                   value={uploadCaption}
                   onChange={(e) => setUploadCaption(e.target.value)}
-                  placeholder="寫下當時心情或紀錄..."
+                  placeholder="寫下拍攝地點或備註..."
                   className="w-full bg-transparent text-[16px] sm:text-xs text-slate-900 dark:text-white outline-none resize-none placeholder:text-slate-400 leading-relaxed"
                 />
               </div>
@@ -3169,7 +3111,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                   type="button"
                   onClick={() => handleOpenEditMemory(lightboxMemory)}
                   className="min-h-[40px] px-3 py-1.5 rounded-full bg-black/60 hover:bg-black/90 text-teal-300 hover:text-white text-xs font-semibold transition flex items-center gap-1.5 border border-white/20 shadow-sm cursor-pointer"
-                  title="編輯照片文字、心情、地點與日期"
+                  title="編輯相片說明、地點與日期"
                 >
                   <Edit2 className="w-3 h-3" />
                   <span className="hidden sm:inline">編輯資訊</span>
@@ -3357,7 +3299,6 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
             <div className="p-3.5 sm:p-4 bg-[#161618] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-slate-800">
               <div className="space-y-0.5 min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-base">{lightboxMemory.mood}</span>
                   <h4 className="font-bold text-sm text-white truncate">
                     {lightboxMemory.spotTitle || lightboxMemory.location || trip.destination}
                   </h4>
@@ -3596,40 +3537,17 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
               </div>
             </IosInsetGroup>
 
-            <IosInsetGroup header="心情、隨筆與相簿連結">
-              <IosDisclosureRow
-                label="心情氛圍"
-                value={`${editMood} ${PRESET_MOODS.find((m) => m.icon === editMood)?.label || ''}`}
-                valueAccent
-                expanded={editPicker === 'mood'}
-                onToggle={() => setEditPicker((p) => (p === 'mood' ? 'none' : 'mood'))}
-              >
-                <div className="max-h-48 overflow-y-auto divide-y divide-[#E4E4E7]/65 dark:divide-slate-800/70">
-                  {PRESET_MOODS.map((m) => (
-                    <IosCheckmarkRow
-                      key={m.label}
-                      icon={<span className="text-base">{m.icon}</span>}
-                      label={m.label}
-                      selected={editMood === m.icon}
-                      onSelect={() => {
-                        setEditMood(m.icon);
-                        setEditPicker('none');
-                      }}
-                    />
-                  ))}
-                </div>
-              </IosDisclosureRow>
-
+            <IosInsetGroup header="文字說明與相簿連結">
               <div className="px-4 py-3 space-y-1.5">
                 <label htmlFor="edit-mem-caption" className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                  心得隨筆
+                  文字說明
                 </label>
                 <textarea
                   id="edit-mem-caption"
                   rows={3}
                   value={editCaption}
                   onChange={(e) => setEditCaption(e.target.value)}
-                  placeholder="寫下當時心情或旅途紀錄..."
+                  placeholder="寫下相片說明或備註..."
                   className="w-full bg-transparent text-[16px] sm:text-xs text-slate-900 dark:text-white outline-none resize-none placeholder:text-slate-400 leading-relaxed"
                 />
               </div>
@@ -3692,7 +3610,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
       {showMoreMenu && (
         <IosActionSheet
           title={lang === 'zh' ? '相簿選項' : 'Album Options'}
-          message={`${allMemories.length} 張相片 · ${visitedSpotsCount} 處打卡 · ${
+          message={`${allMemories.length} 張相片 · ${visitedSpotsCount} 處景點 · ${
             driveConnected ? 'Google Drive 原圖已連線' : currentUser ? '雲端同步中' : '本機模式'
           }`}
           cancelLabel={lang === 'zh' ? '取消' : 'Cancel'}

@@ -231,7 +231,11 @@ export default function App() {
   const [sharedBannerTrip, setSharedBannerTrip] = useState<Trip | null>(null);
   const [collabBannerTrip, setCollabBannerTrip] = useState<Trip | null>(null);
   const [isHeroExpanded, setIsHeroExpanded] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toastState, setToastState] = useState<{
+    message: string;
+    undoLabel?: string;
+    onUndo?: () => void;
+  } | null>(null);
   const [pendingConflicts, setPendingConflicts] = useState<TripConflict[]>([]);
   const [showConflictModal, setShowConflictModal] = useState(false);
   const toastTimeoutRef = useRef<number | null>(null);
@@ -273,19 +277,27 @@ export default function App() {
       window.clearTimeout(toastTimeoutRef.current);
       toastTimeoutRef.current = null;
     }
-    setToastMessage(null);
+    setToastState(null);
   }, []);
 
-  const showToast = useCallback((msg: string) => {
-    if (toastTimeoutRef.current !== null) {
-      window.clearTimeout(toastTimeoutRef.current);
-    }
-    setToastMessage(msg);
-    toastTimeoutRef.current = window.setTimeout(() => {
-      setToastMessage(null);
-      toastTimeoutRef.current = null;
-    }, 3400);
-  }, []);
+  const showToast = useCallback(
+    (msg: string, options?: { undoLabel?: string; onUndo?: () => void; durationMs?: number }) => {
+      if (toastTimeoutRef.current !== null) {
+        window.clearTimeout(toastTimeoutRef.current);
+      }
+      setToastState({
+        message: msg,
+        undoLabel: options?.undoLabel,
+        onUndo: options?.onUndo,
+      });
+      const duration = options?.durationMs ?? (options?.onUndo ? 6000 : 3400);
+      toastTimeoutRef.current = window.setTimeout(() => {
+        setToastState(null);
+        toastTimeoutRef.current = null;
+      }, duration);
+    },
+    []
+  );
 
   useEffect(() => {
     return () => {
@@ -1574,7 +1586,11 @@ export default function App() {
     showToast(isZh ? '已刪除旅程' : 'Trip deleted');
   };
 
-  const handleSaveItem = (itemData: Omit<ItineraryItem, 'id'>, existingId?: string) => {
+  const handleSaveItem = (
+    itemData: Omit<ItineraryItem, 'id'>,
+    existingId?: string,
+    requestedTargetDayNumber?: number
+  ) => {
     const latestTrip = tripsRef.current.find((tr) => tr.id === currentTrip.id) || currentTrip;
     if (!latestTrip || !editingItemData) return;
 
@@ -1584,7 +1600,9 @@ export default function App() {
       showToast(isZh ? '目前為僅檢視權限，無法編輯' : 'View-only permission');
       return;
     }
-    const { dayNumber } = editingItemData;
+    const sourceDayNumber = editingItemData.dayNumber;
+    const dayNumber = requestedTargetDayNumber !== undefined ? requestedTargetDayNumber : sourceDayNumber;
+    const movedAcrossDays = dayNumber !== sourceDayNumber;
 
     const rawPhotos = itemData.memoryPhotos || [];
     const sanitizedPhotos = rawPhotos.slice(0, 3);
@@ -1596,17 +1614,29 @@ export default function App() {
     // dayNumber === 0 targets the unscheduled Wishlist / Rainy-Day Backup Pool
     if (dayNumber === 0) {
       const currentWishlist = latestTrip.wishlist || [];
-      const nextWishlist: ItineraryItem[] = existingId
-        ? currentWishlist.map((w) => (w.id === existingId ? { ...sanitizedItemData, id: existingId } : w))
-        : [
-            {
-              ...sanitizedItemData,
-              id: `wish-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-            },
-            ...currentWishlist,
-          ];
+      const stashedItem: ItineraryItem = {
+        ...sanitizedItemData,
+        startTime: '',
+        endTime: undefined,
+        completed: false,
+        id: existingId || `wish-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      };
+      const updatedDays =
+        sourceDayNumber > 0 && existingId
+          ? latestTrip.days.map((d) =>
+              d.dayNumber === sourceDayNumber
+                ? { ...d, items: d.items.filter((it) => it.id !== existingId) }
+                : d
+            )
+          : latestTrip.days;
+      const nextWishlist: ItineraryItem[] =
+        existingId && currentWishlist.some((w) => w.id === existingId)
+          ? currentWishlist.map((w) => (w.id === existingId ? stashedItem : w))
+          : [stashedItem, ...currentWishlist.filter((w) => w.id !== stashedItem.id)];
+      const prevTripSnapshot = latestTrip;
       handleUpdateTrip({
         ...latestTrip,
+        days: updatedDays,
         wishlist: nextWishlist,
         updatedAt: Date.now(),
       });
@@ -1615,18 +1645,39 @@ export default function App() {
       setItemDraftBackup(null);
       setIsPickMode(false);
       setPickedCoords(null);
-      showToast(existingId ? (isZh ? '已更新口袋景點' : 'Updated wishlist spot') : (isZh ? '已加入口袋名單' : 'Added to wishlist'));
+      showToast(
+        movedAcrossDays
+          ? isZh ? `已將「${stashedItem.title}」移至口袋備案` : 'Moved to wishlist'
+          : existingId
+            ? isZh ? '已更新口袋景點' : 'Updated wishlist spot'
+            : isZh ? '已加入口袋名單' : 'Added to wishlist',
+        movedAcrossDays
+          ? {
+              onUndo: () => {
+                handleUpdateTrip({ ...prevTripSnapshot, updatedAt: Date.now() });
+                showToast(isZh ? '已復原變更' : 'Undone');
+              },
+            }
+          : undefined
+      );
       return;
     }
 
     let targetItemId = existingId || '';
     const updatedDays = latestTrip.days.map((day) => {
+      if (movedAcrossDays && sourceDayNumber > 0 && day.dayNumber === sourceDayNumber && existingId) {
+        return { ...day, items: day.items.filter((it) => it.id !== existingId) };
+      }
       if (day.dayNumber !== dayNumber) return day;
 
       let nextItems: ItineraryItem[];
       if (existingId) {
         const remaining = day.items.filter((it) => it.id !== existingId);
-        const updatedItem: ItineraryItem = { ...sanitizedItemData, id: existingId };
+        const updatedItem: ItineraryItem = {
+          ...sanitizedItemData,
+          completed: movedAcrossDays ? false : sanitizedItemData.completed,
+          id: existingId,
+        };
         const { targetIndex } = findInsertionPosition(remaining, updatedItem.startTime);
         nextItems = [
           ...remaining.slice(0, targetIndex),
@@ -1651,6 +1702,11 @@ export default function App() {
       return { ...day, items: nextItems };
     });
 
+    const updatedWishlist =
+      movedAcrossDays && sourceDayNumber === 0 && existingId
+        ? (latestTrip.wishlist || []).filter((w) => w.id !== existingId)
+        : latestTrip.wishlist;
+
     // Bidirectional synchronization with trip.memories (never steals another spot's photo or clobbers custom captions)
     const targetDate =
       latestTrip.days.find((d) => d.dayNumber === dayNumber)?.date || latestTrip.startDate;
@@ -1658,14 +1714,18 @@ export default function App() {
 
     const photoSet = new Set(sanitizedPhotos);
     const removedMemories: string[] = [];
-    const retainedMemories = existingMemories.filter((m) => {
-      if (m.spotId === targetItemId) {
-        const keep = sanitizedPhotos.length > 0 && photoSet.has(m.imageUrl);
-        if (!keep && m.id) removedMemories.push(m.id);
-        return keep;
-      }
-      return true;
-    });
+    const retainedMemories = existingMemories
+      .filter((m) => {
+        if (m.spotId === targetItemId) {
+          const keep = sanitizedPhotos.length > 0 && photoSet.has(m.imageUrl);
+          if (!keep && m.id) removedMemories.push(m.id);
+          return keep;
+        }
+        return true;
+      })
+      .map((m) =>
+        m.spotId === targetItemId ? { ...m, dayNumber, date: targetDate } : m
+      );
 
     const nowTs = Date.now();
     const nextDeletedItemIds =
@@ -1690,7 +1750,6 @@ export default function App() {
             spotTitle: sanitizedItemData.title,
             dayNumber,
             date: targetDate,
-            mood: sanitizedItemData.memoryMood || existingMem.mood || '✨',
             location: sanitizedItemData.locationName || sanitizedItemData.title,
             caption: existingMem.caption || sanitizedItemData.notes || sanitizedItemData.title,
             googlePhotosUrl: sanitizedItemData.googlePhotosUrl || existingMem.googlePhotosUrl,
@@ -1704,7 +1763,6 @@ export default function App() {
             spotTitle: sanitizedItemData.title,
             dayNumber,
             date: targetDate,
-            mood: sanitizedItemData.memoryMood || '✨',
             location: sanitizedItemData.locationName || sanitizedItemData.title,
             googlePhotosUrl: sanitizedItemData.googlePhotosUrl || undefined,
             createdAt: Date.now() + pIdx * 10,
@@ -1713,9 +1771,11 @@ export default function App() {
       });
     }
 
+    const prevTripSnapshot = latestTrip;
     const updatedTripObj: Trip = {
       ...latestTrip,
       days: updatedDays,
+      ...(updatedWishlist !== undefined ? { wishlist: updatedWishlist } : {}),
       memories: updatedMemories,
       ...(nextDeletedItemIds ? { deletedItemIds: nextDeletedItemIds } : {}),
       updatedAt: nowTs,
@@ -1733,7 +1793,19 @@ export default function App() {
     setIsPickMode(false);
     setPickedCoords(null);
 
-    if (user) {
+    if (movedAcrossDays) {
+      showToast(
+        sourceDayNumber === 0
+          ? isZh ? `已將「${sanitizedItemData.title}」排入 Day ${dayNumber}` : `Scheduled to Day ${dayNumber}`
+          : isZh ? `已將「${sanitizedItemData.title}」移至 Day ${dayNumber}` : `Moved to Day ${dayNumber}`,
+        {
+          onUndo: () => {
+            handleUpdateTrip({ ...prevTripSnapshot, updatedAt: Date.now() });
+            showToast(isZh ? '已復原變更' : 'Undone');
+          },
+        }
+      );
+    } else if (user) {
       showToast(isZh ? '已儲存並同步' : 'Saved & synced');
     } else {
       showToast(isZh ? '已儲存於本機' : 'Saved locally');
@@ -2475,6 +2547,7 @@ export default function App() {
               isNavHidden={isNavHidden}
               requestedDay={requestedTimelineDay}
               onUpdateTrip={handleUpdateTrip}
+              onShowToast={showToast}
               onOpenAddItem={(dayNumber, suggestedStartTime) => {
                 if (currentTrip.isCollaborative && !permission.canEdit) {
                   showToast(isZh ? '目前為僅檢視權限' : 'View-only mode');
@@ -2514,6 +2587,7 @@ export default function App() {
               lang={lang}
               canEdit={permission.canEdit}
               onUpdateTrip={handleUpdateTrip}
+              onShowToast={showToast}
               requireAuth={requireAuth}
               onOpenEditItem={(item, dayNumber) => {
                 if (currentTrip.isCollaborative && !permission.canEdit) {
@@ -2696,6 +2770,7 @@ export default function App() {
                 ? currentTrip.days.find((d) => d.dayNumber === editingItemData.dayNumber)?.date
                 : undefined
             }
+            availableDays={currentTrip.days}
             currency={currentTrip.currency}
             tripId={currentTrip.id}
             ownerId={currentTrip.ownerId}
@@ -2906,25 +2981,39 @@ export default function App() {
         )}
       </Suspense>
 
-      {/* Global Toast Notification — Portaled to document.body at z-[120], always tap-to-dismiss */}
-      {toastMessage &&
+      {/* Global Toast Notification — Portaled to document.body at z-[120], supports one-tap Undo */}
+      {toastState &&
         typeof document !== 'undefined' &&
         createPortal(
           <div
             role="status"
             aria-live="polite"
-            onClick={dismissToast}
-            className="fixed top-[max(0.85rem,env(safe-area-inset-top,0px))] sm:top-16 left-1/2 -translate-x-1/2 z-[120] max-w-[calc(100vw-2rem)] pl-3.5 pr-2 py-2 rounded-2xl bg-slate-900/95 dark:bg-[#161618]/95 text-white text-xs font-bold shadow-2xl border border-slate-700/80 flex items-center gap-2 animate-in fade-in slide-in-from-top-2 duration-200 backdrop-blur-xl pointer-events-auto cursor-pointer"
+            onClick={toastState.onUndo ? undefined : dismissToast}
+            className="fixed top-[max(0.85rem,env(safe-area-inset-top,0px))] sm:top-16 left-1/2 -translate-x-1/2 z-[120] max-w-[calc(100vw-2rem)] pl-3.5 pr-2 py-2 rounded-2xl bg-zinc-950/95 dark:bg-[#18181B]/95 text-white text-xs font-medium shadow-2xl border border-zinc-800 flex items-center gap-2.5 animate-in fade-in slide-in-from-top-2 duration-200 backdrop-blur-xl pointer-events-auto"
           >
-            <Check className="w-3.5 h-3.5 text-teal-400 shrink-0" />
-            <span className="truncate">{toastMessage}</span>
+            <Check className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+            <span className="truncate">{toastState.message}</span>
+            {toastState.onUndo && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const undoFn = toastState.onUndo;
+                  dismissToast();
+                  undoFn?.();
+                }}
+                className="px-2.5 py-1 rounded-lg bg-white text-zinc-950 hover:bg-zinc-200 font-semibold text-[11px] shrink-0 transition cursor-pointer"
+              >
+                {toastState.undoLabel || (isZh ? '復原' : 'Undo')}
+              </button>
+            )}
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 dismissToast();
               }}
-              className="w-6 h-6 rounded-full flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition shrink-0 cursor-pointer"
+              className="w-6 h-6 rounded-full flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/10 transition shrink-0 cursor-pointer"
               aria-label={isZh ? '關閉提示' : 'Dismiss notification'}
             >
               <X className="w-3.5 h-3.5" />

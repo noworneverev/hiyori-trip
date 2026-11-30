@@ -675,7 +675,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
     if (files.length > remainingSlots) {
       setReceiptError(
         lang === 'zh'
-          ? `發票上限為 5 張，已為您自動選取前 ${remainingSlots} 張`
+          ? `發票上限 5 張，已選取前 ${remainingSlots} 張`
           : `Max 5 receipts; selected first ${remainingSlots}`
       );
     }
@@ -2420,7 +2420,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
 
                                     {row.items.length === 0 ? (
                                       <div className="py-4 text-center text-slate-400 text-xs">
-                                        此日期尚無任何消費記錄，點擊右下角 ＋ 即可新增！
+                                        此日期尚無消費紀錄。
                                       </div>
                                     ) : (
                                       <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">

@@ -122,7 +122,7 @@ export const AuthPromptModal: React.FC<AuthPromptModalProps> = ({
           />
           <IosRow
             icon={<Check className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
-            label={isZh ? '本機已建立的行程將自動無縫合併上雲' : 'Existing local trips merge automatically'}
+            label={isZh ? '本機已建立的行程會自動合併至雲端' : 'Existing local trips merge automatically'}
           />
         </IosInsetGroup>
 

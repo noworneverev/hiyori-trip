@@ -471,12 +471,6 @@ export const TravelHubLightbox: React.FC<TravelHubLightboxProps> = ({
                   <span>{formatDateSlash(currentPhoto.date)}</span>
                 </>
               )}
-              {currentPhoto.mood && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span>{currentPhoto.mood}</span>
-                </>
-              )}
             </div>
             <h4 className="font-bold text-sm sm:text-base text-white break-words">
               {currentPhoto.spotTitle}

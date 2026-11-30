@@ -1001,7 +1001,7 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
                   maxLength={200}
                   value={formLocation}
                   onChange={(e) => setFormLocation(e.target.value)}
-                  placeholder={isZh ? '方便現場一鍵複製地址給計程車或導航' : 'Address or terminal location'}
+                  placeholder={isZh ? '方便現場複製地址給司機或導航' : 'Address or terminal location'}
                   className="w-full min-h-[34px] bg-transparent text-[16px] sm:text-xs text-slate-900 dark:text-white placeholder:text-slate-400 outline-none"
                 />
               </div>
@@ -1644,7 +1644,7 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
               ) : (
                 <>
                   <Copy className="w-4 h-4" />
-                  <span>{isZh ? '一鍵複製訂位編號' : 'Copy Booking Code'}</span>
+                  <span>{isZh ? '複製訂位編號' : 'Copy Booking Code'}</span>
                 </>
               )}
             </button>

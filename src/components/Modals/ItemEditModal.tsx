@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { ItineraryItem, CategoryType } from '../../types/itinerary';
+import { DayPlan, ItineraryItem, CategoryType } from '../../types/itinerary';
 import {
   searchLocationOSM,
   isValidCoordinate,
@@ -10,7 +10,13 @@ import { compressImageFile, storeImageAsMediaRef, extractMediaId, isMediaRef } f
 import { idbDeleteMedia } from '../../utils/indexedDb';
 import { sanitizeExternalUrl } from '../../utils/url';
 import { canUploadImages } from '../../utils/userPermissions';
-import { findInsertionPosition, checkItemTimeOverlap } from '../../utils/date';
+import {
+  findInsertionPosition,
+  checkItemTimeOverlap,
+  formatMonthDaySlash,
+  getDayOfWeek,
+} from '../../utils/date';
+import { computeSmartTargetTimes } from '../../utils/itineraryOps';
 import {
   checkSpotScheduleGuard,
   formatHoursSummary,
@@ -29,6 +35,7 @@ import {
 import {
   MapPin,
   Search,
+  Calendar,
   Clock,
   DollarSign,
   Bookmark,
@@ -58,13 +65,14 @@ interface ItemEditModalProps {
   item?: ItineraryItem | null;
   dayNumber: number;
   dayDate?: string;
+  availableDays?: DayPlan[];
   currency: string;
   lang?: Language;
   tripId?: string;
   ownerId?: string;
   collabId?: string;
   canEdit?: boolean;
-  onSave: (itemData: Omit<ItineraryItem, 'id'>, existingId?: string) => void;
+  onSave: (itemData: Omit<ItineraryItem, 'id'>, existingId?: string, targetDayNumber?: number) => void;
   onClose: () => void;
   onStartMapPick?: (currentDraft?: Partial<ItineraryItem>) => void;
   pickedCoords?: { lat: number; lng: number } | null;
@@ -91,6 +99,7 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
   item,
   dayNumber,
   dayDate,
+  availableDays,
   currency,
   lang = 'zh',
   tripId,
@@ -104,11 +113,12 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
   existingDayItems = [],
   defaultStartTime,
 }) => {
-  const isWishlist = dayNumber === 0;
+  const [selectedDayNumber, setSelectedDayNumber] = useState<number>(dayNumber);
+  const isWishlist = selectedDayNumber === 0;
   const [title, setTitle] = useState(item?.title || '');
   const [category, setCategory] = useState<CategoryType>(item?.category || 'spot');
   const [startTime, setStartTime] = useState(
-    item ? (item.startTime ?? '') : isWishlist ? '' : (defaultStartTime ?? '09:00')
+    item ? (item.startTime ?? '') : dayNumber === 0 ? '' : (defaultStartTime ?? '09:00')
   );
   const [endTime, setEndTime] = useState(item?.endTime || '');
   const [showEndTimeInput, setShowEndTimeInput] = useState(Boolean(item?.endTime));
@@ -120,6 +130,7 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
 
   // Inline iOS Disclosures
   const [categoryExpanded, setCategoryExpanded] = useState(false);
+  const [dayExpanded, setDayExpanded] = useState(false);
   const [timeExpanded, setTimeExpanded] = useState(false);
   const [hoursExpanded, setHoursExpanded] = useState(
     Boolean((item?.closedDays && item.closedDays.length > 0) || item?.openTime || item?.closeTime)
@@ -153,7 +164,6 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
   );
   const [costPaid, setCostPaid] = useState(item?.costPaid || false);
   const [memoryPhotos, setMemoryPhotos] = useState<string[]>(item?.memoryPhotos || []);
-  const [memoryMood, setMemoryMood] = useState<string>(item?.memoryMood || '✨');
   const [googlePhotosUrl, setGooglePhotosUrl] = useState<string>(item?.googlePhotosUrl || '');
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
@@ -223,7 +233,6 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
       setCost(typeof item.cost === 'number' && Number.isFinite(item.cost) ? String(item.cost) : '');
       setCostPaid(item.costPaid || false);
       setMemoryPhotos(item.memoryPhotos || []);
-      setMemoryMood(item.memoryMood || '✨');
       setGooglePhotosUrl(item.googlePhotosUrl || '');
       setClosedDays(item.closedDays || []);
       setOpenTime(item.openTime || '');
@@ -264,7 +273,6 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
       cost: typeof parsedCostNum === 'number' && Number.isFinite(parsedCostNum) && parsedCostNum >= 0 ? parsedCostNum : undefined,
       costPaid,
       memoryPhotos: memoryPhotos.length > 0 ? memoryPhotos : undefined,
-      memoryMood,
       googlePhotosUrl: googlePhotosUrl || undefined,
       closedDays: closedDays.length > 0 ? closedDays : undefined,
       openTime: openTime.trim() || undefined,
@@ -421,9 +429,58 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
     setTransportNote((prev) => (prev ? `${prev} · ${chip}` : chip));
   };
 
+  const activeDayObj = useMemo(
+    () => (selectedDayNumber > 0 ? availableDays?.find((d) => d.dayNumber === selectedDayNumber) : undefined),
+    [availableDays, selectedDayNumber]
+  );
+
+  const effectiveDayDate = isWishlist
+    ? undefined
+    : activeDayObj?.date || (selectedDayNumber === dayNumber ? dayDate : undefined);
+
   const othersInDay = useMemo(() => {
-    return existingDayItems.filter((it) => it.id !== item?.id);
-  }, [existingDayItems, item?.id]);
+    if (isWishlist) return [];
+    const pool = activeDayObj
+      ? activeDayObj.items
+      : selectedDayNumber === dayNumber
+        ? existingDayItems
+        : [];
+    return pool.filter((it) => it.id !== item?.id);
+  }, [isWishlist, activeDayObj, selectedDayNumber, dayNumber, existingDayItems, item?.id]);
+
+  const handleSelectTargetDay = (nextDayNum: number) => {
+    const prevDayNum = selectedDayNumber;
+    setSelectedDayNumber(nextDayNum);
+    setDayExpanded(false);
+    if (nextDayNum === 0) {
+      setStartTime('');
+      setEndTime('');
+      setShowEndTimeInput(false);
+      return;
+    }
+    if (nextDayNum !== prevDayNum) {
+      const targetDay = availableDays?.find((d) => d.dayNumber === nextDayNum);
+      if (targetDay) {
+        const targetOthers = targetDay.items.filter((it) => it.id !== item?.id);
+        const { startTime: smartStart, endTime: smartEnd } = computeSmartTargetTimes(
+          {
+            id: item?.id || 'draft',
+            title: title || '',
+            category,
+            startTime,
+            endTime: showEndTimeInput ? endTime : undefined,
+          },
+          targetOthers,
+          { forceAppend: false }
+        );
+        setStartTime(smartStart);
+        if (smartEnd) {
+          setEndTime(smartEnd);
+          setShowEndTimeInput(true);
+        }
+      }
+    }
+  };
 
   const insertionPreview = useMemo(() => {
     return findInsertionPosition(othersInDay, startTime);
@@ -439,7 +496,7 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
   }, [isWishlist, item?.id, title, startTime, endTime, showEndTimeInput, othersInDay, lang]);
 
   const scheduleGuardWarnings = useMemo(() => {
-    if (isWishlist || !dayDate) return [];
+    if (isWishlist || !effectiveDayDate) return [];
     return checkSpotScheduleGuard(
       {
         id: item?.id || 'draft',
@@ -452,10 +509,10 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
         openTime,
         closeTime,
       },
-      dayDate,
+      effectiveDayDate,
       lang
     );
-  }, [isWishlist, dayDate, item?.id, title, category, startTime, endTime, showEndTimeInput, notes, closedDays, openTime, closeTime, lang]);
+  }, [isWishlist, effectiveDayDate, item?.id, title, category, startTime, endTime, showEndTimeInput, notes, closedDays, openTime, closeTime, lang]);
 
   const toggleClosedDay = (dayIdx: number) => {
     setClosedDays((prev) =>
@@ -507,14 +564,14 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
         cost: validCost,
         costPaid,
         memoryPhotos: memoryPhotos.length > 0 ? memoryPhotos : undefined,
-        memoryMood: memoryMood || '✨',
         googlePhotosUrl: sanitizeExternalUrl(googlePhotosUrl) || undefined,
         closedDays: closedDays.length > 0 ? closedDays : undefined,
         openTime: openTime.trim() || undefined,
         closeTime: closeTime.trim() || undefined,
-        completed: item?.completed || false,
+        completed: selectedDayNumber !== dayNumber ? false : (item?.completed || false),
       },
-      item?.id
+      item?.id,
+      selectedDayNumber
     );
   };
 
@@ -529,19 +586,21 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
       ariaLabel={
         isWishlist
           ? item?.id ? '編輯口袋景點' : '新增口袋備案'
-          : item?.id ? '編輯景點' : `新增第 ${dayNumber} 天行程`
+          : item?.id ? '編輯景點' : `新增第 ${selectedDayNumber} 天行程`
       }
     >
       <IosNavBar
         title={
           isWishlist
             ? item?.id ? '編輯口袋景點' : '新增口袋景點'
-            : item?.id ? '編輯行程景點' : `新增第 ${dayNumber} 天`
+            : item?.id ? '編輯行程景點' : `新增第 ${selectedDayNumber} 天`
         }
         subtitle={
           isWishlist
-            ? undefined
-            : `自動排於第 ${insertionPreview.targetIndex + 1} 站`
+            ? selectedDayNumber !== dayNumber ? '儲存後將移至口袋備案' : undefined
+            : selectedDayNumber !== dayNumber
+              ? `將移至 Day ${selectedDayNumber} 第 ${insertionPreview.targetIndex + 1} 站`
+              : `自動排於第 ${insertionPreview.targetIndex + 1} 站`
         }
         leftLabel="取消"
         onLeftClick={handleClose}
@@ -659,6 +718,58 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
               })}
             </div>
           </IosDisclosureRow>
+
+          {availableDays && availableDays.length > 0 && (
+            <IosDisclosureRow
+              icon={<Calendar className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
+              label="排定日期"
+              subtitle={
+                selectedDayNumber !== dayNumber
+                  ? isWishlist
+                    ? '改移至口袋備案'
+                    : `從 ${dayNumber === 0 ? '口袋備案' : `Day ${dayNumber}`} 改排至此天`
+                  : undefined
+              }
+              value={
+                <span className="font-mono tabular-nums">
+                  {isWishlist
+                    ? '口袋備案'
+                    : `Day ${selectedDayNumber}${
+                        effectiveDayDate
+                          ? ` · ${formatMonthDaySlash(effectiveDayDate)} (${getDayOfWeek(effectiveDayDate, lang)})`
+                          : ''
+                      }`}
+                </span>
+              }
+              valueAccent={selectedDayNumber !== dayNumber}
+              expanded={dayExpanded}
+              onToggle={() => setDayExpanded((v) => !v)}
+            >
+              <div className="divide-y divide-[#E4E4E7]/70 dark:divide-slate-800/80">
+                {availableDays.map((d) => (
+                  <IosCheckmarkRow
+                    key={d.id}
+                    inset
+                    label={`Day ${d.dayNumber} · ${formatMonthDaySlash(d.date)} (${getDayOfWeek(d.date, lang)})`}
+                    subtitle={
+                      d.theme
+                        ? `${d.theme} · ${d.items.length} 站`
+                        : `${d.items.length} 站`
+                    }
+                    selected={selectedDayNumber === d.dayNumber}
+                    onSelect={() => handleSelectTargetDay(d.dayNumber)}
+                  />
+                ))}
+                <IosCheckmarkRow
+                  inset
+                  label="口袋備案"
+                  subtitle="暫不排入日期與時間"
+                  selected={selectedDayNumber === 0}
+                  onSelect={() => handleSelectTargetDay(0)}
+                />
+              </div>
+            </IosDisclosureRow>
+          )}
 
           <IosDisclosureRow
             icon={<Clock className={`w-4 h-4 ${timeWarnings.length > 0 ? 'text-amber-600' : 'text-teal-700 dark:text-teal-400'}`} />}
@@ -1121,37 +1232,15 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
         </IosInsetGroup>
 
         {/* Group 4: Photos & Memories */}
-        <IosInsetGroup header="相片打卡與回憶">
+        <IosInsetGroup header="景點相片">
           <IosDisclosureRow
             icon={<Camera className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
-            label="打卡相片與心情"
-            value={
-              memoryPhotos.length > 0
-                ? `${memoryMood} ${memoryPhotos.length} 張相片`
-                : memoryMood
-            }
+            label="景點相片"
+            value={memoryPhotos.length > 0 ? `${memoryPhotos.length} 張相片` : '選填'}
             expanded={memoriesExpanded}
             onToggle={() => setMemoriesExpanded((v) => !v)}
           >
             <div className="p-3.5 space-y-3">
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
-                <span className="text-[11px] text-slate-500 shrink-0">心情：</span>
-                {['✨', '☀️', '🍜', '⛩️', '🌸', '🍁', '☕', '🏯', '🛍️'].map((emoji) => (
-                  <button
-                    key={emoji}
-                    type="button"
-                    onClick={() => setMemoryMood(emoji)}
-                    className={`w-8 h-8 rounded-xl text-sm flex items-center justify-center transition shrink-0 cursor-pointer ${
-                      memoryMood === emoji
-                        ? 'bg-teal-700 text-white shadow-2xs scale-105'
-                        : 'bg-white dark:bg-slate-800 border border-[#E4E4E7] dark:border-slate-700'
-                    }`}
-                  >
-                    {emoji}
-                  </button>
-                ))}
-              </div>
-
               {canUploadImages({ canEdit }) && (
                 <>
                   <input

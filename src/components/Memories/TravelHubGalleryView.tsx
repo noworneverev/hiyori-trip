@@ -167,7 +167,6 @@ export const TravelHubGalleryView: React.FC<TravelHubGalleryViewProps> = ({
                 <h4 className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
                   {photo.spotTitle}
                 </h4>
-                {photo.mood && <span className="text-xs shrink-0">{photo.mood}</span>}
               </div>
 
               <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between gap-2">

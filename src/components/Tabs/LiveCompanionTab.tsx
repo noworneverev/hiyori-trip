@@ -29,6 +29,13 @@ import {
 } from '../../utils/weather';
 import { detectTripCurrency, formatCurrencyAmount } from '../../utils/currency';
 import { copyTextToClipboard } from '../../utils/clipboard';
+import { triggerHaptic } from '../../utils/pwaUpdater';
+import {
+  getDayAnchorCoord,
+  moveSpotToDay,
+  SpotMoveSource,
+} from '../../utils/itineraryOps';
+import { PullSpotSheet } from '../Modals/PullSpotSheet';
 import { isPlaceholderBookingCode } from '../Vault/BookingVaultView';
 import {
   Navigation,
@@ -66,6 +73,7 @@ import {
   Edit2,
   AlertCircle,
   ArrowUpRight,
+  ArrowDownToLine,
   CalendarClock,
   CheckSquare,
 } from 'lucide-react';
@@ -76,6 +84,10 @@ interface LiveCompanionTabProps {
   lang: Language;
   canEdit?: boolean;
   onUpdateTrip: (updatedTrip: Trip) => void;
+  onShowToast?: (
+    msg: string,
+    options?: { undoLabel?: string; onUndo?: () => void; durationMs?: number }
+  ) => void;
   onNavigateToTimelineDay?: (dayNumber: number) => void;
   onNavigateToPrep?: (subTab: 'checklist' | 'bookings') => void;
   onOpenEditItem?: (item: ItineraryItem, dayNumber: number) => void;
@@ -162,6 +174,7 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
   lang,
   canEdit = true,
   onUpdateTrip,
+  onShowToast,
   onNavigateToTimelineDay,
   onNavigateToPrep,
   onOpenEditItem,
@@ -264,6 +277,9 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
   const [isEditingFocus, setIsEditingFocus] = useState(false);
   const [focusThemeInput, setFocusThemeInput] = useState('');
   const [focusNotesInput, setFocusNotesInput] = useState('');
+
+  // Spontaneous Schedule Adjustment Sheet (Pull from other days / wishlist)
+  const [showPullSheet, setShowPullSheet] = useState(false);
 
   useEffect(() => {
     setIsEditingFocus(false);
@@ -547,7 +563,7 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
       e.stopPropagation();
     }
     if (!canEdit) return;
-    if (requireAuth && !requireAuth(() => handleToggleComplete(itemId), isZh ? '打卡完成景點' : 'Check off spot')) {
+    if (requireAuth && !requireAuth(() => handleToggleComplete(itemId), isZh ? '標記已造訪' : 'Check off spot')) {
       return;
     }
     const updatedDays = trip.days.map((day) => ({
@@ -581,6 +597,38 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
     );
     onUpdateTrip({ ...trip, days: updatedDays, updatedAt: Date.now() });
     setIsEditingFocus(false);
+  };
+
+  const canPullOtherDays = trip.days.length > 1 || (trip.wishlist || []).length > 0;
+
+  const handlePullIntoActiveDay = (source: SpotMoveSource) => {
+    if (!canEdit) return;
+    if (requireAuth && !requireAuth(() => handlePullIntoActiveDay(source), isZh ? '從其他天移入景點' : 'Move spot into today')) {
+      return;
+    }
+    const prevTripSnapshot = trip;
+    const targetDayNum = activeDay.dayNumber;
+    const result = moveSpotToDay(trip, source, targetDayNum, {
+      forceAppend: true,
+      nowHHMM: isViewingToday ? destClock : undefined,
+    });
+    if (!result) return;
+    const sourceText =
+      source.kind === 'wishlist' ? (isZh ? '口袋' : 'wishlist') : `D${source.dayNumber}`;
+    triggerHaptic(12);
+    onUpdateTrip(result.updatedTrip);
+    setShowPullSheet(false);
+    onShowToast?.(
+      isZh
+        ? `已將「${result.movedItem.title}」從 ${sourceText} 移至 D${targetDayNum}`
+        : `Moved "${result.movedItem.title}" to D${targetDayNum}`,
+      {
+        onUndo: () => {
+          onUpdateTrip({ ...prevTripSnapshot, updatedAt: Date.now() });
+          onShowToast?.(isZh ? '已復原變更' : 'Undone');
+        },
+      }
+    );
   };
 
   // Distance from user's live GPS to next spot
@@ -853,10 +901,20 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
               </div>
             </div>
           ) : (
-            <div className="py-8 px-4 border-y border-zinc-200/80 dark:border-zinc-800/80 text-center">
+            <div className="py-8 px-4 border-y border-zinc-200/80 dark:border-zinc-800/80 text-center space-y-3">
               <p className="font-medium text-sm text-zinc-700 dark:text-zinc-200">
                 {totalCount === 0 ? (isZh ? '本日尚無排定景點' : 'No spots planned today') : t.doneToday}
               </p>
+              {canEdit && canPullOtherDays && (
+                <button
+                  type="button"
+                  onClick={() => setShowPullSheet(true)}
+                  className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-white dark:bg-[#0A0A0B] hover:bg-zinc-50 dark:hover:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 text-xs font-medium text-zinc-700 dark:text-zinc-200 inline-flex items-center gap-1.5 transition cursor-pointer"
+                >
+                  <ArrowDownToLine className="w-3.5 h-3.5 text-zinc-500" />
+                  <span>{isZh ? '從其他天或口袋移入景點' : 'Move a spot here'}</span>
+                </button>
+              )}
             </div>
           )}
 
@@ -1164,7 +1222,18 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                   {formatDateSlash(activeDay.date)} · {completedCount}/{totalCount}
                 </span>
               </div>
-              <div className="flex items-center gap-3 shrink-0">
+              <div className="flex items-center gap-3 flex-wrap shrink-0">
+                {canEdit && canPullOtherDays && !isEditingFocus && (
+                  <button
+                    type="button"
+                    onClick={() => setShowPullSheet(true)}
+                    className="text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:text-zinc-950 dark:hover:text-white inline-flex items-center gap-1 transition cursor-pointer"
+                    title={isZh ? '從其他天或口袋名單移入景點至此天' : 'Move a spot from another day or wishlist'}
+                  >
+                    <ArrowDownToLine className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
+                    <span>{isZh ? '調入景點' : 'Move in'}</span>
+                  </button>
+                )}
                 {canEdit && !isEditingFocus && (
                   <button
                     type="button"
@@ -1428,19 +1497,59 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
               </button>
             )}
 
-            {canEdit && onOpenAddItem && (
-              <button
-                type="button"
-                onClick={() => onOpenAddItem(activeDay.dayNumber, getSuggestedNextStartTime(activeDay.items))}
-                className="w-full py-2.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-50 dark:hover:bg-zinc-900 text-xs font-medium flex items-center justify-center gap-1.5 transition cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>{isZh ? `新增 Day ${activeDay.dayNumber} 景點` : `Add spot to Day ${activeDay.dayNumber}`}</span>
-              </button>
+            {canEdit && (onOpenAddItem || canPullOtherDays) && (
+              <div className="flex flex-wrap items-center gap-2">
+                {onOpenAddItem && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenAddItem(activeDay.dayNumber, getSuggestedNextStartTime(activeDay.items))}
+                    className="flex-1 min-w-[140px] py-2.5 px-3 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-50 dark:hover:bg-zinc-900 text-xs font-medium flex items-center justify-center gap-1.5 transition cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>{isZh ? `新增 Day ${activeDay.dayNumber} 景點` : `Add spot to Day ${activeDay.dayNumber}`}</span>
+                  </button>
+                )}
+                {canPullOtherDays && (
+                  <button
+                    type="button"
+                    onClick={() => setShowPullSheet(true)}
+                    className="flex-1 min-w-[140px] py-2.5 px-3 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-50 dark:hover:bg-zinc-900 text-xs font-medium flex items-center justify-center gap-1.5 transition cursor-pointer"
+                  >
+                    <ArrowDownToLine className="w-3.5 h-3.5" />
+                    <span>{isZh ? '從其他天／口袋移入' : 'Move from other days'}</span>
+                  </button>
+                )}
+              </div>
             )}
           </div>
         </div>
       </div>
+
+      {/* Pull Spot from Other Days or Wishlist Sheet (GPS / Current Stop Distance-Sorted) */}
+      {showPullSheet && (() => {
+        const focusAnchor =
+          nextItem && isValidCoordinate(nextItem.lat, nextItem.lng)
+            ? { lat: nextItem.lat!, lng: nextItem.lng!, label: nextItem.title }
+            : getDayAnchorCoord(activeDay.items);
+        const anchorCoord = userGpsCoords || (focusAnchor ? { lat: focusAnchor.lat, lng: focusAnchor.lng } : null);
+        const anchorLabel = userGpsCoords
+          ? isZh
+            ? '目前定位'
+            : 'Current GPS'
+          : focusAnchor?.label;
+        return (
+          <PullSpotSheet
+            trip={trip}
+            targetDayNumber={activeDay.dayNumber}
+            targetDayDate={activeDay.date}
+            anchorCoord={anchorCoord}
+            anchorLabel={anchorLabel}
+            lang={lang}
+            onPull={handlePullIntoActiveDay}
+            onClose={() => setShowPullSheet(false)}
+          />
+        );
+      })()}
     </div>
   );
 };

@@ -29,7 +29,7 @@ export const ACCESSIBILITY_OPTIONS: AccessibilityOption[] = [
     id: 'comfortable',
     label: '放大',
     badge: '115%',
-    description: '略為放大，輕鬆閱讀',
+    description: '字體略大',
     multiplier: 1.15,
   },
   {
@@ -43,7 +43,7 @@ export const ACCESSIBILITY_OPTIONS: AccessibilityOption[] = [
     id: 'presbyopia',
     label: '超大',
     badge: '150%',
-    description: '最大字體與高對比，輕鬆閱讀',
+    description: '最大字體與高對比',
     multiplier: 1.5,
   },
 ];

@@ -341,7 +341,7 @@ export const CategoryManageModal: React.FC<CategoryManageModalProps> = ({
         {/* 3. Built-in Default Categories (All Editable / Renameable + 1-Tap Restore) */}
         <IosInsetGroup
           header={`內建類別 (${defaultEntries.length}) · 可自由改名`}
-          footer="點擊右側鉛筆即可修改內建類別名稱（例如自訂分類稱呼），隨時可一鍵還原預設名稱。"
+          footer="點擊右側鉛筆即可修改內建類別名稱，可隨時還原預設名稱。"
         >
           {defaultEntries.map(([key, meta]) => {
             const customLabel = customCategoryLabels[key];

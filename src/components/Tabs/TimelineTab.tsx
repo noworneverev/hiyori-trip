@@ -67,6 +67,14 @@ import { getStoredTrips } from '../../utils/storage';
 import { triggerHaptic } from '../../utils/pwaUpdater';
 import { copyTextToClipboard } from '../../utils/clipboard';
 import { IosActionSheet, IosModalSheet, IosNavBar, IosInsetGroup } from '../UI/IosPrimitives';
+import { PullSpotSheet } from '../Modals/PullSpotSheet';
+import {
+  getDayAnchorCoord,
+  moveSpotToDay,
+  SpotMoveSource,
+  stashSpotToWishlist,
+  swapTripDays,
+} from '../../utils/itineraryOps';
 import {
   Calendar,
   Clock,
@@ -103,6 +111,8 @@ import {
   MoreHorizontal,
   Copy,
   CalendarArrowUp,
+  ArrowDownToLine,
+  ArrowLeftRight,
   GripVertical,
   ArrowRight,
   Phone,
@@ -122,6 +132,10 @@ interface TimelineTabProps {
   lang: Language;
   canEdit?: boolean;
   onUpdateTrip: (updatedTrip: Trip) => void;
+  onShowToast?: (
+    msg: string,
+    options?: { undoLabel?: string; onUndo?: () => void; durationMs?: number }
+  ) => void;
   onOpenAddItem: (dayNumber: number, suggestedStartTime?: string) => void;
   onOpenEditItem: (item: ItineraryItem, dayNumber: number) => void;
   isPickMode: boolean;
@@ -189,6 +203,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
   lang,
   canEdit = true,
   onUpdateTrip,
+  onShowToast,
   onOpenAddItem,
   onOpenEditItem,
   isPickMode,
@@ -267,9 +282,11 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
   const [dayThemeDraft, setDayThemeDraft] = useState('');
   const [dayNotesDraft, setDayNotesDraft] = useState('');
 
-  // Commercial Action Sheets: Spot More Menu, Move-to-Day Picker, Delete Spot Confirm, Delete Day Confirm
+  // Commercial Action Sheets: Spot More Menu, Move-to-Day Picker, Pull Spot Sheet, Swap Day Sheet, Delete Confirms
   const [actionMenuItem, setActionMenuItem] = useState<{ item: ItineraryItem; index: number } | null>(null);
   const [moveDayItem, setMoveDayItem] = useState<ItineraryItem | null>(null);
+  const [showPullSheet, setShowPullSheet] = useState(false);
+  const [showSwapDaySheet, setShowSwapDaySheet] = useState(false);
   const [confirmDeleteItem, setConfirmDeleteItem] = useState<ItineraryItem | null>(null);
   const [confirmDeleteDay, setConfirmDeleteDay] = useState<DayPlan | null>(null);
 
@@ -836,6 +853,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
     if (requireAuth && !requireAuth(handleApplyAutoRipple, isZh ? '自動重排當日時程' : 'Auto-recalculate times')) {
       return;
     }
+    const prevTripSnapshot = trip;
     const rippled = rippleDaySchedule(activeDay.items);
     const updatedDays = trip.days.map((day) =>
       day.dayNumber === activeDay.dayNumber ? { ...day, items: rippled } : day
@@ -843,6 +861,15 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
     triggerHaptic(10);
     onUpdateTrip({ ...trip, days: updatedDays, updatedAt: Date.now() });
     setRippleOfferDay(null);
+    onShowToast?.(
+      isZh ? `已重排 Day ${activeDay.dayNumber} 時間` : `Recalculated Day ${activeDay.dayNumber} times`,
+      {
+        onUndo: () => {
+          onUpdateTrip({ ...prevTripSnapshot, updatedAt: Date.now() });
+          onShowToast?.(isZh ? '已復原時間' : 'Undone');
+        },
+      }
+    );
   };
 
   // Stash an existing scheduled spot into the unscheduled Wishlist / Rainy-Day Backup Pool
@@ -851,25 +878,20 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
     if (requireAuth && !requireAuth(() => handleStashItemToWishlist(item), isZh ? '移至口袋備案' : 'Move to wishlist')) {
       return;
     }
-    const updatedDays = trip.days.map((day) =>
-      day.dayNumber === activeDay.dayNumber
-        ? { ...day, items: day.items.filter((it) => it.id !== item.id) }
-        : day
-    );
-    const stashed: ItineraryItem = {
-      ...item,
-      startTime: '',
-      endTime: undefined,
-      completed: false,
-    };
-    const nextWishlist = [stashed, ...(trip.wishlist || []).filter((w) => w.id !== item.id)];
+    const prevTripSnapshot = trip;
+    const result = stashSpotToWishlist(trip, activeDay.dayNumber, item.id);
+    if (!result) return;
     triggerHaptic(10);
-    onUpdateTrip({
-      ...trip,
-      days: updatedDays,
-      wishlist: nextWishlist,
-      updatedAt: Date.now(),
-    });
+    onUpdateTrip(result.updatedTrip);
+    onShowToast?.(
+      isZh ? `已將「${item.title}」移至口袋備案` : `Moved "${item.title}" to wishlist`,
+      {
+        onUndo: () => {
+          onUpdateTrip({ ...prevTripSnapshot, updatedAt: Date.now() });
+          onShowToast?.(isZh ? '已復原變更' : 'Undone');
+        },
+      }
+    );
   };
 
   // Promote a Wishlist item into a specific Day at its suggested next available time
@@ -878,31 +900,29 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
     if (requireAuth && !requireAuth(() => handlePromoteWishlistToDay(item, targetDayNum), isZh ? '將口袋景點排進行程' : 'Schedule wishlist spot')) {
       return;
     }
-    const targetDay = trip.days.find((d) => d.dayNumber === targetDayNum);
-    if (!targetDay) return;
-    const suggestedStart = item.startTime || getSuggestedNextStartTime(targetDay.items);
-    const scheduledItem: ItineraryItem = {
-      ...item,
-      startTime: suggestedStart,
-      completed: false,
-    };
-    const updatedDays = trip.days.map((day) =>
-      day.dayNumber === targetDayNum
-        ? { ...day, items: sortItineraryItemsByTime([...day.items, scheduledItem]) }
-        : day
+    const prevTripSnapshot = trip;
+    const result = moveSpotToDay(
+      trip,
+      { kind: 'wishlist', itemId: item.id },
+      targetDayNum,
+      { forceAppend: true }
     );
-    const nextWishlist = (trip.wishlist || []).filter((w) => w.id !== item.id);
+    if (!result) return;
     triggerHaptic(12);
-    onUpdateTrip({
-      ...trip,
-      days: updatedDays,
-      wishlist: nextWishlist,
-      updatedAt: Date.now(),
-    });
+    onUpdateTrip(result.updatedTrip);
     setPromoteWishlistItem(null);
     setSelectedDayNumber(targetDayNum);
-    setSelectedItemId(scheduledItem.id);
+    setSelectedItemId(result.movedItem.id);
     setTimelineViewMode('daily');
+    onShowToast?.(
+      isZh ? `已將「${item.title}」排入 Day ${targetDayNum}` : `Scheduled "${item.title}" to Day ${targetDayNum}`,
+      {
+        onUndo: () => {
+          onUpdateTrip({ ...prevTripSnapshot, updatedAt: Date.now() });
+          onShowToast?.(isZh ? '已復原變更' : 'Undone');
+        },
+      }
+    );
   };
 
   const handleDeleteWishlistItem = (itemId: string) => {
@@ -1052,33 +1072,110 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
     onUpdateTrip({ ...trip, days: updatedDays, updatedAt: Date.now() });
   };
 
-  // Commercial Workflow: Move spot to another Day
+  // Commercial Workflow: Move spot to another Day (collision-free smart time)
   const handleMoveItemToDay = (item: ItineraryItem, targetDayNumber: number) => {
     if (!canEdit || targetDayNumber === activeDay.dayNumber) {
       setMoveDayItem(null);
       return;
     }
-    const updatedDays = trip.days.map((d) => {
-      if (d.dayNumber === activeDay.dayNumber) {
-        return { ...d, items: d.items.filter((it) => it.id !== item.id) };
-      }
-      if (d.dayNumber === targetDayNumber) {
-        return { ...d, items: sortItineraryItemsByTime([...d.items, item]) };
-      }
-      return d;
-    });
-    const updatedMemories = (trip.memories || []).map((m) =>
-      m.spotId === item.id ? { ...m, dayNumber: targetDayNumber } : m
+    if (requireAuth && !requireAuth(() => handleMoveItemToDay(item, targetDayNumber), isZh ? '移動景點至其他天' : 'Move spot to another day')) {
+      return;
+    }
+    const prevTripSnapshot = trip;
+    const prevDayNum = activeDay.dayNumber;
+    const result = moveSpotToDay(
+      trip,
+      { kind: 'day', dayNumber: activeDay.dayNumber, itemId: item.id },
+      targetDayNumber,
+      { forceAppend: false }
     );
+    if (!result) {
+      setMoveDayItem(null);
+      return;
+    }
     triggerHaptic(12);
-    onUpdateTrip({
-      ...trip,
-      days: updatedDays,
-      memories: updatedMemories,
-      updatedAt: Date.now(),
-    });
+    onUpdateTrip(result.updatedTrip);
     setMoveDayItem(null);
     setSelectedDayNumber(targetDayNumber);
+    setSelectedItemId(result.movedItem.id);
+    onShowToast?.(
+      isZh ? `已將「${item.title}」移至 Day ${targetDayNumber}` : `Moved "${item.title}" to Day ${targetDayNumber}`,
+      {
+        onUndo: () => {
+          onUpdateTrip({ ...prevTripSnapshot, updatedAt: Date.now() });
+          setSelectedDayNumber(prevDayNum);
+          onShowToast?.(isZh ? '已復原變更' : 'Undone');
+        },
+      }
+    );
+  };
+
+  // Spontaneous Workflow: Pull a spot from another day or wishlist into the active day
+  const handlePullSpotToActiveDay = (source: SpotMoveSource) => {
+    if (!canEdit) return;
+    if (requireAuth && !requireAuth(() => handlePullSpotToActiveDay(source), isZh ? '從其他天移入景點' : 'Move spot into day')) {
+      return;
+    }
+    const prevTripSnapshot = trip;
+    const targetDayNum = activeDay.dayNumber;
+    const result = moveSpotToDay(trip, source, targetDayNum, { forceAppend: true });
+    if (!result) return;
+    const sourceText =
+      source.kind === 'wishlist' ? (isZh ? '口袋' : 'wishlist') : `D${source.dayNumber}`;
+    triggerHaptic(12);
+    onUpdateTrip(result.updatedTrip);
+    setShowPullSheet(false);
+    setSelectedItemId(result.movedItem.id);
+    onShowToast?.(
+      isZh
+        ? `已將「${result.movedItem.title}」從 ${sourceText} 移至 D${targetDayNum}`
+        : `Moved "${result.movedItem.title}" to D${targetDayNum}`,
+      {
+        onUndo: () => {
+          onUpdateTrip({ ...prevTripSnapshot, updatedAt: Date.now() });
+          onShowToast?.(isZh ? '已復原變更' : 'Undone');
+        },
+      }
+    );
+    window.setTimeout(() => {
+      document.getElementById(`spot-card-${result.movedItem.id}`)?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+    }, 120);
+  };
+
+  // Rainy-Day Workflow: Swap entire schedule (theme, notes, items) with another day while preserving dates
+  const handleSwapWithDay = (otherDayNumber: number) => {
+    if (!canEdit || otherDayNumber === activeDay.dayNumber) {
+      setShowSwapDaySheet(false);
+      return;
+    }
+    if (requireAuth && !requireAuth(() => handleSwapWithDay(otherDayNumber), isZh ? '對調兩天行程' : 'Swap two days')) {
+      return;
+    }
+    const prevTripSnapshot = trip;
+    const curDayNum = activeDay.dayNumber;
+    const swapped = swapTripDays(trip, curDayNum, otherDayNumber);
+    if (!swapped) {
+      setShowSwapDaySheet(false);
+      return;
+    }
+    triggerHaptic(12);
+    onUpdateTrip(swapped);
+    setShowSwapDaySheet(false);
+    setIsEditingDayHeader(false);
+    onShowToast?.(
+      isZh
+        ? `已對調 Day ${curDayNum} 與 Day ${otherDayNumber}`
+        : `Swapped Day ${curDayNum} and Day ${otherDayNumber}`,
+      {
+        onUndo: () => {
+          onUpdateTrip({ ...prevTripSnapshot, updatedAt: Date.now() });
+          onShowToast?.(isZh ? '已復原對調' : 'Undone');
+        },
+      }
+    );
   };
 
   const handleAddDay = () => {
@@ -1259,8 +1356,8 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
                 {isZh
-                  ? '這趟過往旅程以保存相片與足跡為主，已為您省略繁瑣的逐日空白行程表。'
-                  : 'This past trip focuses on photos and map footprints without an empty day-by-day schedule.'}
+                  ? '此為純相片紀錄旅程，未建立逐日行程。'
+                  : 'This trip focuses on photos and map footprints without a day-by-day schedule.'}
               </p>
             </div>
           </div>
@@ -1585,8 +1682,8 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
               {isZh
-                ? '目前這趟旅程還沒有任何天數，立即建立第 1 天開始安排精彩景點！'
-                : 'This trip has no days planned yet. Create Day 1 to start adding spots!'}
+                ? '目前尚無行程天數，建立第 1 天開始規劃。'
+                : 'This trip has no days planned yet. Create Day 1 to get started.'}
             </p>
           </div>
           {canEdit && (
@@ -1864,19 +1961,29 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                       placeholder="當日提醒事項或住宿／票券備註..."
                       className="w-full px-3 py-2 rounded-xl bg-[#FAFAFA] dark:bg-slate-900 border border-[#E4E4E7] dark:border-slate-700 text-[15px] sm:text-xs text-slate-700 dark:text-slate-200 outline-none focus:border-teal-600 resize-none"
                     />
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
                       {trip.days.length > 1 ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsEditingDayHeader(false);
-                            setConfirmDeleteDay(activeDay);
-                          }}
-                          className="min-h-[38px] px-3 py-1.5 rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-bold text-xs flex items-center gap-1 cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>刪除此天</span>
-                        </button>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <button
+                            type="button"
+                            onClick={() => setShowSwapDaySheet(true)}
+                            className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-200 font-semibold text-xs flex items-center gap-1.5 transition cursor-pointer"
+                          >
+                            <ArrowLeftRight className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
+                            <span>{isZh ? '與其他天對調' : 'Swap day'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsEditingDayHeader(false);
+                              setConfirmDeleteDay(activeDay);
+                            }}
+                            className="min-h-[38px] px-3 py-1.5 rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-bold text-xs flex items-center gap-1 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>刪除此天</span>
+                          </button>
+                        </div>
                       ) : (
                         <span />
                       )}
@@ -1893,8 +2000,8 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                 ) : (
                   <div className="space-y-1.5">
                     {/* Top Row: Meta + Primary CTA (keeps title, notes & stats 100% full width on narrow mobile!) */}
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-1.5 flex-wrap text-xs text-slate-500 dark:text-slate-400 pt-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="flex items-center gap-1.5 flex-wrap text-xs text-slate-500 dark:text-slate-400 min-w-0">
                         <span className="font-extrabold font-mono tabular-nums text-teal-700 dark:text-teal-400">
                           Day {activeDay.dayNumber}
                         </span>
@@ -1936,14 +2043,27 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                       </div>
 
                       {canEdit && (
-                        <button
-                          type="button"
-                          onClick={() => onOpenAddItem(activeDay.dayNumber, getSuggestedNextStartTime(activeDay.items))}
-                          className="min-h-[38px] px-3.5 py-2 bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition active:scale-95 shrink-0 cursor-pointer"
-                        >
-                          <Plus className="w-4 h-4" />
-                          <span>{t.addSpot}</span>
-                        </button>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {(trip.days.length > 1 || wishlistItems.length > 0) && (
+                            <button
+                              type="button"
+                              onClick={() => setShowPullSheet(true)}
+                              className="min-h-[38px] px-2.5 sm:px-3 py-2 bg-white hover:bg-zinc-50 dark:bg-[#0A0A0B] dark:hover:bg-zinc-900 text-zinc-700 dark:text-zinc-200 border border-zinc-200/90 dark:border-zinc-800 rounded-lg text-xs font-medium flex items-center justify-center gap-1 transition active:scale-95 shrink-0 cursor-pointer"
+                              title={isZh ? '從其他天或口袋名單移入景點至此天' : 'Move a spot from another day or wishlist'}
+                            >
+                              <ArrowDownToLine className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400 shrink-0" />
+                              <span>{isZh ? '調入景點' : 'Move in'}</span>
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => onOpenAddItem(activeDay.dayNumber, getSuggestedNextStartTime(activeDay.items))}
+                            className="min-h-[38px] px-3.5 py-2 bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition active:scale-95 shrink-0 cursor-pointer"
+                          >
+                            <Plus className="w-4 h-4" />
+                            <span>{t.addSpot}</span>
+                          </button>
+                        </div>
                       )}
                     </div>
 
@@ -1957,7 +2077,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                           type="button"
                           onClick={handleStartEditDayHeader}
                           className="w-7 h-7 rounded-lg flex items-center justify-center text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 shrink-0 transition cursor-pointer"
-                          title="編輯當日主題與備註"
+                          title={isZh ? '編輯主題、備註或與其他天對調' : 'Edit theme, notes, or swap day'}
                           aria-label="編輯當日主題"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
@@ -2112,14 +2232,26 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                     {isZh ? '這一天尚無行程安排' : 'No schedule yet.'}
                   </p>
                   {canEdit && (
-                    <button
-                      type="button"
-                      onClick={() => onOpenAddItem(activeDay.dayNumber, '09:00')}
-                      className="mt-3 min-h-[38px] px-4 py-1.5 bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>{t.addSpot}</span>
-                    </button>
+                    <div className="mt-3 flex items-center justify-center gap-2 flex-wrap">
+                      <button
+                        type="button"
+                        onClick={() => onOpenAddItem(activeDay.dayNumber, '09:00')}
+                        className="min-h-[38px] px-4 py-1.5 bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>{t.addSpot}</span>
+                      </button>
+                      {(trip.days.length > 1 || wishlistItems.length > 0) && (
+                        <button
+                          type="button"
+                          onClick={() => setShowPullSheet(true)}
+                          className="min-h-[38px] px-3.5 py-1.5 bg-white hover:bg-zinc-50 dark:bg-[#0A0A0B] dark:hover:bg-zinc-900 text-zinc-700 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-800 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <ArrowDownToLine className="w-3.5 h-3.5 text-zinc-500" />
+                          <span>{isZh ? '從其他天／口袋移入' : 'Move from other days'}</span>
+                        </button>
+                      )}
+                    </div>
                   )}
                 </div>
               ) : (
@@ -2605,7 +2737,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                   })}
 
                   {canEdit && (
-                    <div className="pt-3 pl-8 sm:pl-9">
+                    <div className="pt-3 pl-8 sm:pl-9 flex items-center gap-5 flex-wrap">
                       <button
                         type="button"
                         onClick={() => onOpenAddItem(activeDay.dayNumber, getSuggestedNextStartTime(activeDay.items))}
@@ -2614,6 +2746,16 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                         <Plus className="w-3.5 h-3.5" />
                         <span>{isZh ? `新增第 ${activeDay.items.length + 1} 站` : 'Add stop'}</span>
                       </button>
+                      {(trip.days.length > 1 || wishlistItems.length > 0) && (
+                        <button
+                          type="button"
+                          onClick={() => setShowPullSheet(true)}
+                          className="inline-flex items-center gap-1.5 py-2 text-xs font-medium text-zinc-500 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white transition cursor-pointer"
+                        >
+                          <ArrowDownToLine className="w-3.5 h-3.5" />
+                          <span>{isZh ? '從其他天／口袋移入' : 'Move from other days'}</span>
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>
@@ -2920,6 +3062,46 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
         />
       )}
 
+      {/* Pull Spot from Other Days or Wishlist Sheet */}
+      {showPullSheet && (() => {
+        const dayAnchor = getDayAnchorCoord(activeDay.items);
+        return (
+          <PullSpotSheet
+            trip={trip}
+            targetDayNumber={activeDay.dayNumber}
+            targetDayDate={activeDay.date}
+            anchorCoord={dayAnchor ? { lat: dayAnchor.lat, lng: dayAnchor.lng } : null}
+            anchorLabel={dayAnchor?.label}
+            lang={lang}
+            onPull={handlePullSpotToActiveDay}
+            onClose={() => setShowPullSheet(false)}
+          />
+        );
+      })()}
+
+      {/* Swap Entire Day Schedule Sheet (Rainy-Day Swap) */}
+      {showSwapDaySheet && (
+        <IosActionSheet
+          onClose={() => setShowSwapDaySheet(false)}
+          title={
+            isZh
+              ? `將 Day ${activeDay.dayNumber} 與哪一天對調？`
+              : `Swap Day ${activeDay.dayNumber} with which day?`
+          }
+          message={
+            isZh
+              ? '整天的主題、備註與景點會互相對調，各天日期保持不變。'
+              : 'Themes, notes, and stops swap between the two days while calendar dates stay fixed.'
+          }
+          options={trip.days
+            .filter((d) => d.dayNumber !== activeDay.dayNumber)
+            .map((d) => ({
+              label: `Day ${d.dayNumber} · ${formatMonthDaySlash(d.date)}${d.theme ? ` (${d.theme})` : ''} · ${d.items.length}${isZh ? ' 站' : ' stops'}`,
+              onClick: () => handleSwapWithDay(d.dayNumber),
+            }))}
+        />
+      )}
+
       {/* Confirm Delete Spot Sheet (protects attached memories from accidental 1-tap loss!) */}
       {confirmDeleteItem && (
         <IosActionSheet
@@ -3120,7 +3302,6 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
             <div className="p-3.5 sm:p-4 bg-[#161618] text-white flex items-center justify-between gap-3 border-t border-slate-800">
               <div className="space-y-0.5 min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-base">{overlaySpotPhoto.item.memoryMood || '✨'}</span>
                   <h4 className="font-bold text-sm text-white truncate">{overlaySpotPhoto.item.title}</h4>
                 </div>
                 {(overlaySpotPhoto.item.notes || overlaySpotPhoto.item.memoryNotes) && (
