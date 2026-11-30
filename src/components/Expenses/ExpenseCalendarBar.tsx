@@ -228,42 +228,22 @@ export const ExpenseCalendarBar: React.FC<ExpenseCalendarBarProps> = ({
 
   return (
     <div className="border-b border-zinc-200/80 dark:border-zinc-800/80 pb-2.5">
-      {/* Flat Single-Row Date Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <button
-            type="button"
-            onClick={() => setIsExpanded((v) => !v)}
-            className="min-h-[34px] px-2.5 py-1 rounded-lg border border-zinc-200/90 dark:border-zinc-800 bg-white dark:bg-[#0A0A0B] hover:bg-zinc-50 dark:hover:bg-zinc-900 text-xs font-medium text-zinc-800 dark:text-zinc-200 inline-flex items-center gap-1.5 transition cursor-pointer shrink-0"
-            aria-expanded={isExpanded}
-            title={isExpanded ? '收合月曆' : '展開月曆選擇日期'}
-          >
-            <Calendar className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
-            <span>{isExpanded ? '收合月曆' : '日曆'}</span>
-            {isExpanded ? <ChevronUp className="w-3.5 h-3.5 text-zinc-400" /> : <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />}
-          </button>
-
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5 flex-wrap text-xs">
-              <span className="font-medium text-zinc-900 dark:text-zinc-100 truncate">
-                {activeSummaryInfo.label}
-              </span>
-              {activeSummaryInfo.subLabel && (
-                <span className="text-[11px] text-zinc-400 dark:text-zinc-500 font-mono tabular-nums">
-                  · {activeSummaryInfo.subLabel}
-                </span>
-              )}
-              {activeSummaryInfo.amount !== null && (
-                <span className="text-[11px] font-medium font-mono tabular-nums text-zinc-600 dark:text-zinc-300">
-                  · {formatCurrencyAmount(activeSummaryInfo.amount, baseCurrency)}
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
+      {/* Flat Single-Row Date Bar (Keeps arrows aligned on top row even at 150% mobile scale) */}
+      <div className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1.5">
+        <button
+          type="button"
+          onClick={() => setIsExpanded((v) => !v)}
+          className="min-h-[34px] px-2.5 py-1 rounded-lg border border-zinc-200/90 dark:border-zinc-800 bg-white dark:bg-[#0A0A0B] hover:bg-zinc-50 dark:hover:bg-zinc-900 text-xs font-medium text-zinc-800 dark:text-zinc-200 inline-flex items-center gap-1.5 transition cursor-pointer shrink-0 order-1"
+          aria-expanded={isExpanded}
+          title={isExpanded ? '收合月曆' : '展開月曆選擇日期'}
+        >
+          <Calendar className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
+          <span>{isExpanded ? '收合月曆' : '日曆'}</span>
+          {isExpanded ? <ChevronUp className="w-3.5 h-3.5 text-zinc-400" /> : <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />}
+        </button>
 
         {/* Right Controls: Quiet Prev/Next Day + View All */}
-        <div className="flex items-center gap-1 shrink-0 ml-auto">
+        <div className="flex items-center gap-1 shrink-0 order-2 sm:order-3 sm:ml-auto">
           <button
             type="button"
             onClick={() => handleStepDay(-1)}
@@ -292,6 +272,24 @@ export const ExpenseCalendarBar: React.FC<ExpenseCalendarBarProps> = ({
               <span>看全部</span>
             </button>
           )}
+        </div>
+
+        <div className="min-w-0 basis-full sm:basis-auto sm:flex-1 order-3 sm:order-2">
+          <div className="flex items-center gap-1.5 flex-wrap text-xs">
+            <span className="font-medium text-zinc-900 dark:text-zinc-100 truncate">
+              {activeSummaryInfo.label}
+            </span>
+            {activeSummaryInfo.subLabel && (
+              <span className="text-[11px] text-zinc-400 dark:text-zinc-500 font-mono tabular-nums">
+                · {activeSummaryInfo.subLabel}
+              </span>
+            )}
+            {activeSummaryInfo.amount !== null && (
+              <span className="text-[11px] font-medium font-mono tabular-nums text-zinc-600 dark:text-zinc-300">
+                · {formatCurrencyAmount(activeSummaryInfo.amount, baseCurrency)}
+              </span>
+            )}
+          </div>
         </div>
       </div>
 

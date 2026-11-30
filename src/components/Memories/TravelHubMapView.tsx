@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { attachEditorialTileLayer } from '../../utils/mapTiles';
 import { Language } from '../../utils/i18n';
 import { formatDateSlash } from '../../utils/date';
 import { getGoogleMapsNavigationUrl } from '../../utils/geo';
@@ -163,13 +164,10 @@ export const TravelHubMapView: React.FC<TravelHubMapViewProps> = ({
       center: [35.6762, 139.6503],
       zoom: 5,
       zoomControl: true,
-      attributionControl: true,
+      attributionControl: false,
     });
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap',
-      maxZoom: 19,
-    }).addTo(map);
+    const detachTiles = attachEditorialTileLayer(map);
 
     const hotspotLayer = L.layerGroup().addTo(map);
     const markersLayer = L.layerGroup().addTo(map);
@@ -189,6 +187,7 @@ export const TravelHubMapView: React.FC<TravelHubMapViewProps> = ({
 
     return () => {
       clearTimeout(resizeTimer);
+      detachTiles();
       observer.disconnect();
       map.remove();
       mapRef.current = null;

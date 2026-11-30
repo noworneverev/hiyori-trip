@@ -1,12 +1,13 @@
 /**
  * Accessibility Utility: Typography & Display Scaling Engine
- * Supports 3 text scale tiers aligned strictly with src/index.css:
+ * Supports 4 text scale tiers aligned strictly with src/index.css:
  * - normal (100%): Standard layout
- * - comfortable (110%): Enlarged text for comfortable reading
- * - senior (122%): Extra large text with enhanced contrast
+ * - comfortable (115%): Slightly enlarged for comfortable reading
+ * - senior (130%): Large text with enhanced contrast
+ * - presbyopia (150%): Extra-large presbyopia-friendly text, high contrast, generous spacing
  */
 
-export type AccessibilityScale = 'normal' | 'comfortable' | 'senior';
+export type AccessibilityScale = 'normal' | 'comfortable' | 'senior' | 'presbyopia';
 
 export interface AccessibilityOption {
   id: AccessibilityScale;
@@ -21,22 +22,29 @@ export const ACCESSIBILITY_OPTIONS: AccessibilityOption[] = [
     id: 'normal',
     label: '標準',
     badge: '100%',
-    description: '預設文字大小',
+    description: '預設大小',
     multiplier: 1.0,
   },
   {
     id: 'comfortable',
     label: '放大',
-    badge: '110%',
-    description: '字體適度放大，閱讀輕鬆',
-    multiplier: 1.1,
+    badge: '115%',
+    description: '略為放大，輕鬆閱讀',
+    multiplier: 1.15,
   },
   {
     id: 'senior',
     label: '特大',
-    badge: '122%',
-    description: '特大字體與高對比顯示',
-    multiplier: 1.22,
+    badge: '130%',
+    description: '大字體與高對比',
+    multiplier: 1.3,
+  },
+  {
+    id: 'presbyopia',
+    label: '超大',
+    badge: '150%',
+    description: '最大字體與高對比，輕鬆閱讀',
+    multiplier: 1.5,
   },
 ];
 
@@ -46,7 +54,12 @@ export function getSavedAccessibilityScale(): AccessibilityScale {
   if (typeof window === 'undefined') return 'normal';
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved === 'normal' || saved === 'comfortable' || saved === 'senior') {
+    if (
+      saved === 'normal' ||
+      saved === 'comfortable' ||
+      saved === 'senior' ||
+      saved === 'presbyopia'
+    ) {
       return saved;
     }
   } catch (e) {

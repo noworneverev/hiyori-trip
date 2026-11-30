@@ -722,6 +722,7 @@ function normalizeTripData(
     coverGradient: data.coverGradient || 'from-emerald-600 via-teal-600 to-cyan-700',
     notes: data.notes || '',
     days: data.days || [],
+    wishlist: data.wishlist || [],
     packingList: data.packingList || [],
     todos: data.todos || [],
     expenses: data.expenses || [],
@@ -948,6 +949,7 @@ export async function saveTripToCloud(userId: string, trip: Trip): Promise<Trip>
       coverGradient: lightweightTrip.coverGradient || 'from-emerald-600 via-teal-600 to-cyan-700',
       notes: lightweightTrip.notes || '',
       days: lightweightTrip.days || [],
+      wishlist: lightweightTrip.wishlist || [],
       packingList: lightweightTrip.packingList || [],
       todos: lightweightTrip.todos || [],
       expenses: lightweightTrip.expenses || [],
@@ -1087,6 +1089,7 @@ export async function publishSharedTrip(trip: Trip, ownerUid?: string): Promise<
       coverGradient: lightweightTrip.coverGradient || 'from-emerald-600 via-teal-600 to-cyan-700',
       notes: lightweightTrip.notes || '',
       days: lightweightTrip.days || [],
+      wishlist: lightweightTrip.wishlist || [],
       packingList: lightweightTrip.packingList || [],
       todos: lightweightTrip.todos || [],
       expenses: lightweightTrip.expenses || [],
@@ -1275,6 +1278,7 @@ export async function enableTripCollaboration(trip: Trip, currentUser?: User | n
       coverGradient: lightweightTrip.coverGradient || 'from-emerald-600 via-teal-600 to-cyan-700',
       notes: lightweightTrip.notes || '',
       days: lightweightTrip.days || [],
+      wishlist: lightweightTrip.wishlist || [],
       packingList: lightweightTrip.packingList || [],
       todos: lightweightTrip.todos || [],
       expenses: lightweightTrip.expenses || [],
@@ -1468,6 +1472,15 @@ export function mergeTrips(local: Trip, remote: Trip): Trip {
   });
   const mergedMemories = Array.from(memoryMap.values());
 
+  // Merge wishlist items by ID honoring tombstones
+  const wishlistMap = new Map(
+    (older.wishlist || []).filter((w) => !isDeleted(w.id)).map((w) => [w.id, w])
+  );
+  (newer.wishlist || []).forEach((w) => {
+    if (!isDeleted(w.id)) wishlistMap.set(w.id, w);
+  });
+  const mergedWishlist = Array.from(wishlistMap.values());
+
   // Merge bookings by ID honoring tombstones
   const bookingMap = new Map(
     (older.bookings || []).filter((b) => !isDeleted(b.id)).map((b) => [b.id, b])
@@ -1513,6 +1526,7 @@ export function mergeTrips(local: Trip, remote: Trip): Trip {
     ...older,
     ...(cleanNewer as Partial<Trip>),
     days: mergedDays,
+    wishlist: mergedWishlist,
     todos: mergedTodos,
     packingList: mergedPacking,
     expenses: mergedExpenses,
@@ -1588,6 +1602,7 @@ export async function syncCollaborativeTrip(
       coverGradient: tripToSave.coverGradient || 'from-emerald-600 via-teal-600 to-cyan-700',
       notes: tripToSave.notes || '',
       days: tripToSave.days || [],
+      wishlist: tripToSave.wishlist || [],
       packingList: tripToSave.packingList || [],
       todos: tripToSave.todos || [],
       expenses: tripToSave.expenses || [],

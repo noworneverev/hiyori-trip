@@ -502,7 +502,7 @@ export const AppMenu: React.FC<AppMenuProps> = ({
 
       {/* Desktop Popover Menu */}
       {isOpen && !isMobile && (
-        <div className="absolute right-0 top-full mt-2 w-[340px] max-h-[84dvh] flex flex-col overflow-hidden bg-[#FAFAFA] dark:bg-[#0C0C0E] rounded-3xl shadow-2xl border border-[#E4E4E7] dark:border-slate-800 z-50 animate-in fade-in zoom-in-95 duration-150 text-xs">
+        <div className="absolute right-0 top-full mt-2 w-[min(92vw,24rem)] max-h-[84dvh] flex flex-col overflow-hidden bg-[#FAFAFA] dark:bg-[#0C0C0E] rounded-3xl shadow-2xl border border-[#E4E4E7] dark:border-slate-800 z-50 animate-in fade-in zoom-in-95 duration-150 text-xs">
           <div className="px-4 py-3 border-b border-[#E4E4E7] dark:border-slate-800 bg-white/90 dark:bg-[#161618]/90 flex items-center justify-between shrink-0">
             <div>
               <p className="font-bold text-xs text-slate-900 dark:text-slate-100">

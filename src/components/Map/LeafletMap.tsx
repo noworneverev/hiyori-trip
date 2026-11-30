@@ -3,6 +3,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { ItineraryItem } from '../../types/itinerary';
 import { getGoogleMapsNavigationUrl, isValidCoordinate } from '../../utils/geo';
+import { attachEditorialTileLayer } from '../../utils/mapTiles';
 import { sanitizeExternalUrl } from '../../utils/url';
 import { useModalLayer } from '../../hooks/useModalHistory';
 import { MapPin, Lock, Unlock, Maximize2, X } from 'lucide-react';
@@ -19,6 +20,10 @@ function escapeHtml(str?: string | number | null): string {
 
 interface LeafletMapProps {
   items: ItineraryItem[];
+  wishlistItems?: ItineraryItem[];
+  onPromoteWishlistItem?: (item: ItineraryItem) => void;
+  activeDayLabel?: string;
+  isWishlistMode?: boolean;
   selectedItemId?: string | null;
   onSelectItem?: (item: ItineraryItem) => void;
   isPickMode?: boolean;
@@ -79,6 +84,10 @@ function buildSpiderfiedCoords(
 
 export const LeafletMap: React.FC<LeafletMapProps> = ({
   items,
+  wishlistItems = [],
+  onPromoteWishlistItem,
+  activeDayLabel,
+  isWishlistMode = false,
   selectedItemId,
   onSelectItem,
   isPickMode = false,
@@ -90,6 +99,7 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
+  const wishlistLayerRef = useRef<L.LayerGroup | null>(null);
   const markersByIdRef = useRef<Map<string, { marker: L.Marker; lat: number; lng: number; displayNumber: number; item: ItineraryItem }>>(new Map());
   const routeLineRef = useRef<L.Polyline | null>(null);
   const pickMarkerRef = useRef<L.Marker | null>(null);
@@ -104,6 +114,8 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
   onSelectItemRef.current = onSelectItem;
   const onPickLocationRef = useRef(onPickLocation);
   onPickLocationRef.current = onPickLocation;
+  const onPromoteWishlistRef = useRef(onPromoteWishlistItem);
+  onPromoteWishlistRef.current = onPromoteWishlistItem;
 
   // Prevent mobile scroll-trap: start locked on coarse touch devices until tapped or in pick mode
   const [isTouchDevice] = useState<boolean>(() => isCoarseTouchDevice());
@@ -120,22 +132,48 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
     return out;
   }, [items]);
 
+  const validWishlistItems = useMemo(
+    () => wishlistItems.filter((item) => isValidCoordinate(item.lat, item.lng)),
+    [wishlistItems]
+  );
+
   const buildMarkerIcon = (item: ItineraryItem, displayNumber: number, isSelected: boolean) => {
-    const color = CATEGORY_COLORS[item.category] || '#0d9488';
+    const color = CATEGORY_COLORS[item.category] || '#18181b';
     const safeTitle = escapeHtml(item.title);
-    // Only pin the text label permanently for the active spot so dense clusters never collide
     const showLabelAlways = isSelected;
+    if (isWishlistMode) {
+      return L.divIcon({
+        className: 'custom-itinerary-marker',
+        html: `
+          <div class="relative flex flex-col items-center group cursor-pointer" style="width:128px;margin-left:-44px;">
+            <div class="px-2 py-0.5 mb-0.5 rounded-md text-[11px] font-semibold bg-white/95 dark:bg-zinc-900/95 text-zinc-900 dark:text-zinc-100 shadow-md border border-zinc-200 dark:border-zinc-700 truncate max-w-[124px] pointer-events-none transition-opacity ${
+              showLabelAlways ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+            }">
+              ${safeTitle}
+            </div>
+            <div class="w-7 h-7 rounded-full bg-white dark:bg-zinc-900 text-zinc-950 dark:text-zinc-100 flex items-center justify-center font-semibold text-[11px] shadow-md border-2 border-dashed border-zinc-900 dark:border-zinc-200 transition-transform transform ${
+              isSelected ? 'scale-125 ring-2 ring-zinc-900/40 dark:ring-white/40' : 'hover:scale-110'
+            }">
+              ${displayNumber}
+            </div>
+          </div>
+        `,
+        iconSize: [40, 48],
+        iconAnchor: [20, 44],
+        popupAnchor: [0, -42],
+      });
+    }
     return L.divIcon({
       className: 'custom-itinerary-marker',
       html: `
         <div class="relative flex flex-col items-center group cursor-pointer" style="width:128px;margin-left:-44px;">
-          <div class="px-2 py-0.5 mb-0.5 rounded-md text-[11px] font-bold bg-white/95 dark:bg-slate-900/95 text-slate-800 dark:text-slate-100 shadow-md border border-slate-200 dark:border-slate-700 truncate max-w-[124px] pointer-events-none transition-opacity ${
+          <div class="px-2 py-0.5 mb-0.5 rounded-md text-[11px] font-semibold bg-white/95 dark:bg-zinc-900/95 text-zinc-900 dark:text-zinc-100 shadow-md border border-zinc-200 dark:border-zinc-700 truncate max-w-[124px] pointer-events-none transition-opacity ${
             showLabelAlways ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
           }">
             ${displayNumber}. ${safeTitle}
           </div>
-          <div style="background-color: ${color};" class="w-8 h-8 rounded-full text-white flex items-center justify-center font-black text-xs shadow-lg border-2 border-white dark:border-slate-900 transition-transform transform ${
-            isSelected ? 'scale-125 ring-4 ring-teal-400 marker-pulse' : 'hover:scale-110'
+          <div style="background-color: ${color};" class="w-8 h-8 rounded-full text-white flex items-center justify-center font-semibold text-xs shadow-md border-2 border-white dark:border-zinc-900 transition-transform transform ${
+            isSelected ? 'scale-125 ring-4 ring-zinc-900/30 dark:ring-white/30 marker-pulse' : 'hover:scale-110'
           }">
             ${displayNumber}
           </div>
@@ -148,7 +186,27 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
     });
   };
 
-  // Initialize Map once
+  const buildWishlistOverlayIcon = (item: ItineraryItem) => {
+    const safeTitle = escapeHtml(item.title);
+    return L.divIcon({
+      className: 'custom-wishlist-marker',
+      html: `
+        <div class="relative flex flex-col items-center group cursor-pointer" style="width:124px;margin-left:-48px;">
+          <div class="px-2 py-0.5 mb-0.5 rounded-md text-[10px] font-medium bg-white/95 dark:bg-zinc-900/95 text-zinc-700 dark:text-zinc-200 shadow-sm border border-zinc-200 dark:border-zinc-700 truncate max-w-[120px] pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity">
+            口袋 · ${safeTitle}
+          </div>
+          <div class="w-5 h-5 rounded-full bg-white/95 dark:bg-zinc-900/95 text-zinc-900 dark:text-zinc-100 flex items-center justify-center shadow-sm border-2 border-dashed border-zinc-700 dark:border-zinc-300 group-hover:scale-115 transition-transform">
+            <span class="w-1.5 h-1.5 rounded-full bg-zinc-700 dark:bg-zinc-300"></span>
+          </div>
+        </div>
+      `,
+      iconSize: [28, 38],
+      iconAnchor: [14, 34],
+      popupAnchor: [0, -30],
+    });
+  };
+
+  // Initialize Map once with CartoDB Voyager (Light) / Dark Matter (Dark) editorial tiles
   useEffect(() => {
     if (!mapContainerRef.current || mapInstanceRef.current) return;
 
@@ -161,20 +219,11 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
       tapHold: false,
     });
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      subdomains: ['a', 'b', 'c'],
-    }).addTo(map);
+    const detachTiles = attachEditorialTileLayer(map);
 
-    L.control
-      .attribution({
-        prefix: false,
-        position: 'bottomright',
-      })
-      .addAttribution('© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>')
-      .addTo(map);
-
+    const wishlistGroup = L.layerGroup().addTo(map);
     const markersGroup = L.layerGroup().addTo(map);
+    wishlistLayerRef.current = wishlistGroup;
     markersLayerRef.current = markersGroup;
     mapInstanceRef.current = map;
 
@@ -184,10 +233,12 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
     resizeObserver.observe(mapContainerRef.current);
 
     return () => {
+      detachTiles();
       resizeObserver.disconnect();
       map.remove();
       mapInstanceRef.current = null;
       markersLayerRef.current = null;
+      wishlistLayerRef.current = null;
       markersByIdRef.current.clear();
     };
   }, []);
@@ -331,18 +382,18 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
       markersByIdRef.current.set(item.id, { marker, lat, lng, displayNumber, item });
     });
 
-    if (rawRouteLatLngs.length > 1) {
+    if (!isWishlistMode && rawRouteLatLngs.length > 1) {
       const polyline = L.polyline(rawRouteLatLngs, {
         color: '#27272a',
-        weight: 3,
-        opacity: 0.72,
-        dashArray: '6, 8',
+        weight: 2.5,
+        opacity: 0.68,
+        dashArray: '5, 7',
       }).addTo(map);
       routeLineRef.current = polyline;
     }
 
     // Fit map ONLY when the day's coordinate geometry changes (never reset user zoom when checking off spots!)
-    const coordSignature = validIndexedItems
+    const coordSignature = `${isWishlistMode ? 'w:' : 'd:'}` + validIndexedItems
       .map((e) => `${e.item.id}:${e.item.lat?.toFixed(5)}:${e.item.lng?.toFixed(5)}`)
       .join('|');
     if (coordSignature !== lastFittedSignatureRef.current) {
@@ -350,7 +401,66 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
       const bounds = L.latLngBounds(rawRouteLatLngs);
       map.fitBounds(bounds, { padding: [44, 44], maxZoom: 16 });
     }
-  }, [validIndexedItems]);
+  }, [validIndexedItems, isWishlistMode]);
+
+  // Render Unscheduled Wishlist / Rainy-Day Backup Overlay Pins (hollow dashed rings)
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    const wishlistGroup = wishlistLayerRef.current;
+    if (!map || !wishlistGroup) return;
+
+    wishlistGroup.clearLayers();
+    if (isWishlistMode || validWishlistItems.length === 0) return;
+
+    validWishlistItems.forEach((item) => {
+      const marker = L.marker([item.lat!, item.lng!], {
+        icon: buildWishlistOverlayIcon(item),
+        zIndexOffset: -50,
+      });
+
+      const safeTitle = escapeHtml(item.title);
+      const safeLocation = escapeHtml(item.locationName || item.address);
+      const safeNotes = escapeHtml(item.notes);
+      const googleMapsUrl = escapeHtml(sanitizeExternalUrl(getGoogleMapsNavigationUrl(item)) || '#');
+      const dayLabel = escapeHtml(activeDayLabel || '這一天');
+
+      const popupContent = document.createElement('div');
+      popupContent.className = 'p-3 text-zinc-800 dark:text-zinc-100 text-xs w-[240px]';
+      popupContent.innerHTML = `
+        <div class="text-[10px] font-medium uppercase tracking-wider text-zinc-400 mb-0.5">口袋備案</div>
+        <div class="font-semibold text-sm text-zinc-950 dark:text-white pb-1.5 mb-2 border-b border-zinc-100 dark:border-zinc-800 truncate">${safeTitle}</div>
+        <div class="text-[11px] text-zinc-500 dark:text-zinc-400 space-y-1 mb-2.5">
+          ${safeLocation ? `<div class="truncate text-zinc-700 dark:text-zinc-200">${safeLocation}</div>` : ''}
+          ${safeNotes ? `<div class="line-clamp-2">${safeNotes}</div>` : ''}
+        </div>
+        <div class="pt-2 border-t border-zinc-100 dark:border-zinc-800 flex items-center gap-1.5">
+          ${
+            onPromoteWishlistRef.current
+              ? `<button type="button" data-promote-wishlist="true" style="background-color: #18181b; color: #ffffff;" class="flex-1 py-1.5 px-2.5 rounded-lg font-medium text-[11px] hover:opacity-90 transition cursor-pointer">排進 ${dayLabel}</button>`
+              : ''
+          }
+          <a href="${googleMapsUrl}" target="_blank" rel="noopener noreferrer" class="py-1.5 px-2.5 rounded-lg border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 font-medium text-[11px] text-center hover:bg-zinc-50 dark:hover:bg-zinc-800 transition" style="text-decoration: none;">導航</a>
+        </div>
+      `;
+
+      const promoteBtn = popupContent.querySelector<HTMLButtonElement>('[data-promote-wishlist="true"]');
+      if (promoteBtn) {
+        promoteBtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          marker.closePopup();
+          onPromoteWishlistRef.current?.(item);
+        });
+      }
+
+      marker.bindPopup(popupContent, {
+        maxWidth: 260,
+        autoPanPaddingTopLeft: L.point(16, 64),
+        autoPanPaddingBottomRight: L.point(16, 24),
+      });
+
+      wishlistGroup.addLayer(marker);
+    });
+  }, [validWishlistItems, isWishlistMode, activeDayLabel]);
 
   // Smoothly update selected highlight & pan WITHOUT rebuilding markers or wiping zoom
   useEffect(() => {
@@ -442,15 +552,14 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
       )}
 
       {/* Empty coordinates notice (guards validIndexedItems, not just items.length) */}
-      {validIndexedItems.length === 0 && !isPickMode && (
-        <div className="absolute inset-0 flex items-center justify-center bg-[#FAFAFA]/90 dark:bg-[#0C0C0E]/85 backdrop-blur-[2px] z-[440] p-4 text-center">
+      {validIndexedItems.length === 0 && (isWishlistMode || validWishlistItems.length === 0) && !isPickMode && (
+        <div className="absolute inset-0 flex items-center justify-center bg-zinc-50/90 dark:bg-[#0A0A0B]/85 backdrop-blur-[2px] z-[440] p-4 text-center">
           <div className="max-w-xs">
-            <div className="w-10 h-10 rounded-2xl bg-slate-200/80 dark:bg-slate-800 flex items-center justify-center mx-auto mb-2 text-slate-500 dark:text-slate-400">
-              <MapPin className="w-5 h-5" />
-            </div>
-            <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">當天尚無座標景點</p>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-              編輯景點時搜尋地址或點選地圖座標，即可自動繪製當日路線！
+            <p className="text-xs font-medium text-zinc-800 dark:text-zinc-200">
+              {isWishlistMode ? '口袋名單尚無座標點位' : '當天尚無座標景點'}
+            </p>
+            <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">
+              編輯景點時貼上 Google Maps 連結或選取座標，即可在地圖顯示位置。
             </p>
           </div>
         </div>

@@ -1593,6 +1593,32 @@ export default function App() {
       memoryPhotos: sanitizedPhotos.length > 0 ? sanitizedPhotos : undefined,
     };
 
+    // dayNumber === 0 targets the unscheduled Wishlist / Rainy-Day Backup Pool
+    if (dayNumber === 0) {
+      const currentWishlist = latestTrip.wishlist || [];
+      const nextWishlist: ItineraryItem[] = existingId
+        ? currentWishlist.map((w) => (w.id === existingId ? { ...sanitizedItemData, id: existingId } : w))
+        : [
+            {
+              ...sanitizedItemData,
+              id: `wish-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            },
+            ...currentWishlist,
+          ];
+      handleUpdateTrip({
+        ...latestTrip,
+        wishlist: nextWishlist,
+        updatedAt: Date.now(),
+      });
+      setShowItemModal(false);
+      setEditingItemData(null);
+      setItemDraftBackup(null);
+      setIsPickMode(false);
+      setPickedCoords(null);
+      showToast(existingId ? (isZh ? '已更新口袋景點' : 'Updated wishlist spot') : (isZh ? '已加入口袋名單' : 'Added to wishlist'));
+      return;
+    }
+
     let targetItemId = existingId || '';
     const updatedDays = latestTrip.days.map((day) => {
       if (day.dayNumber !== dayNumber) return day;
@@ -2665,13 +2691,20 @@ export default function App() {
           <ItemEditModal
             item={mergedEditingItem}
             dayNumber={editingItemData.dayNumber}
+            dayDate={
+              editingItemData.dayNumber > 0
+                ? currentTrip.days.find((d) => d.dayNumber === editingItemData.dayNumber)?.date
+                : undefined
+            }
             currency={currentTrip.currency}
             tripId={currentTrip.id}
             ownerId={currentTrip.ownerId}
             collabId={currentTrip.collabId}
             canEdit={permission.canEdit}
             existingDayItems={
-              currentTrip.days.find((d) => d.dayNumber === editingItemData.dayNumber)?.items || []
+              editingItemData.dayNumber > 0
+                ? currentTrip.days.find((d) => d.dayNumber === editingItemData.dayNumber)?.items || []
+                : []
             }
             defaultStartTime={editingItemData.initialStartTime}
             onSave={handleSaveItem}

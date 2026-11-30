@@ -49,6 +49,11 @@ import {
   autoShiftDayConflicts,
   DayConflictReport,
 } from '../../utils/date';
+import {
+  checkSpotScheduleGuard,
+  formatHoursSummary,
+  rippleDaySchedule,
+} from '../../utils/scheduleGuard';
 import { resolveDestinationTimezone } from '../../utils/timezone';
 import {
   fetchTripWeatherByDay,
@@ -215,11 +220,14 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
     [trip.destination, firstTripCoords]
   );
 
-  const [timelineViewMode, setTimelineViewMode] = useState<'daily' | 'overview'>('daily');
+  const [timelineViewMode, setTimelineViewMode] = useState<'daily' | 'overview' | 'wishlist'>('daily');
   const [selectedDayNumber, setSelectedDayNumber] = useState<number>(() => {
     const todayInTrip = (trip.days || []).find((d) => isDateToday(d.date, destTzInfo.tz));
     return todayInTrip ? todayInTrip.dayNumber : trip.days[0]?.dayNumber || 1;
   });
+  const [promoteWishlistItem, setPromoteWishlistItem] = useState<ItineraryItem | null>(null);
+  const [rippleOfferDay, setRippleOfferDay] = useState<number | null>(null);
+  const wishlistItems = trip.wishlist || [];
 
   // Pointer Drag-to-Reorder state (zero-dependency, iOS Safari PWA friendly)
   const [dragState, setDragState] = useState<{ fromIndex: number; overIndex: number } | null>(null);
@@ -466,17 +474,25 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
     if (!el) return;
     el.addEventListener('scroll', checkScroll, { passive: true });
     window.addEventListener('resize', checkScroll);
+    window.addEventListener('accessibility_scale_changed', checkScroll);
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(checkScroll) : null;
+    ro?.observe(el);
+    document.fonts?.ready.then(checkScroll).catch(() => {});
     return () => {
       el.removeEventListener('scroll', checkScroll);
       window.removeEventListener('resize', checkScroll);
+      window.removeEventListener('accessibility_scale_changed', checkScroll);
+      ro?.disconnect();
     };
-  }, [trip.days.length]);
+  }, [trip.days.length, wishlistItems.length]);
 
   useEffect(() => {
     const targetId =
       timelineViewMode === 'daily'
         ? `day-filter-chip-${selectedDayNumber}`
-        : 'day-filter-chip-overview';
+        : timelineViewMode === 'wishlist'
+          ? 'day-filter-chip-wishlist'
+          : 'day-filter-chip-overview';
     scrollToCenterChip(targetId);
   }, [selectedDayNumber, timelineViewMode]);
 
@@ -809,6 +825,99 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
     );
     triggerHaptic(12);
     onUpdateTrip({ ...trip, days: updatedDays, updatedAt: Date.now() });
+    if (items.length >= 2) {
+      setRippleOfferDay(activeDay.dayNumber);
+    }
+  };
+
+  // Auto-Ripple recalculate times across the active day after drag-reordering
+  const handleApplyAutoRipple = () => {
+    if (!canEdit || activeDay.items.length < 2) return;
+    if (requireAuth && !requireAuth(handleApplyAutoRipple, isZh ? '自動重排當日時程' : 'Auto-recalculate times')) {
+      return;
+    }
+    const rippled = rippleDaySchedule(activeDay.items);
+    const updatedDays = trip.days.map((day) =>
+      day.dayNumber === activeDay.dayNumber ? { ...day, items: rippled } : day
+    );
+    triggerHaptic(10);
+    onUpdateTrip({ ...trip, days: updatedDays, updatedAt: Date.now() });
+    setRippleOfferDay(null);
+  };
+
+  // Stash an existing scheduled spot into the unscheduled Wishlist / Rainy-Day Backup Pool
+  const handleStashItemToWishlist = (item: ItineraryItem) => {
+    if (!canEdit) return;
+    if (requireAuth && !requireAuth(() => handleStashItemToWishlist(item), isZh ? '移至口袋備案' : 'Move to wishlist')) {
+      return;
+    }
+    const updatedDays = trip.days.map((day) =>
+      day.dayNumber === activeDay.dayNumber
+        ? { ...day, items: day.items.filter((it) => it.id !== item.id) }
+        : day
+    );
+    const stashed: ItineraryItem = {
+      ...item,
+      startTime: '',
+      endTime: undefined,
+      completed: false,
+    };
+    const nextWishlist = [stashed, ...(trip.wishlist || []).filter((w) => w.id !== item.id)];
+    triggerHaptic(10);
+    onUpdateTrip({
+      ...trip,
+      days: updatedDays,
+      wishlist: nextWishlist,
+      updatedAt: Date.now(),
+    });
+  };
+
+  // Promote a Wishlist item into a specific Day at its suggested next available time
+  const handlePromoteWishlistToDay = (item: ItineraryItem, targetDayNum: number) => {
+    if (!canEdit) return;
+    if (requireAuth && !requireAuth(() => handlePromoteWishlistToDay(item, targetDayNum), isZh ? '將口袋景點排進行程' : 'Schedule wishlist spot')) {
+      return;
+    }
+    const targetDay = trip.days.find((d) => d.dayNumber === targetDayNum);
+    if (!targetDay) return;
+    const suggestedStart = item.startTime || getSuggestedNextStartTime(targetDay.items);
+    const scheduledItem: ItineraryItem = {
+      ...item,
+      startTime: suggestedStart,
+      completed: false,
+    };
+    const updatedDays = trip.days.map((day) =>
+      day.dayNumber === targetDayNum
+        ? { ...day, items: sortItineraryItemsByTime([...day.items, scheduledItem]) }
+        : day
+    );
+    const nextWishlist = (trip.wishlist || []).filter((w) => w.id !== item.id);
+    triggerHaptic(12);
+    onUpdateTrip({
+      ...trip,
+      days: updatedDays,
+      wishlist: nextWishlist,
+      updatedAt: Date.now(),
+    });
+    setPromoteWishlistItem(null);
+    setSelectedDayNumber(targetDayNum);
+    setSelectedItemId(scheduledItem.id);
+    setTimelineViewMode('daily');
+  };
+
+  const handleDeleteWishlistItem = (itemId: string) => {
+    if (!canEdit) return;
+    if (requireAuth && !requireAuth(() => handleDeleteWishlistItem(itemId), isZh ? '刪除口袋景點' : 'Delete wishlist spot')) {
+      return;
+    }
+    const now = Date.now();
+    const nextWishlist = (trip.wishlist || []).filter((w) => w.id !== itemId);
+    onUpdateTrip({
+      ...trip,
+      wishlist: nextWishlist,
+      deletedItemIds: { ...(trip.deletedItemIds || {}), [itemId]: now },
+      updatedAt: now,
+    });
   };
 
   // Keep a ref to the latest reorder handler so pointer listeners never act on a stale `trip` closure
@@ -1260,6 +1369,35 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                 <span>{isZh ? '總覽' : 'All'}</span>
               </button>
 
+              {/* Wishlist / Rainy-Day Backup Pool tab */}
+              <button
+                type="button"
+                id="day-filter-chip-wishlist"
+                onClick={() => {
+                  triggerHaptic(8);
+                  setTimelineViewMode('wishlist');
+                  scrollToCenterChip('day-filter-chip-wishlist');
+                }}
+                className={`h-8 px-2.5 rounded-lg text-xs shrink-0 snap-center cursor-pointer select-none transition-colors flex items-center gap-1 whitespace-nowrap ${
+                  timelineViewMode === 'wishlist'
+                    ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 font-semibold'
+                    : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800/70 font-medium'
+                }`}
+              >
+                <span>{isZh ? '口袋' : 'Saved'}</span>
+                {wishlistItems.length > 0 && (
+                  <span
+                    className={`font-mono tabular-nums text-[11px] ${
+                      timelineViewMode === 'wishlist'
+                        ? 'text-zinc-300 dark:text-zinc-600'
+                        : 'text-zinc-400 dark:text-zinc-500'
+                    }`}
+                  >
+                    {wishlistItems.length}
+                  </span>
+                )}
+              </button>
+
               {/* Individual Day tabs (Clean typography — zero nested borders!) */}
               {trip.days.map((day) => {
                 const isCurrent = timelineViewMode === 'daily' && day.dayNumber === selectedDayNumber;
@@ -1314,14 +1452,20 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
             </div>
 
             {canScrollRight && (
-              <button
-                type="button"
-                onClick={() => handleScrollDays('right')}
-                className="hidden sm:flex absolute right-0 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-white/95 dark:bg-zinc-900/95 shadow-sm border border-zinc-200 dark:border-zinc-700 items-center justify-center text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 transition cursor-pointer opacity-0 pointer-events-none group-hover/filter:opacity-100 group-hover/filter:pointer-events-auto focus-visible:opacity-100 focus-visible:pointer-events-auto"
-                aria-label="往右捲動天數"
-              >
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
+              <>
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-0 inset-y-0 w-10 bg-gradient-to-l from-white via-white/90 dark:from-[#0A0A0B] dark:via-[#0A0A0B]/90 to-transparent z-[5]"
+                />
+                <button
+                  type="button"
+                  onClick={() => handleScrollDays('right')}
+                  className="hidden sm:flex absolute right-0 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-white dark:bg-zinc-900 shadow-xs border border-zinc-200 dark:border-zinc-700 items-center justify-center text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white transition cursor-pointer"
+                  aria-label="往右捲動天數"
+                >
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </>
             )}
           </div>
 
@@ -1369,7 +1513,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
               </button>
             )}
 
-            {timelineViewMode === 'daily' && trip.days.length > 0 && (
+            {(timelineViewMode === 'daily' || timelineViewMode === 'wishlist') && trip.days.length > 0 && (
               <button
                 type="button"
                 onClick={() => setIsMapExpanded((prev) => !prev)}
@@ -1469,6 +1613,176 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
             defaultExpanded={true}
           />
         </Suspense>
+      ) : timelineViewMode === 'wishlist' ? (
+        /* Wanderlog-style Unscheduled Wishlist / Rainy-Day Backup Pool Split View */
+        <div
+          className={
+            isMapExpanded
+              ? 'grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start'
+              : 'space-y-3'
+          }
+        >
+          {isMapExpanded && (
+            <div className="scroll-mt-28 lg:col-span-5 lg:order-2 lg:sticky lg:top-28">
+              <Suspense fallback={<LazyPanelFallback height={340} />}>
+                <LeafletMap
+                  items={wishlistItems}
+                  isWishlistMode={true}
+                  selectedItemId={selectedItemId}
+                  onSelectItem={(it) => setSelectedItemId(it.id)}
+                  isPickMode={isPickMode}
+                  onPickLocation={onPickLocation}
+                  onCancelPickMode={onCancelMapPick}
+                  pickedLocation={pickedCoords}
+                  heightClass="h-[300px] sm:h-[360px] lg:h-[calc(100vh-8.5rem)] lg:min-h-[480px]"
+                />
+              </Suspense>
+            </div>
+          )}
+
+          <div className={isMapExpanded ? 'lg:col-span-7 lg:order-1 min-w-0' : 'max-w-3xl'}>
+            {/* Editorial Wishlist Header */}
+            <div className="pb-4 border-b border-zinc-200/80 dark:border-zinc-800/80 flex items-end justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-xs text-zinc-400 dark:text-zinc-500 font-mono tabular-nums">
+                  {isZh ? `${wishlistItems.length} 處` : `${wishlistItems.length} places`}
+                </div>
+                <h3 className="font-semibold text-zinc-950 dark:text-white text-xl sm:text-[22px] tracking-[-0.02em] leading-snug mt-0.5">
+                  {isZh ? '口袋名單' : 'Saved Places'}
+                </h3>
+              </div>
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={() => onOpenAddItem(0, '')}
+                  className="min-h-[38px] px-3.5 py-2 bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition shrink-0 cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>{isZh ? '新增景點' : 'Add Place'}</span>
+                </button>
+              )}
+            </div>
+
+            {wishlistItems.length === 0 ? (
+              <div className="py-16 text-center space-y-1.5">
+                <p className="text-sm font-medium text-zinc-700 dark:text-zinc-200">
+                  {isZh ? '尚無口袋景點' : 'No saved places'}
+                </p>
+                <p className="text-xs text-zinc-400 dark:text-zinc-500">
+                  {isZh
+                    ? '點右上角新增，或從行程的「⋯」移入。'
+                    : 'Add places here or move spots from any day.'}
+                </p>
+              </div>
+            ) : (
+              <div>
+                {wishlistItems.map((item, idx) => {
+                  const cat = CATEGORY_MAP[item.category] || CATEGORY_MAP.other;
+                  const catLabel = (t as any)[cat.labelKey] || cat.fallbackLabel;
+                  const hoursLabel = formatHoursSummary(item, lang);
+                  const isSelected = item.id === selectedItemId;
+
+                  return (
+                    <div
+                      key={item.id}
+                      onClick={() => setSelectedItemId(item.id)}
+                      className={`group/wish py-4 border-b border-zinc-100 dark:border-zinc-800/80 -mx-2.5 px-2.5 rounded-xl transition-colors cursor-pointer ${
+                        isSelected
+                          ? 'bg-zinc-50 dark:bg-zinc-900/70'
+                          : 'hover:bg-zinc-50/80 dark:hover:bg-zinc-900/40'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                          <div className="w-6 h-6 mt-0.5 rounded-full border-[1.5px] border-dashed border-zinc-400 dark:border-zinc-600 text-zinc-600 dark:text-zinc-300 flex items-center justify-center font-mono tabular-nums text-[11px] font-medium shrink-0">
+                            {idx + 1}
+                          </div>
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400 flex-wrap">
+                              <span>{catLabel}</span>
+                              {hoursLabel && (
+                                <>
+                                  <span aria-hidden="true" className="text-zinc-300 dark:text-zinc-700">·</span>
+                                  <span className="font-mono tabular-nums">{hoursLabel}</span>
+                                </>
+                              )}
+                              {typeof item.cost === 'number' && item.cost > 0 && (
+                                <>
+                                  <span aria-hidden="true" className="text-zinc-300 dark:text-zinc-700">·</span>
+                                  <span className="font-mono tabular-nums">
+                                    {trip.currency} {item.cost.toLocaleString()}
+                                  </span>
+                                </>
+                              )}
+                            </div>
+
+                            <h4 className="text-[15px] font-semibold text-zinc-950 dark:text-white leading-snug">
+                              {item.title}
+                            </h4>
+
+                            {(item.locationName || item.address) && (
+                              <p className="text-xs text-zinc-500 dark:text-zinc-400 truncate">
+                                {item.locationName || item.address}
+                              </p>
+                            )}
+
+                            {item.notes && (
+                              <p className="text-[12.5px] text-zinc-500 dark:text-zinc-400 leading-relaxed line-clamp-2">
+                                {item.notes}
+                              </p>
+                            )}
+
+                            <div className="pt-1.5 flex items-center gap-3 flex-wrap text-xs" onClick={(e) => e.stopPropagation()}>
+                              {canEdit && trip.days.length > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => setPromoteWishlistItem(item)}
+                                  className="px-2.5 py-1 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#0A0A0B] hover:border-zinc-400 dark:hover:border-zinc-600 text-zinc-900 dark:text-zinc-100 font-medium text-xs inline-flex items-center gap-1 transition cursor-pointer"
+                                >
+                                  <CalendarArrowUp className="w-3.5 h-3.5 text-zinc-500" />
+                                  <span>{isZh ? '排入行程' : 'Schedule'}</span>
+                                </button>
+                              )}
+
+                              <a
+                                href={getGoogleMapsNavigationUrl(item)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition"
+                              >
+                                <Navigation className="w-3 h-3" />
+                                <span>{isZh ? '導航' : 'Nav'}</span>
+                              </a>
+
+                              {canEdit && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => onOpenEditItem(item, 0)}
+                                    className="text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition cursor-pointer"
+                                  >
+                                    {isZh ? '編輯' : 'Edit'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteWishlistItem(item.id)}
+                                    className="text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 transition cursor-pointer"
+                                  >
+                                    {isZh ? '刪除' : 'Remove'}
+                                  </button>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
       ) : (
         <div
           className={
@@ -1486,6 +1800,9 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
               <Suspense fallback={<LazyPanelFallback height={340} />}>
                 <LeafletMap
                   items={activeDay.items}
+                  wishlistItems={wishlistItems}
+                  activeDayLabel={`Day ${activeDay.dayNumber}`}
+                  onPromoteWishlistItem={canEdit ? (it) => handlePromoteWishlistToDay(it, activeDay.dayNumber) : undefined}
                   selectedItemId={selectedItemId}
                   onSelectItem={(it) => setSelectedItemId(it.id)}
                   isPickMode={isPickMode}
@@ -1574,10 +1891,10 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                     </div>
                   </div>
                 ) : (
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0 flex-1">
-                      {/* Meta row: Day N · MM/DD (週X) · Compact Inline Weather */}
-                      <div className="flex items-center gap-1.5 flex-wrap text-xs text-slate-500 dark:text-slate-400">
+                  <div className="space-y-1.5">
+                    {/* Top Row: Meta + Primary CTA (keeps title, notes & stats 100% full width on narrow mobile!) */}
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-1.5 flex-wrap text-xs text-slate-500 dark:text-slate-400 pt-1 min-w-0">
                         <span className="font-extrabold font-mono tabular-nums text-teal-700 dark:text-teal-400">
                           Day {activeDay.dayNumber}
                         </span>
@@ -1618,84 +1935,84 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                         )}
                       </div>
 
-                      {/* Editorial Day Title + Subtle Edit Trigger */}
-                      <div className="flex items-center gap-1.5 mt-1">
-                        <h3 className="font-semibold text-zinc-950 dark:text-white text-xl sm:text-[22px] tracking-[-0.02em] leading-snug">
-                          {activeDay.theme || t.day.replace('{n}', String(activeDay.dayNumber))}
-                        </h3>
-                        {canEdit && (
-                          <button
-                            type="button"
-                            onClick={handleStartEditDayHeader}
-                            className="w-7 h-7 rounded-lg flex items-center justify-center text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 shrink-0 transition cursor-pointer"
-                            title="編輯當日主題與備註"
-                            aria-label="編輯當日主題"
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                      </div>
-
-                      {activeDay.notes && (
-                        <p className="text-zinc-500 dark:text-zinc-400 text-[13px] mt-1.5 leading-relaxed">
-                          {activeDay.notes}
-                        </p>
+                      {canEdit && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenAddItem(activeDay.dayNumber, getSuggestedNextStartTime(activeDay.items))}
+                          className="min-h-[38px] px-3.5 py-2 bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition active:scale-95 shrink-0 cursor-pointer"
+                        >
+                          <Plus className="w-4 h-4" />
+                          <span>{t.addSpot}</span>
+                        </button>
                       )}
-
-                      {/* Quiet Inline Daily Stats (No bordered pill noise!) */}
-                      {activeDay.items.length > 0 && (() => {
-                        const doneCount = activeDay.items.filter((i) => i.completed).length;
-                        const unpaidCost = activeDay.items.reduce(
-                          (acc, i) => acc + (typeof i.cost === 'number' && i.cost > 0 && !i.costPaid ? i.cost : 0),
-                          0
-                        );
-                        const hasJrPassLeg = activeDay.items.some((i) =>
-                          /(JR\s*Pass|5\s*日券|五日券|新幹線|超級萩號|宮島渡輪)/i.test(
-                            `${i.title} ${i.transportNote || ''}`
-                          )
-                        );
-                        return (
-                          <div className="flex items-center gap-2 flex-wrap mt-2.5 text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
-                            <span>
-                              {isZh ? `${activeDay.items.length} 站` : `${activeDay.items.length} stops`}
-                            </span>
-                            {doneCount > 0 && (
-                              <>
-                                <span aria-hidden="true">·</span>
-                                <span className="text-zinc-900 dark:text-zinc-100 font-medium">
-                                  {isZh ? `已完成 ${doneCount}/${activeDay.items.length}` : `${doneCount}/${activeDay.items.length} done`}
-                                </span>
-                              </>
-                            )}
-                            {unpaidCost > 0 && (
-                              <>
-                                <span aria-hidden="true">·</span>
-                                <span>
-                                  {isZh ? '預估現場' : 'Est.'} {trip.currency} {unpaidCost.toLocaleString()}
-                                </span>
-                              </>
-                            )}
-                            {hasJrPassLeg && (
-                              <>
-                                <span aria-hidden="true">·</span>
-                                <span className="text-zinc-700 dark:text-zinc-300 font-medium">JR Pass</span>
-                              </>
-                            )}
-                          </div>
-                        );
-                      })()}
                     </div>
 
-                    {canEdit && (
-                      <button
-                        type="button"
-                        onClick={() => onOpenAddItem(activeDay.dayNumber, getSuggestedNextStartTime(activeDay.items))}
-                        className="min-h-[38px] px-3.5 py-2 bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition active:scale-95 shrink-0 cursor-pointer"
-                      >
-                        <Plus className="w-4 h-4" />
-                        <span>{t.addSpot}</span>
-                      </button>
+                    {/* Full-Width Editorial Day Title + Subtle Edit Trigger */}
+                    <div className="flex items-center gap-1.5">
+                      <h3 className="font-semibold text-zinc-950 dark:text-white text-xl sm:text-[22px] tracking-[-0.02em] leading-snug">
+                        {activeDay.theme || t.day.replace('{n}', String(activeDay.dayNumber))}
+                      </h3>
+                      {canEdit && (
+                        <button
+                          type="button"
+                          onClick={handleStartEditDayHeader}
+                          className="w-7 h-7 rounded-lg flex items-center justify-center text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 shrink-0 transition cursor-pointer"
+                          title="編輯當日主題與備註"
+                          aria-label="編輯當日主題"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+
+                    {activeDay.notes && (
+                      <p className="text-zinc-500 dark:text-zinc-400 text-[13px] leading-relaxed">
+                        {activeDay.notes}
+                      </p>
                     )}
+
+                    {/* Quiet Full-Width Inline Daily Stats */}
+                    {activeDay.items.length > 0 && (() => {
+                      const doneCount = activeDay.items.filter((i) => i.completed).length;
+                      const unpaidCost = activeDay.items.reduce(
+                        (acc, i) => acc + (typeof i.cost === 'number' && i.cost > 0 && !i.costPaid ? i.cost : 0),
+                        0
+                      );
+                      const hasJrPassLeg = activeDay.items.some((i) =>
+                        /(JR\s*Pass|5\s*日券|五日券|新幹線|超級萩號|宮島渡輪)/i.test(
+                          `${i.title} ${i.transportNote || ''}`
+                        )
+                      );
+                      return (
+                        <div className="flex items-center gap-x-2 gap-y-1 flex-wrap pt-1 text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+                          <span>
+                            {isZh ? `${activeDay.items.length} 站` : `${activeDay.items.length} stops`}
+                          </span>
+                          {doneCount > 0 && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="text-zinc-900 dark:text-zinc-100 font-medium">
+                                {isZh ? `已完成 ${doneCount}/${activeDay.items.length}` : `${doneCount}/${activeDay.items.length} done`}
+                              </span>
+                            </>
+                          )}
+                          {unpaidCost > 0 && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span>
+                                {isZh ? '預估現場' : 'Est.'} {trip.currency} {unpaidCost.toLocaleString()}
+                              </span>
+                            </>
+                          )}
+                          {hasJrPassLeg && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="text-zinc-700 dark:text-zinc-300 font-medium">JR Pass</span>
+                            </>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </div>
                 )}
               </div>
@@ -1720,6 +2037,31 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                   </button>
                 );
               })()}
+
+              {/* Subtle, Dismissible Auto-Ripple Schedule Recalc Prompt (after Drag Reorder) */}
+              {canEdit && rippleOfferDay === activeDay.dayNumber && activeDay.items.length >= 2 && (
+                <div className="py-2.5 border-b border-zinc-200/80 dark:border-zinc-800/80 flex items-center justify-between gap-2 flex-wrap text-xs">
+                  <span className="text-zinc-600 dark:text-zinc-300">
+                    {isZh ? '已調整順序，要依停留與車程自動重排整日時間嗎？' : 'Order updated. Recalculate times for the day?'}
+                  </span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={handleApplyAutoRipple}
+                      className="px-2.5 py-1 rounded-md bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 font-medium text-[11px] transition cursor-pointer"
+                    >
+                      {isZh ? '自動重排時間' : 'Recalculate'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setRippleOfferDay(null)}
+                      className="text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 text-[11px] font-medium cursor-pointer"
+                    >
+                      {isZh ? '保留原時間' : 'Keep'}
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {/* Subtle, Dismissible Schedule Time Overlap Strip */}
               {(() => {
@@ -2028,6 +2370,31 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                                 {item.locationName || item.address}
                               </p>
                             )}
+
+                            {/* ChicTrip-style Opening Hours & Closed-Day Guard */}
+                            {(() => {
+                              const guards = checkSpotScheduleGuard(item, activeDay.date, lang);
+                              const hoursText = formatHoursSummary(item, lang);
+                              if (guards.length === 0 && !hoursText) return null;
+                              return (
+                                <div className="flex items-center gap-2 flex-wrap pt-0.5 text-[11px]">
+                                  {guards.map((g, gIdx) => (
+                                    <span
+                                      key={gIdx}
+                                      className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400 font-medium"
+                                    >
+                                      <AlertTriangle className="w-3 h-3 shrink-0" />
+                                      <span>{g.message}</span>
+                                    </span>
+                                  ))}
+                                  {guards.length === 0 && hoursText && (
+                                    <span className="text-zinc-400 dark:text-zinc-500 font-mono tabular-nums">
+                                      {isZh ? `營業 ${hoursText}` : hoursText}
+                                    </span>
+                                  )}
+                                </div>
+                              );
+                            })()}
 
                             {item.transportNote && (
                               <p className="text-[12.5px] text-zinc-700 dark:text-zinc-300 leading-relaxed pt-0.5">
@@ -2492,6 +2859,14 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                 handleDuplicateItem(target);
               },
             },
+            {
+              label: isZh ? '移至口袋備案' : 'Move to Wishlist',
+              onClick: () => {
+                const target = actionMenuItem.item;
+                setActionMenuItem(null);
+                handleStashItemToWishlist(target);
+              },
+            },
             ...(trip.days.length > 1
               ? [
                   {
@@ -2514,6 +2889,19 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
               },
             },
           ]}
+        />
+      )}
+
+      {/* Promote Wishlist Spot to Specific Day Sheet */}
+      {promoteWishlistItem && (
+        <IosActionSheet
+          onClose={() => setPromoteWishlistItem(null)}
+          title={isZh ? '排入哪一天行程？' : 'Schedule to which day?'}
+          message={promoteWishlistItem.title}
+          options={trip.days.map((d) => ({
+            label: `Day ${d.dayNumber} · ${formatMonthDaySlash(d.date)}${d.theme ? ` (${d.theme})` : ''}`,
+            onClick: () => handlePromoteWishlistToDay(promoteWishlistItem, d.dayNumber),
+          }))}
         />
       )}
 

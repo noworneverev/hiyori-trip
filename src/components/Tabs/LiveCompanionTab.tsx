@@ -15,6 +15,7 @@ import {
   isOvernightTimeRange,
   getSuggestedNextStartTime,
 } from '../../utils/date';
+import { checkSpotScheduleGuard } from '../../utils/scheduleGuard';
 import { resolveDestinationTimezone } from '../../utils/timezone';
 import { Language, TRANSLATIONS } from '../../utils/i18n';
 import {
@@ -747,6 +748,21 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                 </p>
               )}
 
+              {(() => {
+                const guards = checkSpotScheduleGuard(nextItem, activeDay.date, lang);
+                if (guards.length === 0) return null;
+                return (
+                  <div className="mt-2 flex flex-wrap gap-2 text-xs text-amber-700 dark:text-amber-400 font-medium">
+                    {guards.map((g, idx) => (
+                      <span key={idx} className="inline-flex items-center gap-1">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                        <span>{g.message}</span>
+                      </span>
+                    ))}
+                  </div>
+                );
+              })()}
+
               {nextItem.notes && (
                 <div className="mt-3.5 pt-3 border-t border-zinc-200/70 dark:border-zinc-800 text-xs space-y-1">
                   <div className="text-zinc-400 dark:text-zinc-500 font-medium text-[11px]">
@@ -1305,6 +1321,21 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                             {item.locationName || item.address}
                           </p>
                         )}
+
+                        {(() => {
+                          const guards = checkSpotScheduleGuard(item, activeDay.date, lang);
+                          if (guards.length === 0) return null;
+                          return (
+                            <div className="mt-1 flex flex-wrap gap-2 text-[11px] text-amber-700 dark:text-amber-400 font-medium">
+                              {guards.map((g, idx) => (
+                                <span key={idx} className="inline-flex items-center gap-1">
+                                  <AlertCircle className="w-3 h-3 shrink-0" />
+                                  <span>{g.message}</span>
+                                </span>
+                              ))}
+                            </div>
+                          );
+                        })()}
                       </div>
                     </div>
 

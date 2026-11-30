@@ -7,6 +7,7 @@ import { compressImageFile, storeImageAsMediaRef, garbageCollectOrphanedMedia, i
 import { idbDeleteMedia } from '../../utils/indexedDb';
 import { normalizeDateKey } from '../../utils/date';
 import { generateQrSvgPath } from '../../utils/qrCode';
+import { parseBookingConfirmationText } from '../../utils/bookingTextParser';
 import { getStoredTrips } from '../../utils/storage';
 import { MediaImage } from '../UI/MediaImage';
 import {
@@ -149,6 +150,9 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
   const [formVoucherImages, setFormVoucherImages] = useState<string[]>([]);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [voucherImageError, setVoucherImageError] = useState<string | null>(null);
+  const [showTextParser, setShowTextParser] = useState(false);
+  const [rawBookingPaste, setRawBookingPaste] = useState('');
+  const [parseFeedback, setParseFeedback] = useState<string | null>(null);
   const [showGeneratedQrInCounter, setShowGeneratedQrInCounter] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const initialFormImagesRef = useRef<string[]>([]);
@@ -228,6 +232,9 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
     setFormNotes('');
     setFormVoucherImages([]);
     setVoucherImageError(null);
+    setShowTextParser(false);
+    setRawBookingPaste('');
+    setParseFeedback(null);
     initialFormImagesRef.current = [];
     setExpandedFormPicker(null);
   };
@@ -523,7 +530,7 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
   }, [unifiedEntries]);
 
   return (
-    <div className="space-y-5 pb-24 sm:pb-12">
+    <div className="space-y-5 pb-36 sm:pb-24">
       {/* Open Editorial Header & Filter Strip (Directly on canvas, zero marketing blurb) */}
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-3 border-b border-zinc-200/80 dark:border-zinc-800/80">
@@ -642,6 +649,96 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
             onSubmit={handleSaveVoucher}
             className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y p-4 space-y-5 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))]"
           >
+            {/* Quiet Collapsible Confirmation Text Parser */}
+            {!editingVoucherId && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2 px-1 text-xs">
+                  <span className="text-zinc-500 dark:text-zinc-400">
+                    {isZh ? '有訂位確認信或簡訊？' : 'Have a confirmation email?'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowTextParser((v) => !v)}
+                    className="px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#161618] hover:border-zinc-400 dark:hover:border-zinc-600 text-zinc-800 dark:text-zinc-200 text-xs font-medium shrink-0 transition cursor-pointer"
+                  >
+                    {showTextParser ? (isZh ? '收合' : 'Hide') : (isZh ? '貼上解析' : 'Paste Text')}
+                  </button>
+                </div>
+
+                {showTextParser && (
+                  <div className="rounded-xl bg-white dark:bg-[#161618] border border-zinc-200/80 dark:border-zinc-800 p-3 space-y-2.5">
+                    <textarea
+                      rows={4}
+                      value={rawBookingPaste}
+                      onChange={(e) => {
+                        setRawBookingPaste(e.target.value);
+                        setParseFeedback(null);
+                      }}
+                      placeholder={
+                        isZh
+                          ? '貼上確認信或訂位簡訊原文...'
+                          : 'Paste confirmation email or SMS...'
+                      }
+                      className="w-full p-2.5 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-[16px] sm:text-xs text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 outline-none focus:border-zinc-400 resize-none"
+                    />
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-zinc-400">
+                        {parseFeedback || (isZh ? '本機解析' : 'Parsed locally')}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={!rawBookingPaste.trim()}
+                        onClick={() => {
+                          const parsed = parseBookingConfirmationText(rawBookingPaste);
+                          if (parsed.matchedFields === 0) {
+                            setParseFeedback(isZh ? '未偵測到欄位，請手動填寫' : 'No fields detected');
+                            return;
+                          }
+                          if (parsed.category) setFormCat(parsed.category);
+                          if (parsed.title) setFormTitle(parsed.title);
+                          if (parsed.bookingCode) setFormCode(parsed.bookingCode);
+                          if (parsed.secondaryCode) setFormSecondary(parsed.secondaryCode);
+                          if (parsed.provider) setFormProvider(parsed.provider);
+                          if (parsed.startDate) {
+                            setFormStartDate(parsed.startDate);
+                            const matchedDay = (trip.days || []).find((d) => d.date === parsed.startDate);
+                            if (matchedDay) setFormDayNumber(String(matchedDay.dayNumber));
+                          }
+                          if (parsed.endDate) setFormEndDate(parsed.endDate);
+                          if (parsed.timeLabel) setFormTimeLabel(parsed.timeLabel);
+                          if (parsed.location) setFormLocation(parsed.location);
+                          if (parsed.url) setFormUrl(parsed.url);
+                          setParseFeedback(
+                            isZh
+                              ? `已帶入 ${parsed.matchedFields} 個欄位`
+                              : `Filled ${parsed.matchedFields} fields`
+                          );
+                          setShowTextParser(false);
+                        }}
+                        className="min-h-[32px] px-3 py-1 rounded-lg bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 text-xs font-medium disabled:opacity-40 transition cursor-pointer shrink-0"
+                      >
+                        {isZh ? '解析填入' : 'Parse'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {parseFeedback && !showTextParser && !editingVoucherId && (
+              <div className="px-3 py-2 rounded-lg bg-zinc-100 dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 text-xs text-zinc-700 dark:text-zinc-200 flex items-center justify-between gap-2">
+                <span>{parseFeedback}</span>
+                <button
+                  type="button"
+                  onClick={() => setParseFeedback(null)}
+                  className="text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 cursor-pointer"
+                  aria-label="關閉提示"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+
             <IosInsetGroup header={isZh ? '憑證類別與核心代號' : 'Voucher Details'}>
               <IosDisclosureRow
                 label={isZh ? '憑證類別' : 'Category'}
@@ -1081,14 +1178,14 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
                     </h4>
                   </div>
 
-                  {/* Flat Hairline Code Band with 1-Tap Copy or Quick Fill */}
-                  <div className="px-4 sm:px-5 py-3 bg-[#FAFAFA]/65 dark:bg-slate-900/40 flex items-center justify-between gap-2.5">
-                    <div className="min-w-0">
+                  {/* Flat Hairline Code Band with 1-Tap Copy or Quick Fill (Wraps cleanly at 150% scale) */}
+                  <div className="px-4 sm:px-5 py-3 bg-[#FAFAFA]/65 dark:bg-slate-900/40 flex flex-wrap items-center justify-between gap-2.5">
+                    <div className="min-w-[180px] flex-1">
                       <span className="text-[11px] text-slate-400 block">
                         {isZh ? '訂位代號 / 確認碼' : 'Booking Code'}
                       </span>
                       <span
-                        className={`font-mono tabular-nums font-bold text-base tracking-wider break-all select-all ${
+                        className={`font-mono tabular-nums font-bold text-base tracking-wider break-words select-all ${
                           isPendingCode
                             ? 'text-amber-700 dark:text-amber-300'
                             : 'text-slate-900 dark:text-white'
@@ -1102,7 +1199,7 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
                       <button
                         type="button"
                         onClick={() => openEditForm(v)}
-                        className="min-h-[42px] sm:min-h-[38px] px-3.5 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 shrink-0 transition active:scale-95 cursor-pointer bg-amber-600 hover:bg-amber-700 text-white shadow-2xs"
+                        className="ml-auto min-h-[42px] sm:min-h-[38px] px-3.5 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 shrink-0 transition active:scale-95 cursor-pointer bg-amber-600 hover:bg-amber-700 text-white shadow-2xs"
                       >
                         <Edit2 className="w-3.5 h-3.5" />
                         <span>{isZh ? '填入編號' : 'Fill Code'}</span>
@@ -1111,7 +1208,7 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
                       <button
                         type="button"
                         onClick={() => handleCopy(v.bookingCode, copyMainId)}
-                        className={`min-h-[42px] sm:min-h-[38px] px-3.5 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 shrink-0 transition active:scale-95 cursor-pointer ${
+                        className={`ml-auto min-h-[42px] sm:min-h-[38px] px-3.5 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 shrink-0 transition active:scale-95 cursor-pointer ${
                           copiedKey === copyMainId
                             ? 'bg-teal-700 text-white'
                             : 'bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:border-teal-600'

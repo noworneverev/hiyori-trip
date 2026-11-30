@@ -11,6 +11,11 @@ import { idbDeleteMedia } from '../../utils/indexedDb';
 import { sanitizeExternalUrl } from '../../utils/url';
 import { canUploadImages } from '../../utils/userPermissions';
 import { findInsertionPosition, checkItemTimeOverlap } from '../../utils/date';
+import {
+  checkSpotScheduleGuard,
+  formatHoursSummary,
+  WEEKDAY_LABELS_ZH,
+} from '../../utils/scheduleGuard';
 import { Language } from '../../utils/i18n';
 import { MediaImage } from '../UI/MediaImage';
 import {
@@ -52,6 +57,7 @@ import {
 interface ItemEditModalProps {
   item?: ItineraryItem | null;
   dayNumber: number;
+  dayDate?: string;
   currency: string;
   lang?: Language;
   tripId?: string;
@@ -84,6 +90,7 @@ const CATEGORIES: {
 export const ItemEditModal: React.FC<ItemEditModalProps> = ({
   item,
   dayNumber,
+  dayDate,
   currency,
   lang = 'zh',
   tripId,
@@ -97,15 +104,26 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
   existingDayItems = [],
   defaultStartTime,
 }) => {
+  const isWishlist = dayNumber === 0;
   const [title, setTitle] = useState(item?.title || '');
   const [category, setCategory] = useState<CategoryType>(item?.category || 'spot');
-  const [startTime, setStartTime] = useState(item ? (item.startTime ?? '') : (defaultStartTime ?? '09:00'));
+  const [startTime, setStartTime] = useState(
+    item ? (item.startTime ?? '') : isWishlist ? '' : (defaultStartTime ?? '09:00')
+  );
   const [endTime, setEndTime] = useState(item?.endTime || '');
   const [showEndTimeInput, setShowEndTimeInput] = useState(Boolean(item?.endTime));
+
+  // Opening hours & weekday closure guard
+  const [closedDays, setClosedDays] = useState<number[]>(item?.closedDays || []);
+  const [openTime, setOpenTime] = useState<string>(item?.openTime || '');
+  const [closeTime, setCloseTime] = useState<string>(item?.closeTime || '');
 
   // Inline iOS Disclosures
   const [categoryExpanded, setCategoryExpanded] = useState(false);
   const [timeExpanded, setTimeExpanded] = useState(false);
+  const [hoursExpanded, setHoursExpanded] = useState(
+    Boolean((item?.closedDays && item.closedDays.length > 0) || item?.openTime || item?.closeTime)
+  );
   const [locationExpanded, setLocationExpanded] = useState(
     Boolean(item?.locationName || item?.address || isValidCoordinate(item?.lat, item?.lng) || pickedCoords)
   );
@@ -207,6 +225,9 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
       setMemoryPhotos(item.memoryPhotos || []);
       setMemoryMood(item.memoryMood || '✨');
       setGooglePhotosUrl(item.googlePhotosUrl || '');
+      setClosedDays(item.closedDays || []);
+      setOpenTime(item.openTime || '');
+      setCloseTime(item.closeTime || '');
     }
   }, [item, defaultStartTime]);
 
@@ -245,6 +266,9 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
       memoryPhotos: memoryPhotos.length > 0 ? memoryPhotos : undefined,
       memoryMood,
       googlePhotosUrl: googlePhotosUrl || undefined,
+      closedDays: closedDays.length > 0 ? closedDays : undefined,
+      openTime: openTime.trim() || undefined,
+      closeTime: closeTime.trim() || undefined,
       completed: item?.completed,
     };
     onStartMapPick(draft);
@@ -302,6 +326,9 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
         setLocationName(place.name);
         setTitle((prev) => (!prev.trim() || looksLikeGoogleMapsUrl(prev) ? place.name! : prev));
       }
+      if (place.address) {
+        setAddress(place.address);
+      }
       if (isValidCoordinate(place.lat, place.lng)) {
         setLatText(String(Number(place.lat!.toFixed(6))));
         setLngText(String(Number(place.lng!.toFixed(6))));
@@ -311,8 +338,10 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
       setMapsLinkFeedback({
         type: 'ok',
         text: place.name
-          ? `已從 Google Maps 帶入「${place.name}」與座標！`
-          : '已從 Google Maps 帶入精準座標！',
+          ? isValidCoordinate(place.lat, place.lng)
+            ? `已帶入「${place.name}」與座標`
+            : `已帶入「${place.name}」（可點搜尋補座標）`
+          : '已從 Google Maps 帶入精準座標',
       });
       return true;
     } finally {
@@ -401,12 +430,54 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
   }, [othersInDay, startTime]);
 
   const timeWarnings = useMemo(() => {
+    if (isWishlist) return [];
     return checkItemTimeOverlap(
       { id: item?.id, title: title || '此行程', startTime, endTime: showEndTimeInput ? endTime : undefined },
       othersInDay,
       lang
     );
-  }, [item?.id, title, startTime, endTime, showEndTimeInput, othersInDay, lang]);
+  }, [isWishlist, item?.id, title, startTime, endTime, showEndTimeInput, othersInDay, lang]);
+
+  const scheduleGuardWarnings = useMemo(() => {
+    if (isWishlist || !dayDate) return [];
+    return checkSpotScheduleGuard(
+      {
+        id: item?.id || 'draft',
+        title: title || '此景點',
+        category,
+        startTime,
+        endTime: showEndTimeInput ? endTime : undefined,
+        notes,
+        closedDays,
+        openTime,
+        closeTime,
+      },
+      dayDate,
+      lang
+    );
+  }, [isWishlist, dayDate, item?.id, title, category, startTime, endTime, showEndTimeInput, notes, closedDays, openTime, closeTime, lang]);
+
+  const toggleClosedDay = (dayIdx: number) => {
+    setClosedDays((prev) =>
+      prev.includes(dayIdx) ? prev.filter((d) => d !== dayIdx) : [...prev, dayIdx].sort((a, b) => a - b)
+    );
+  };
+
+  const hoursSummaryLabel = useMemo(() => {
+    const summary = formatHoursSummary(
+      {
+        id: 'preview',
+        title: '',
+        category,
+        startTime: '',
+        closedDays,
+        openTime,
+        closeTime,
+      },
+      lang
+    );
+    return summary || '選填';
+  }, [category, closedDays, openTime, closeTime, lang]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -438,6 +509,9 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
         memoryPhotos: memoryPhotos.length > 0 ? memoryPhotos : undefined,
         memoryMood: memoryMood || '✨',
         googlePhotosUrl: sanitizeExternalUrl(googlePhotosUrl) || undefined,
+        closedDays: closedDays.length > 0 ? closedDays : undefined,
+        openTime: openTime.trim() || undefined,
+        closeTime: closeTime.trim() || undefined,
         completed: item?.completed || false,
       },
       item?.id
@@ -452,11 +526,23 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
       onClose={handleClose}
       maxWidthClass="sm:max-w-xl"
       variant="grouped"
-      ariaLabel={item?.id ? '編輯景點' : `新增第 ${dayNumber} 天行程`}
+      ariaLabel={
+        isWishlist
+          ? item?.id ? '編輯口袋景點' : '新增口袋備案'
+          : item?.id ? '編輯景點' : `新增第 ${dayNumber} 天行程`
+      }
     >
       <IosNavBar
-        title={item?.id ? '編輯行程景點' : `新增第 ${dayNumber} 天`}
-        subtitle={`自動排於第 ${insertionPreview.targetIndex + 1} 站`}
+        title={
+          isWishlist
+            ? item?.id ? '編輯口袋景點' : '新增口袋景點'
+            : item?.id ? '編輯行程景點' : `新增第 ${dayNumber} 天`
+        }
+        subtitle={
+          isWishlist
+            ? undefined
+            : `自動排於第 ${insertionPreview.targetIndex + 1} 站`
+        }
         leftLabel="取消"
         onLeftClick={handleClose}
         rightLabel={item?.id ? '儲存' : '加入'}
@@ -470,6 +556,38 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
         onSubmit={handleSubmit}
         className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y p-4 sm:p-5 space-y-5 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))]"
       >
+        {/* Quiet Single-Line Google Maps Paste Trigger */}
+        <div className="flex items-center justify-between gap-2 px-1 text-xs">
+          <span className="text-zinc-500 dark:text-zinc-400">
+            有 Google Maps 連結？
+          </span>
+          <button
+            type="button"
+            onClick={handlePasteMapsFromClipboard}
+            disabled={isSearching}
+            className="px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#161618] hover:border-zinc-400 dark:hover:border-zinc-600 text-zinc-800 dark:text-zinc-200 text-xs font-medium inline-flex items-center gap-1.5 shrink-0 transition cursor-pointer disabled:opacity-50"
+          >
+            <Link2 className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+            <span>{isSearching ? '解析中...' : '貼上帶入'}</span>
+          </button>
+        </div>
+
+        {mapsLinkFeedback && !locationExpanded && (
+          <div
+            className={`px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-1.5 ${
+              mapsLinkFeedback.type === 'ok'
+                ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100'
+                : 'bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-300'
+            }`}
+          >
+            {mapsLinkFeedback.type === 'ok' ? (
+              <Check className="w-3.5 h-3.5 shrink-0" />
+            ) : (
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+            )}
+            <span>{mapsLinkFeedback.text}</span>
+          </div>
+        )}
         {/* Group 1: Core Info */}
         <IosInsetGroup header="基本資訊">
           {/* Spot Name Row — left-aligned on mobile for comfortable iOS cursor placement */}
@@ -654,6 +772,100 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
               )}
             </div>
           </IosDisclosureRow>
+
+          {/* Opening Hours & Weekday Closure */}
+          <IosDisclosureRow
+            icon={
+              scheduleGuardWarnings.length > 0 ? (
+                <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+              ) : (
+                <Clock className="w-4 h-4 text-zinc-500 dark:text-zinc-400" />
+              )
+            }
+            label="營業時間"
+            subtitle={scheduleGuardWarnings.length > 0 ? scheduleGuardWarnings[0].message : undefined}
+            value={
+              <span className="font-mono tabular-nums text-xs">
+                {hoursSummaryLabel}
+              </span>
+            }
+            expanded={hoursExpanded}
+            onToggle={() => setHoursExpanded((v) => !v)}
+          >
+            <div className="p-3.5 space-y-3">
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
+                    公休日
+                  </label>
+                  {closedDays.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setClosedDays([])}
+                      className="text-[11px] text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 cursor-pointer"
+                    >
+                      清除
+                    </button>
+                  )}
+                </div>
+                <div className="grid grid-cols-7 gap-1">
+                  {WEEKDAY_LABELS_ZH.map((label, dayIdx) => {
+                    const active = closedDays.includes(dayIdx);
+                    return (
+                      <button
+                        key={label}
+                        type="button"
+                        onClick={() => toggleClosedDay(dayIdx)}
+                        className={`min-h-[34px] rounded-lg text-xs font-medium transition cursor-pointer ${
+                          active
+                            ? 'bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 font-semibold'
+                            : 'bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:border-zinc-400'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1">
+                    開始營業
+                  </label>
+                  <input
+                    type="time"
+                    value={openTime}
+                    onChange={(e) => setOpenTime(e.target.value)}
+                    className="w-full min-h-[38px] px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 font-mono tabular-nums text-[16px] sm:text-xs outline-none focus:border-zinc-400"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1">
+                    打烊時間
+                  </label>
+                  <input
+                    type="time"
+                    value={closeTime}
+                    onChange={(e) => setCloseTime(e.target.value)}
+                    className="w-full min-h-[38px] px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 font-mono tabular-nums text-[16px] sm:text-xs outline-none focus:border-zinc-400"
+                  />
+                </div>
+              </div>
+
+              {scheduleGuardWarnings.length > 0 && (
+                <div className="p-2.5 rounded-lg bg-amber-50/90 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-200 text-[11px] space-y-1">
+                  {scheduleGuardWarnings.map((w, idx) => (
+                    <div key={idx} className="flex items-start gap-1.5 font-medium">
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+                      <span>{w.message}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </IosDisclosureRow>
         </IosInsetGroup>
 
         {/* Group 2: Location & Map Navigation */}
@@ -716,24 +928,11 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
                   )}
                 </div>
 
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <button
-                    type="button"
-                    onClick={handlePasteMapsFromClipboard}
-                    disabled={isSearching}
-                    className="min-h-[34px] px-2.5 py-1 rounded-lg bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/70 border border-teal-200/80 dark:border-teal-800/70 text-teal-800 dark:text-teal-300 text-[11px] font-bold inline-flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
-                  >
-                    <Link2 className="w-3.5 h-3.5 shrink-0" />
-                    <span>一鍵貼上 Google Maps 連結</span>
-                  </button>
-                  <span className="text-[10px] text-slate-400">支援 maps.app.goo.gl、完整網址或座標</span>
-                </div>
-
                 {mapsLinkFeedback && (
                   <div
-                    className={`px-3 py-2 rounded-xl text-[11px] font-semibold flex items-center gap-1.5 ${
+                    className={`px-3 py-2 rounded-xl text-[11px] font-medium flex items-center gap-1.5 ${
                       mapsLinkFeedback.type === 'ok'
-                        ? 'bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-300'
+                        ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100'
                         : 'bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-300'
                     }`}
                   >

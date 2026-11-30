@@ -20,6 +20,12 @@ export interface ItineraryItem {
   memoryNotes?: string;
   memoryMood?: string;
   googlePhotosUrl?: string;
+  /** Optional weekday closure guard (0=Sun, 1=Mon, ..., 6=Sat) */
+  closedDays?: number[];
+  /** Optional opening time "HH:MM" for schedule guard */
+  openTime?: string;
+  /** Optional closing time "HH:MM" for schedule guard */
+  closeTime?: string;
 }
 
 export interface DayPlan {
@@ -181,6 +187,8 @@ export interface Trip {
   coverGradient: string;
   notes?: string;
   days: DayPlan[];
+  /** Unscheduled wishlist / rainy-day backup spots (Wanderlog-style pool) */
+  wishlist?: ItineraryItem[];
   packingList: PackingItem[];
   todos?: TodoItem[];
   expenses: ExpenseItem[];

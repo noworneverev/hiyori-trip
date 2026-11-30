@@ -5,6 +5,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Trip, ItineraryItem } from '../../types/itinerary';
 import { getGoogleMapsNavigationUrl, isValidCoordinate } from '../../utils/geo';
+import { attachEditorialTileLayer } from '../../utils/mapTiles';
 import { formatDateSlash, getDayOfWeek } from '../../utils/date';
 import { Language } from '../../utils/i18n';
 import {
@@ -260,18 +261,7 @@ export const TripOverviewMap: React.FC<TripOverviewMapProps> = ({
       tapHold: false,
     });
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      subdomains: ['a', 'b', 'c'],
-    }).addTo(map);
-
-    L.control
-      .attribution({
-        prefix: false,
-        position: 'bottomright',
-      })
-      .addAttribution('© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>')
-      .addTo(map);
+    const detachTiles = attachEditorialTileLayer(map);
 
     const routesGroup = L.layerGroup().addTo(map);
     const markersGroup = L.layerGroup().addTo(map);
@@ -290,6 +280,7 @@ export const TripOverviewMap: React.FC<TripOverviewMapProps> = ({
     resizeObserver.observe(mapContainerRef.current);
 
     return () => {
+      detachTiles();
       resizeObserver.disconnect();
       map.remove();
       mapInstanceRef.current = null;

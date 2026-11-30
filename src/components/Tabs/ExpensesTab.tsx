@@ -1322,7 +1322,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
     (withReceiptFilter ? 1 : 0);
 
   return (
-    <div className="space-y-6 pb-32 sm:pb-10">
+    <div className="space-y-6 pb-36 sm:pb-24">
       {/* 1. Editorial Financial Overview (Apple Wallet / Mercury style — directly on canvas) */}
       <section className="space-y-5">
         {/* Top Row: Hero Spend Figure + Inline Exchange Rate & Controls */}
@@ -2580,10 +2580,10 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
           ratesVersion={ratesVersion}
         />
 
-        {/* Compact Search & Filter Action Bar */}
-        <div className="flex items-center gap-2">
+        {/* Compact Search & Filter Action Bar (Wraps cleanly at 150% mobile scale) */}
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
           {/* Instant Search Bar */}
-          <div className="relative flex-1">
+          <div className="relative flex-1 min-w-[200px]">
             <div className="flex items-center gap-2 px-3 min-h-[42px] sm:min-h-[38px] rounded-lg bg-zinc-50 dark:bg-zinc-900/70 border border-zinc-200/80 dark:border-zinc-800 focus-within:border-zinc-400 dark:focus-within:border-zinc-600 transition">
               <Search className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
               <input

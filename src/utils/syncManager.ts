@@ -384,6 +384,7 @@ export function stableContentSignature(trip: Trip): string {
     generalAccess: trip.generalAccess || 'link_viewer',
     collaborators: trip.collaborators || [],
     days: trip.days || [],
+    wishlist: trip.wishlist || [],
     todos: trip.todos || [],
     packingList: trip.packingList || [],
     expenses: trip.expenses || [],

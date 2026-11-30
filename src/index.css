@@ -269,11 +269,16 @@ h1, h2, h3 {
 }
 
 .dark .leaflet-container {
-  background-color: var(--bg-canvas);
+  background-color: #141416;
+}
+
+/* Architectural editorial map grading (Airbnb/Monocle light, Flighty obsidian dark — zero API keys) */
+.leaflet-tile-pane {
+  filter: saturate(0.22) contrast(1.03) brightness(1.04);
 }
 
 .dark .leaflet-tile-pane {
-  filter: brightness(0.72) invert(1) contrast(2.4) hue-rotate(200deg) saturate(0.4);
+  filter: grayscale(1) invert(1) contrast(0.92) brightness(0.86);
 }
 
 .leaflet-popup-content-wrapper {
@@ -307,9 +312,9 @@ h1, h2, h3 {
 
 /* Pulse animation for active map pin only */
 @keyframes markerPulse {
-  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(15, 118, 110, 0.55); }
-  70% { transform: scale(1); box-shadow: 0 0 0 12px rgba(15, 118, 110, 0); }
-  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(15, 118, 110, 0); }
+  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(24, 24, 27, 0.42); }
+  70% { transform: scale(1); box-shadow: 0 0 0 12px rgba(24, 24, 27, 0); }
+  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(24, 24, 27, 0); }
 }
 
 .marker-pulse {
@@ -328,49 +333,152 @@ h1, h2, h3 {
    ========================================================================== */
 
 html[data-text-scale="comfortable"] {
-  font-size: 110%;
+  font-size: 115%;
 }
 
 html[data-text-scale="comfortable"] body {
-  line-height: 1.6;
+  line-height: 1.62;
 }
 
+/* Tier 3: Large High-Contrast Mode (130% desktop / 122% narrow mobile) */
 html[data-text-scale="senior"] {
-  font-size: 122%;
+  font-size: 130%;
+}
+
+@media (max-width: 639px) {
+  html[data-text-scale="senior"] {
+    font-size: 122%;
+  }
 }
 
 html[data-text-scale="senior"] body {
-  line-height: 1.65;
+  line-height: 1.68;
   letter-spacing: 0.015em;
 }
 
+/* Tier 4: Presbyopia Extra-Large Mode (150% desktop / 136% narrow mobile) */
+html[data-text-scale="presbyopia"] {
+  font-size: 148%;
+}
+
+@media (max-width: 639px) {
+  html[data-text-scale="presbyopia"] {
+    font-size: 134%;
+  }
+}
+
+html[data-text-scale="presbyopia"] body {
+  line-height: 1.72;
+  letter-spacing: 0.02em;
+}
+
+/* Scale fixed-pixel arbitrary Tailwind font classes in senior & presbyopia modes so no 11px micro-text survives */
+html[data-text-scale="senior"] [class*="text-[10px]"],
+html[data-text-scale="senior"] [class*="text-[11px]"] {
+  font-size: 0.78rem !important;
+  line-height: 1.45 !important;
+}
+
+html[data-text-scale="senior"] [class*="text-[12.5px]"],
+html[data-text-scale="senior"] [class*="text-[13px]"] {
+  font-size: 0.875rem !important;
+  line-height: 1.6 !important;
+}
+
+html[data-text-scale="senior"] [class*="text-[15px]"] {
+  font-size: 1rem !important;
+  line-height: 1.45 !important;
+}
+
+html[data-text-scale="presbyopia"] [class*="text-[10px]"],
+html[data-text-scale="presbyopia"] [class*="text-[11px]"] {
+  font-size: 0.82rem !important;
+  line-height: 1.45 !important;
+}
+
+html[data-text-scale="presbyopia"] [class*="text-[12.5px]"],
+html[data-text-scale="presbyopia"] [class*="text-[13px]"] {
+  font-size: 0.92rem !important;
+  line-height: 1.65 !important;
+}
+
+html[data-text-scale="presbyopia"] [class*="text-[15px]"] {
+  font-size: 1.08rem !important;
+  line-height: 1.45 !important;
+}
+
+/* Presbyopia layout guards: prevent clipping & keep mobile bottom navigation crisp and uncrowded */
+html[data-text-scale="presbyopia"] .line-clamp-3 {
+  -webkit-line-clamp: unset !important;
+  display: block !important;
+  overflow: visible !important;
+}
+
+html[data-text-scale="presbyopia"] main {
+  overflow-x: clip;
+}
+
+@media (max-width: 639px) {
+  html[data-text-scale="presbyopia"] nav[aria-label] span,
+  html[data-text-scale="senior"] nav[aria-label] span {
+    font-size: 13px !important;
+    line-height: 1.2 !important;
+  }
+}
+
+/* Keep map attribution compact and unclipped even in presbyopia mode */
+html[data-text-scale="presbyopia"] .leaflet-control-attribution,
+html[data-text-scale="senior"] .leaflet-control-attribution {
+  font-size: 11px !important;
+  line-height: 1.3 !important;
+  padding: 1px 6px !important;
+  white-space: nowrap;
+}
+
+/* High-contrast text & hairlines for both senior and presbyopia tiers */
 html[data-text-scale="senior"]:not(.dark) .text-slate-400:not([class*="bg-black"] *):not([class*="bg-zinc-9"] *):not([class*="bg-slate-9"] *):not([class*="bg-teal-"] *):not([class*="bg-emerald-"] *):not([class*="bg-rose-"] *):not(.leaflet-popup-content *),
 html[data-text-scale="senior"]:not(.dark) .text-zinc-400:not([class*="bg-black"] *):not([class*="bg-zinc-9"] *):not([class*="bg-slate-9"] *):not([class*="bg-teal-"] *):not([class*="bg-emerald-"] *):not([class*="bg-rose-"] *):not(.leaflet-popup-content *),
 html[data-text-scale="senior"]:not(.dark) .text-slate-500:not([class*="bg-black"] *):not([class*="bg-zinc-9"] *):not([class*="bg-slate-9"] *):not([class*="bg-teal-"] *):not([class*="bg-emerald-"] *):not([class*="bg-rose-"] *):not(.leaflet-popup-content *),
-html[data-text-scale="senior"]:not(.dark) .text-zinc-500:not([class*="bg-black"] *):not([class*="bg-zinc-9"] *):not([class*="bg-slate-9"] *):not([class*="bg-teal-"] *):not([class*="bg-emerald-"] *):not([class*="bg-rose-"] *):not(.leaflet-popup-content *) {
-  color: #1e293b !important;
+html[data-text-scale="senior"]:not(.dark) .text-zinc-500:not([class*="bg-black"] *):not([class*="bg-zinc-9"] *):not([class*="bg-slate-9"] *):not([class*="bg-teal-"] *):not([class*="bg-emerald-"] *):not([class*="bg-rose-"] *):not(.leaflet-popup-content *),
+html[data-text-scale="presbyopia"]:not(.dark) .text-slate-400:not([class*="bg-black"] *):not([class*="bg-zinc-9"] *):not([class*="bg-slate-9"] *):not([class*="bg-teal-"] *):not([class*="bg-emerald-"] *):not([class*="bg-rose-"] *):not(.leaflet-popup-content *),
+html[data-text-scale="presbyopia"]:not(.dark) .text-zinc-400:not([class*="bg-black"] *):not([class*="bg-zinc-9"] *):not([class*="bg-slate-9"] *):not([class*="bg-teal-"] *):not([class*="bg-emerald-"] *):not([class*="bg-rose-"] *):not(.leaflet-popup-content *),
+html[data-text-scale="presbyopia"]:not(.dark) .text-slate-500:not([class*="bg-black"] *):not([class*="bg-zinc-9"] *):not([class*="bg-slate-9"] *):not([class*="bg-teal-"] *):not([class*="bg-emerald-"] *):not([class*="bg-rose-"] *):not(.leaflet-popup-content *),
+html[data-text-scale="presbyopia"]:not(.dark) .text-zinc-500:not([class*="bg-black"] *):not([class*="bg-zinc-9"] *):not([class*="bg-slate-9"] *):not([class*="bg-teal-"] *):not([class*="bg-emerald-"] *):not([class*="bg-rose-"] *):not(.leaflet-popup-content *) {
+  color: #18181b !important;
   font-weight: 500;
 }
 
 html.dark[data-text-scale="senior"] .text-slate-400,
 html.dark[data-text-scale="senior"] .text-zinc-400,
 html.dark[data-text-scale="senior"] .text-slate-500,
-html.dark[data-text-scale="senior"] .text-zinc-500 {
-  color: #f1f5f9 !important;
+html.dark[data-text-scale="senior"] .text-zinc-500,
+html.dark[data-text-scale="presbyopia"] .text-slate-400,
+html.dark[data-text-scale="presbyopia"] .text-zinc-400,
+html.dark[data-text-scale="presbyopia"] .text-slate-500,
+html.dark[data-text-scale="presbyopia"] .text-zinc-500 {
+  color: #f4f4f5 !important;
   font-weight: 500;
 }
 
 html[data-text-scale="senior"] .border-slate-200,
-html[data-text-scale="senior"] .border-slate-100 {
-  border-color: #cbd5e1 !important;
+html[data-text-scale="senior"] .border-slate-100,
+html[data-text-scale="senior"] .border-zinc-100,
+html[data-text-scale="presbyopia"] .border-slate-200,
+html[data-text-scale="presbyopia"] .border-slate-100,
+html[data-text-scale="presbyopia"] .border-zinc-100 {
+  border-color: #d4d4d8 !important;
 }
 
 html.dark[data-text-scale="senior"] .border-slate-800,
-html.dark[data-text-scale="senior"] .border-zinc-800 {
-  border-color: #475569 !important;
+html.dark[data-text-scale="senior"] .border-zinc-800,
+html.dark[data-text-scale="presbyopia"] .border-slate-800,
+html.dark[data-text-scale="presbyopia"] .border-zinc-800 {
+  border-color: #3f3f46 !important;
 }
 
 html[data-text-scale="senior"] hr,
-html[data-text-scale="senior"] .divide-y > * {
-  border-color: #94a3b8;
+html[data-text-scale="senior"] .divide-y > *,
+html[data-text-scale="presbyopia"] hr,
+html[data-text-scale="presbyopia"] .divide-y > * {
+  border-color: #a1a1aa;
 }

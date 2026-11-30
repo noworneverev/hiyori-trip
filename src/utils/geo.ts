@@ -142,23 +142,63 @@ export function getGoogleMapsRouteUrl(
 
 export interface ParsedGoogleMapsPlace {
   name?: string;
+  address?: string;
   lat?: number;
   lng?: number;
   isShortLink?: boolean;
 }
 
+const GOOGLE_MAPS_URL_RE = /https?:\/\/(?:www\.)?(?:google\.[a-z.]+\/maps[^\s]*|maps\.google\.[^\s]*|maps\.app\.goo\.gl\/[^\s]*|goo\.gl\/maps\/[^\s]*|g\.co\/kgs\/[^\s]*)/i;
+
+/**
+ * Detects either a direct Google Maps URL or multi-line Google Maps share text
+ * (e.g. "倉敷美觀地區\n〒710-0046 岡山縣倉敷市中央\nhttps://maps.app.goo.gl/xxx").
+ */
 export function looksLikeGoogleMapsUrl(input: string): boolean {
   const trimmed = (input || '').trim();
-  if (!/^https?:\/\//i.test(trimmed)) return false;
-  return /(google\.[a-z.]+\/maps|maps\.google\.|maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/kgs)/i.test(trimmed);
+  if (!trimmed) return false;
+  return GOOGLE_MAPS_URL_RE.test(trimmed);
 }
 
 /**
- * Parse place name and exact coordinates from a Google Maps URL.
+ * Extracts embedded Google Maps URL plus optional place name & address from mobile share text.
+ */
+export function extractGoogleMapsShareParts(rawInput: string): {
+  url?: string;
+  shareName?: string;
+  shareAddress?: string;
+} {
+  const text = (rawInput || '').trim();
+  if (!text) return {};
+  const urlMatch = text.match(GOOGLE_MAPS_URL_RE);
+  const url = urlMatch ? urlMatch[0].replace(/[),.;]+$/, '') : undefined;
+
+  const remaining = (url ? text.replace(urlMatch![0], '') : text)
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^[-•·]\s*/, '').trim())
+    .filter((line) => line.length > 0 && !/^(google\s*maps|shared via|查看地圖)/i.test(line));
+
+  let shareName: string | undefined;
+  let shareAddress: string | undefined;
+
+  if (remaining.length >= 1) {
+    shareName = remaining[0];
+  }
+  if (remaining.length >= 2) {
+    // Prefer postal-code / prefecture-like lines for address
+    const addrCandidate = remaining.slice(1).find((l) => /〒|\d{3}-?\d{4}|市|區|縣|府|都|道|Street|Ave|Road|Japan|Taiwan/i.test(l)) || remaining[1];
+    shareAddress = addrCandidate;
+  }
+
+  return { url, shareName, shareAddress };
+}
+
+/**
+ * Parse place name and exact coordinates from a Google Maps URL or share text.
  * Prioritizes exact pin coordinates (!3dLAT!4dLNG) over map viewport (@LAT,LNG).
  */
-export function parseGoogleMapsUrl(rawUrl: string): ParsedGoogleMapsPlace | null {
-  const trimmed = (rawUrl || '').trim();
+export function parseGoogleMapsUrl(rawInput: string): ParsedGoogleMapsPlace | null {
+  const trimmed = (rawInput || '').trim();
   if (!trimmed) return null;
 
   // Support pasting raw "lat, lng" directly as a convenience (accepts 2+ decimal digits)
@@ -171,31 +211,36 @@ export function parseGoogleMapsUrl(rawUrl: string): ParsedGoogleMapsPlace | null
     }
   }
 
-  if (!looksLikeGoogleMapsUrl(trimmed)) return null;
+  const { url, shareName, shareAddress } = extractGoogleMapsShareParts(trimmed);
+  if (!url) return null;
 
-  if (/(maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/kgs)/i.test(trimmed)) {
-    return { isShortLink: true };
+  if (/(maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/kgs)/i.test(url)) {
+    return {
+      name: shareName,
+      address: shareAddress,
+      isShortLink: true,
+    };
   }
 
-  let name: string | undefined;
+  let name: string | undefined = shareName;
   let lat: number | undefined;
   let lng: number | undefined;
 
   // 1. Extract place name from /maps/place/<Name>/...
-  const placeMatch = trimmed.match(/\/maps\/place\/([^/@?]+)/i);
+  const placeMatch = url.match(/\/maps\/place\/([^/@?]+)/i);
   if (placeMatch && placeMatch[1]) {
     try {
       const decoded = decodeURIComponent(placeMatch[1].replace(/\+/g, ' ')).trim();
       if (decoded && !/^-?\d+\.\d+,\s*-?\d+\.\d+$/.test(decoded)) {
-        name = decoded;
+        name = name || decoded;
       }
     } catch {
-      name = placeMatch[1].replace(/\+/g, ' ').trim();
+      name = name || placeMatch[1].replace(/\+/g, ' ').trim();
     }
   }
 
   // 2. Exact pin coordinates (!3dLAT!4dLNG)
-  const pinMatch = trimmed.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+  const pinMatch = url.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
   if (pinMatch) {
     const pLat = Number(pinMatch[1]);
     const pLng = Number(pinMatch[2]);
@@ -207,7 +252,7 @@ export function parseGoogleMapsUrl(rawUrl: string): ParsedGoogleMapsPlace | null
 
   // 3. Fallback: @lat,lng
   if (!isValidCoordinate(lat, lng)) {
-    const atMatch = trimmed.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+    const atMatch = url.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
     if (atMatch) {
       const aLat = Number(atMatch[1]);
       const aLng = Number(atMatch[2]);
@@ -221,7 +266,7 @@ export function parseGoogleMapsUrl(rawUrl: string): ParsedGoogleMapsPlace | null
   // 4. Fallback: query params (?q=lat,lng / ?query= / &ll= / &destination=)
   if (!isValidCoordinate(lat, lng) || !name) {
     try {
-      const u = new URL(trimmed);
+      const u = new URL(url);
       const qParam = u.searchParams.get('q') || u.searchParams.get('query') || u.searchParams.get('destination') || u.searchParams.get('ll');
       if (qParam) {
         const coordInQ = qParam.match(/(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/);
@@ -241,58 +286,115 @@ export function parseGoogleMapsUrl(rawUrl: string): ParsedGoogleMapsPlace | null
     }
   }
 
-  if (!name && !isValidCoordinate(lat, lng)) return null;
-  return { name, lat, lng };
+  if (!name && !shareAddress && !isValidCoordinate(lat, lng)) return null;
+  return { name, address: shareAddress, lat, lng };
 }
 
 /**
- * Resolves either a full Google Maps URL or a short link (maps.app.goo.gl / goo.gl/maps).
- * Uses backend /api/resolve-maps-url when available to expand short links cleanly.
+ * Resolves a full Google Maps URL, mobile share text, or short link (maps.app.goo.gl / goo.gl/maps).
+ * Falls back cleanly to OSM geocoding when share text includes a place name or address.
  */
 export async function resolveGoogleMapsLink(
-  rawUrl: string
+  rawInput: string
 ): Promise<{ place?: ParsedGoogleMapsPlace; error?: string }> {
-  const localParsed = parseGoogleMapsUrl(rawUrl);
+  const localParsed = parseGoogleMapsUrl(rawInput);
   if (!localParsed) {
-    return { error: '無法辨識此 Google Maps 連結，請貼上完整地圖網址或「緯度, 經度」。' };
+    return { error: '無法辨識此 Google Maps 連結，請貼上分享文字、完整網址或「緯度, 經度」。' };
   }
 
   if (!localParsed.isShortLink) {
+    if (!isValidCoordinate(localParsed.lat, localParsed.lng) && (localParsed.address || localParsed.name)) {
+      const osmHits = await searchLocationOSM(localParsed.address || localParsed.name!);
+      if (osmHits[0]) {
+        return {
+          place: {
+            ...localParsed,
+            lat: osmHits[0].lat,
+            lng: osmHits[0].lng,
+            address: localParsed.address || osmHits[0].address,
+          },
+        };
+      }
+    }
     return { place: localParsed };
   }
 
-  // Attempt to expand short link via local/backend resolver endpoint
+  const { url } = extractGoogleMapsShareParts(rawInput);
+
+  // 1. Attempt to expand short link via local/backend resolver endpoint when available
   const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), 6000);
+  const timer = window.setTimeout(() => controller.abort(), 5000);
   try {
-    const res = await fetch('/api/resolve-maps-url', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url: rawUrl.trim() }),
-      signal: controller.signal,
-    });
-    if (res.ok) {
-      const ct = res.headers.get('content-type') || '';
-      if (ct.includes('application/json')) {
-        const data = await res.json();
-        if (typeof data?.resolvedUrl === 'string') {
-          const expanded = parseGoogleMapsUrl(data.resolvedUrl);
-          if (expanded && !expanded.isShortLink) {
-            return { place: expanded };
+    if (url) {
+      const res = await fetch('/api/resolve-maps-url', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url }),
+        signal: controller.signal,
+      });
+      if (res.ok) {
+        const ct = res.headers.get('content-type') || '';
+        if (ct.includes('application/json')) {
+          const data = await res.json();
+          if (typeof data?.resolvedUrl === 'string') {
+            const expanded = parseGoogleMapsUrl(data.resolvedUrl);
+            if (expanded && !expanded.isShortLink) {
+              return {
+                place: {
+                  ...expanded,
+                  name: localParsed.name || expanded.name,
+                  address: localParsed.address || expanded.address,
+                },
+              };
+            }
           }
         }
       }
     }
-    return {
-      error: '短網址（maps.app.goo.gl）需先在瀏覽器開啟後複製展開的完整網址，或直接輸入店名搜尋。',
-    };
   } catch {
-    return {
-      error: '純靜態環境無法展開短網址，請在瀏覽器開啟連結後複製完整 Google Maps 網址貼上。',
-    };
+    // Fall through to share-text geocoding fallback
   } finally {
     window.clearTimeout(timer);
   }
+
+  // 2. Graceful offline/static fallback: geocode the share text's place name / address via OSM
+  if (localParsed.address || localParsed.name) {
+    const query = localParsed.address || localParsed.name!;
+    const osmHits = await searchLocationOSM(query);
+    if (osmHits[0]) {
+      return {
+        place: {
+          name: localParsed.name || osmHits[0].name,
+          address: localParsed.address || osmHits[0].address,
+          lat: osmHits[0].lat,
+          lng: osmHits[0].lng,
+        },
+      };
+    }
+    if (localParsed.name && localParsed.address && query !== localParsed.name) {
+      const nameHits = await searchLocationOSM(localParsed.name);
+      if (nameHits[0]) {
+        return {
+          place: {
+            name: localParsed.name,
+            address: localParsed.address || nameHits[0].address,
+            lat: nameHits[0].lat,
+            lng: nameHits[0].lng,
+          },
+        };
+      }
+    }
+    return {
+      place: {
+        name: localParsed.name,
+        address: localParsed.address,
+      },
+    };
+  }
+
+  return {
+    error: '純短網址無法於靜態網頁自動展開，請連同 Google Maps 的地名分享文字一起貼上，或開啟後複製完整網址。',
+  };
 }
 
 /**
