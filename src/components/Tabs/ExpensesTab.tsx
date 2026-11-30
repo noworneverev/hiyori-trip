@@ -1,5 +1,5 @@
 import React, { useState, useRef, useMemo, useEffect } from 'react';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { useModalLayer, useHasActiveModalLayer } from '../../hooks/useModalHistory';
 import { Trip, ExpenseItem, SettlementRecord } from '../../types/itinerary';
@@ -847,25 +847,28 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
       overrideDate ||
       (todayStr >= trip.startDate && todayStr <= trip.endDate ? todayStr : trip.startDate || todayStr);
 
-    setEditingExpenseId(null);
-    setReceiptError(null);
-    setSaveToast(null);
     initialEditReceiptsRef.current = [];
-    setExpenseDraft({
-      date: defaultDate,
-      amount: '',
-      currency: baseCurrency,
-      category: 'food',
-      paymentMethod: 'cash',
-      paidBy: '我',
-      splitWith: splitMembersList,
-      isPersonal: false,
-      tags: [],
-      receiptImages: [],
-      description: '',
+    // Commit modal synchronously inside click gesture so iOS/Android opens the numeric keypad directly on Amount
+    flushSync(() => {
+      setEditingExpenseId(null);
+      setReceiptError(null);
+      setSaveToast(null);
+      setExpenseDraft({
+        date: defaultDate,
+        amount: '',
+        currency: baseCurrency,
+        category: 'food',
+        paymentMethod: 'cash',
+        paidBy: '我',
+        splitWith: splitMembersList,
+        isPersonal: false,
+        tags: [],
+        receiptImages: [],
+        description: '',
+      });
+      setEditorFocusTrigger((c) => c + 1);
+      setShowAddModal(true);
     });
-    setEditorFocusTrigger((c) => c + 1);
-    setShowAddModal(true);
   };
 
   // Open Modal to Edit Existing Expense

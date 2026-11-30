@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect, useMemo } from 'react';
 import {
   Calendar,
   ChevronLeft,
@@ -268,7 +268,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
     };
   }, [activePicker, onPickerActiveChange]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     setActivePicker('none');
     setConfirmingDelete(false);
     setShowNewCatInput(false);
@@ -278,11 +278,38 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
     setDeletingCatKey(null);
     setNewTagInput('');
     setNewMemberName('');
-    const t = setTimeout(() => {
-      amountInputRef.current?.focus({ preventScroll: true });
-    }, 120);
-    return () => clearTimeout(t);
+    const focusAmount = () => {
+      const el = amountInputRef.current;
+      if (!el) return;
+      if (document.activeElement !== el) {
+        el.focus({ preventScroll: true });
+      }
+      const len = el.value.length;
+      if (len > 0) {
+        try {
+          el.setSelectionRange(len, len);
+        } catch {}
+      }
+    };
+    // Synchronous focus inside commit preserves iOS Safari user-gesture keyboard activation
+    focusAmount();
+    const raf = window.requestAnimationFrame(focusAmount);
+    const t = window.setTimeout(focusAmount, 80);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.clearTimeout(t);
+    };
   }, [focusTrigger]);
+
+  // Refocus amount cleanly when returning from sub-pickers if amount is still empty
+  const prevPickerRef = useRef<PickerPanel>('none');
+  useEffect(() => {
+    const wasPickerOpen = prevPickerRef.current !== 'none';
+    prevPickerRef.current = activePicker;
+    if (wasPickerOpen && activePicker === 'none' && !draft.amount.trim()) {
+      amountInputRef.current?.focus({ preventScroll: true });
+    }
+  }, [activePicker, draft.amount]);
 
   const todayStr = getTodayLocal();
   const customCategories = trip.customExpenseCategories || [];
@@ -1234,32 +1261,14 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
       )}
 
       <div className="flex-1 overflow-y-auto divide-y divide-[#E4E4E7]/80 dark:divide-slate-800 overscroll-contain touch-pan-y">
-        {/* 1. 日期 */}
-        <button
-          type="button"
-          onClick={() => setActivePicker('date')}
-          className="w-full min-h-[50px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 hover:bg-[#FAFAFA] dark:hover:bg-slate-800/40 transition text-left cursor-pointer"
+        {/* 1. 金額（開啟即鎖定焦點，方便立刻輸入） */}
+        <div
+          onClick={(e) => {
+            if ((e.target as HTMLElement).closest('button')) return;
+            amountInputRef.current?.focus({ preventScroll: true });
+          }}
+          className="px-4 sm:px-5 py-3.5 space-y-2 bg-[#FAFAFA]/70 dark:bg-slate-900/35 focus-within:bg-white dark:focus-within:bg-[#161618] transition cursor-text"
         >
-          <span className="w-20 shrink-0 text-xs font-semibold text-slate-500 dark:text-slate-400">
-            日期
-          </span>
-          <div className="flex-1 min-w-0 flex items-center justify-end gap-2 text-xs sm:text-sm font-mono tabular-nums font-bold text-slate-900 dark:text-white">
-            <span>{(draft.date || todayStr).replace(/-/g, '/')}</span>
-            {matchedTripDay ? (
-              <span className="text-[11px] font-sans text-teal-700 dark:text-teal-300 font-semibold">
-                · Day {matchedTripDay.dayNumber}
-              </span>
-            ) : draft.date === todayStr ? (
-              <span className="text-[11px] font-sans text-teal-700 dark:text-teal-300 font-semibold">
-                · 今天
-              </span>
-            ) : null}
-          </div>
-          <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
-        </button>
-
-        {/* 2. 金額 */}
-        <div className="px-4 sm:px-5 py-3 space-y-2 bg-[#FAFAFA]/60 dark:bg-slate-900/30">
           <div className="flex items-center gap-2.5">
             <span className="w-20 shrink-0 text-xs font-semibold text-slate-500 dark:text-slate-400">
               金額
@@ -1284,6 +1293,8 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                 ref={amountInputRef}
                 type="text"
                 inputMode="decimal"
+                enterKeyHint="done"
+                autoFocus
                 autoComplete="off"
                 autoCorrect="off"
                 spellCheck={false}
@@ -1292,7 +1303,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                 onChange={(e) => handleAmountChange(e.target.value)}
                 onBlur={handleAmountBlur}
                 placeholder="0"
-                className="w-full min-w-0 text-right bg-transparent text-xl sm:text-2xl font-black font-mono tabular-nums text-teal-800 dark:text-teal-300 placeholder:text-slate-300 dark:placeholder:text-slate-600 focus:outline-hidden"
+                className="w-full min-w-0 text-right bg-transparent text-2xl sm:text-[26px] font-black font-mono tabular-nums text-zinc-950 dark:text-white caret-zinc-950 dark:caret-white placeholder:text-slate-300 dark:placeholder:text-slate-600 focus:outline-hidden"
               />
               {draft.amount && (
                 <button
@@ -1397,6 +1408,30 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
             </div>
           )}
         </div>
+
+        {/* 2. 日期 */}
+        <button
+          type="button"
+          onClick={() => setActivePicker('date')}
+          className="w-full min-h-[50px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 hover:bg-[#FAFAFA] dark:hover:bg-slate-800/40 transition text-left cursor-pointer"
+        >
+          <span className="w-20 shrink-0 text-xs font-semibold text-slate-500 dark:text-slate-400">
+            日期
+          </span>
+          <div className="flex-1 min-w-0 flex items-center justify-end gap-2 text-xs sm:text-sm font-mono tabular-nums font-bold text-slate-900 dark:text-white">
+            <span>{(draft.date || todayStr).replace(/-/g, '/')}</span>
+            {matchedTripDay ? (
+              <span className="text-[11px] font-sans text-teal-700 dark:text-teal-300 font-semibold">
+                · Day {matchedTripDay.dayNumber}
+              </span>
+            ) : draft.date === todayStr ? (
+              <span className="text-[11px] font-sans text-teal-700 dark:text-teal-300 font-semibold">
+                · 今天
+              </span>
+            ) : null}
+          </div>
+          <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+        </button>
 
         {/* 3. 類別 */}
         <button
@@ -1625,7 +1660,10 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
               <button
                 type="button"
                 disabled={!canEdit || parsedAmount <= 0}
-                onClick={() => onSave(true)}
+                onClick={() => {
+                  onSave(true);
+                  amountInputRef.current?.focus({ preventScroll: true });
+                }}
                 className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl border border-teal-700 dark:border-teal-500 text-teal-800 dark:text-teal-300 bg-white dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/40 disabled:opacity-40 text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer transition active:scale-98"
               >
                 <Plus className="w-4 h-4" />
