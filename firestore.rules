@@ -54,6 +54,7 @@ service cloud.firestore {
              data.endDate is string && data.endDate.size() <= 30 &&
              data.currency is string && data.currency.size() <= 10 &&
              data.days is list && data.days.size() <= 60 &&
+             isValidOptionalList(data, 'wishlist', 300) &&
              isValidOptionalString(data, 'ownerEmail', 320) &&
              isValidOptionalString(data, 'ownerName', 128) &&
              isValidOptionalString(data, 'coverGradient', 120) &&
@@ -88,7 +89,7 @@ service cloud.firestore {
              data.ownerId == userId &&
              data.keys().hasOnly([
                'id', 'ownerId', 'ownerEmail', 'title', 'destination', 'startDate', 'endDate',
-               'currency', 'budgetTotal', 'coverGradient', 'notes', 'days', 'packingList',
+               'currency', 'budgetTotal', 'coverGradient', 'notes', 'days', 'wishlist', 'packingList',
                'todos', 'expenses', 'bookings', 'customExpenseCategories', 'customCategoryLabels',
                'customExpenseTags', 'customExchangeRates', 'emergencyContacts', 'memories',
                'stickyNotes', 'deletedItemIds', 'isSplitEnabled', 'splitMembers', 'settlements', 'settledTransfers',
@@ -123,7 +124,7 @@ service cloud.firestore {
       return isValidTripPayload(data) &&
              data.keys().hasOnly([
                'id', 'originalTripId', 'ownerId', 'title', 'destination', 'startDate', 'endDate',
-               'currency', 'budgetTotal', 'coverGradient', 'notes', 'days', 'packingList',
+               'currency', 'budgetTotal', 'coverGradient', 'notes', 'days', 'wishlist', 'packingList',
                'todos', 'expenses', 'bookings', 'customExpenseCategories', 'customCategoryLabels',
                'customExpenseTags', 'customExchangeRates', 'emergencyContacts', 'memories',
                'stickyNotes', 'isSplitEnabled', 'splitMembers', 'settlements', 'settledTransfers', 'isSoloTrip', 'tripMode',
@@ -138,7 +139,7 @@ service cloud.firestore {
                'id', 'collabId', 'isCollaborative', 'originalTripId', 'ownerId', 'ownerEmail',
                'ownerName', 'generalAccess', 'collaborators', 'editorEmails', 'viewerEmails',
                'title', 'destination', 'startDate', 'endDate', 'currency', 'budgetTotal',
-               'coverGradient', 'notes', 'days', 'packingList', 'todos', 'expenses', 'bookings',
+               'coverGradient', 'notes', 'days', 'wishlist', 'packingList', 'todos', 'expenses', 'bookings',
                'customExpenseCategories', 'customCategoryLabels', 'customExpenseTags', 'customExchangeRates',
                'emergencyContacts', 'memories', 'stickyNotes', 'deletedItemIds', 'isSplitEnabled',
                'splitMembers', 'settlements', 'settledTransfers', 'initialCashAmount', 'initialCashCurrency', 'isSoloTrip',
@@ -253,7 +254,7 @@ service cloud.firestore {
                            isCollabEditorData(existing()) &&
                            incoming().diff(existing()).affectedKeys().hasOnly([
                              'title', 'destination', 'startDate', 'endDate', 'currency',
-                             'budgetTotal', 'coverGradient', 'notes', 'days', 'packingList',
+                             'budgetTotal', 'coverGradient', 'notes', 'days', 'wishlist', 'packingList',
                              'todos', 'expenses', 'bookings', 'customExpenseCategories', 'customCategoryLabels',
                              'customExpenseTags', 'customExchangeRates', 'emergencyContacts', 'memories',
                              'stickyNotes', 'deletedItemIds', 'isSplitEnabled', 'splitMembers', 'settlements', 'settledTransfers', 'initialCashAmount',

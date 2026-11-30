@@ -382,9 +382,17 @@ export default function App() {
         );
       }
     };
+    let lastSyncErrorMsg = '';
+    let lastSyncErrorAt = 0;
     const handleSyncStatus = (e: Event) => {
       const detail = (e as CustomEvent).detail;
       if (detail?.status === 'error' && detail?.error) {
+        const now = Date.now();
+        if (detail.error === lastSyncErrorMsg && now - lastSyncErrorAt < 15000) {
+          return;
+        }
+        lastSyncErrorMsg = detail.error;
+        lastSyncErrorAt = now;
         showToast(detail.error);
       }
     };
@@ -1284,10 +1292,6 @@ export default function App() {
               .catch((err) => {
                 console.warn('Cloud save failed, enqueuing for offline reconnect:', err);
                 enqueueTripSave(pending.uid!, pending.trip);
-                const curZh = langRef.current === 'zh' || langRef.current === 'zh-CN';
-                showToast(
-                  curZh ? '雲端同步稍有延遲，資料已安全保留於本機' : 'Cloud save delayed, queued offline'
-                );
               })
               .finally(() => {
                 inFlightCloudSavesRef.current.delete(pending.trip.id);

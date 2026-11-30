@@ -118,6 +118,10 @@
           "type": "array",
           "description": "Quick sticky notes attached to the trip."
         },
+        "wishlist": {
+          "type": "array",
+          "description": "Unscheduled backup spots (wishlist) not yet assigned to a day."
+        },
         "tripMode": {
           "type": "string",
           "enum": ["planner", "memory"],

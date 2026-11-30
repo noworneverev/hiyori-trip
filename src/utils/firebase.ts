@@ -913,6 +913,76 @@ export function subscribeUserTrips(
   );
 }
 
+function isFirestorePermissionDenied(error: unknown): boolean {
+  const code = (error as { code?: string } | null)?.code;
+  if (code === 'permission-denied' || code === 'firestore/permission-denied') return true;
+  const msg = error instanceof Error ? error.message : String(error ?? '');
+  return /missing or insufficient permissions|permission[-_\s]?denied/i.test(msg);
+}
+
+// Progressive optional fields added across app versions after Firestore Rules v1.9.5.
+// If the live Firestore project still runs older deployed rules with strict `hasOnly([...])`,
+// gracefully omit unwhitelisted optional fields so core trip/expense/cash cloud sync succeeds.
+const LEGACY_SCHEMA_OMIT_TIERS: ReadonlyArray<readonly string[]> = [
+  [],
+  ['wishlist'],
+  ['wishlist', 'settlements', 'settledTransfers'],
+  ['wishlist', 'settlements', 'settledTransfers', 'customExpenseTags', 'stickyNotes'],
+];
+const schemaFallbackTierByScope = new Map<'user' | 'shared' | 'collab', number>();
+
+async function setDocWithSchemaFallback(
+  scope: 'user' | 'shared' | 'collab',
+  docRef: ReturnType<typeof doc>,
+  payload: Record<string, any>,
+  merge = true
+): Promise<{ omittedKeys: string[] }> {
+  const startTier = schemaFallbackTierByScope.get(scope) ?? 0;
+  let lastError: unknown;
+
+  for (let tier = startTier; tier < LEGACY_SCHEMA_OMIT_TIERS.length; tier++) {
+    const omitKeys = LEGACY_SCHEMA_OMIT_TIERS[tier];
+    const presentOmitted = omitKeys.filter((k) => k in payload);
+    if (tier > startTier && presentOmitted.length === 0) {
+      continue;
+    }
+
+    const attemptPayload =
+      presentOmitted.length > 0
+        ? Object.fromEntries(Object.entries(payload).filter(([k]) => !omitKeys.includes(k)))
+        : payload;
+
+    try {
+      if (merge) {
+        await setDoc(docRef, attemptPayload, { merge: true });
+      } else {
+        await setDoc(docRef, attemptPayload);
+      }
+      if (tier > startTier) {
+        schemaFallbackTierByScope.set(scope, tier);
+        console.warn(
+          `[Firestore] ${scope} sync fell back to legacy rules schema (omitted: ${presentOmitted.join(', ')}). Redeploy firestore.rules to sync these fields to cloud.`
+        );
+      }
+      return { omittedKeys: presentOmitted };
+    } catch (err) {
+      lastError = err;
+      if (!isFirestorePermissionDenied(err)) {
+        throw err;
+      }
+    }
+  }
+
+  throw lastError;
+}
+
+function formatCloudSyncErrorMessage(error: unknown): string {
+  if (isFirestorePermissionDenied(error)) {
+    return '雲端同步權限不足，資料已安全存於本機（請重新登入或更新 Firestore 規則）';
+  }
+  return error instanceof Error ? error.message : String(error);
+}
+
 export async function saveTripToCloud(userId: string, trip: Trip): Promise<Trip> {
   const path = `users/${userId}/trips/${trip.id}`;
   if (typeof window !== 'undefined') {
@@ -1018,7 +1088,7 @@ export async function saveTripToCloud(userId: string, trip: Trip): Promise<Trip>
       throw limitErr;
     }
 
-    await setDoc(docRef, payload, { merge: true });
+    await setDocWithSchemaFallback('user', docRef, payload, true);
 
     if (typeof window !== 'undefined') {
       window.dispatchEvent(
@@ -1041,7 +1111,7 @@ export async function saveTripToCloud(userId: string, trip: Trip): Promise<Trip>
             tripId: trip.id,
             status: 'error',
             timestamp: Date.now(),
-            error: error instanceof Error ? error.message : String(error),
+            error: formatCloudSyncErrorMessage(error),
           },
         })
       );
@@ -1120,7 +1190,7 @@ export async function publishSharedTrip(trip: Trip, ownerUid?: string): Promise<
       throw new Error(`分享資料量 (${Math.round(sizeBytes / 1024)} KB) 已接近單筆雲端上限 1MB，請先精簡內容。`);
     }
 
-    await setDoc(docRef, sharedPayload);
+    await setDocWithSchemaFallback('shared', docRef, sharedPayload, false);
 
     await uploadMediaCollectionBatch(
       `shared_trips/${shareId}/media`,
@@ -1313,7 +1383,7 @@ export async function enableTripCollaboration(trip: Trip, currentUser?: User | n
       throw new Error(`共編資料量 (${Math.round(sizeBytes / 1024)} KB) 已接近單筆雲端上限 1MB，請先精簡內容。`);
     }
 
-    await setDoc(docRef, collabPayload, { merge: true });
+    await setDocWithSchemaFallback('collab', docRef, collabPayload, true);
 
     await uploadMediaCollectionBatch(
       `collab_trips/${collabId}/media`,
@@ -1660,7 +1730,7 @@ export async function syncCollaborativeTrip(
       throw limitErr;
     }
 
-    await setDoc(docRef, payload, { merge: true });
+    await setDocWithSchemaFallback('collab', docRef, payload, true);
 
     if (typeof window !== 'undefined') {
       window.dispatchEvent(
@@ -1679,7 +1749,7 @@ export async function syncCollaborativeTrip(
             tripId: trip.id,
             status: 'error',
             timestamp: Date.now(),
-            error: error instanceof Error ? error.message : String(error),
+            error: formatCloudSyncErrorMessage(error),
           },
         })
       );
