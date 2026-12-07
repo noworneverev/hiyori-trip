@@ -379,14 +379,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   onClick={handlePerformReset}
                   className="min-h-[38px] px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
                 >
-                  永久清除
+                  清除
                 </button>
               </div>
             </div>
           ) : (
             <IosRow
               icon={<Trash2 className="w-4 h-4 text-rose-600 dark:text-rose-400" />}
-              label={lang === 'zh' ? '清除本機所有資料（含未同步旅程）' : 'Erase All Local Data'}
+              label={lang === 'zh' ? '清除本機資料' : 'Erase Local Data'}
               destructive
               onClick={() => setShowConfirmReset(true)}
             />
@@ -395,16 +395,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
         {/* Section 3.5: Cloud Image Host & Optional BYOK AI */}
         <IosInsetGroup
-          header={isZh ? '雲端圖床與 AI 進階設定' : 'Image Hosting & AI (Optional)'}
+          header={isZh ? '圖床與 AI 設定' : 'Image Host & AI'}
           footer={
             isZh
-              ? '圖片預設以 2K WebP（~300–500 KB）跨裝置同步，並在上傳裝置本機保留原始畫質。若需要跨裝置直接讀取未壓縮原圖，可連線 Google Drive 或選接免費 Cloudflare R2（10 GB 免費、零流量費）/ Cloudinary（原檔直傳）。自訂 Gemini Key 僅存於本機。'
-              : 'Photos sync as 2K WebP (~300–500 KB) while keeping lossless originals locally. Connect Google Drive, Cloudflare R2, or Cloudinary to upload and view untouched originals across devices.'
+              ? '預設以 2K WebP 同步並於本機保留原圖；如需跨裝置檢視原圖，可連線 Google Drive、Cloudflare R2 或 Cloudinary。API Key 僅存於本機。'
+              : 'Syncs as 2K WebP with local originals. Connect Google Drive, Cloudflare R2, or Cloudinary for cross-device originals. API key stays local.'
           }
         >
           <IosDisclosureRow
             icon={<ImageIcon className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
-            label={isZh ? '圖片上傳圖床' : 'Image Host'}
+            label={isZh ? '圖片圖床' : 'Image Host'}
             value={imageHostLabel}
             valueAccent={imageHostConfig.provider !== 'default'}
             expanded={isImageHostExpanded}
@@ -521,10 +521,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 {byokSaved ? (
                   <>
                     <Check className="w-4 h-4" />
-                    <span>{isZh ? '已更新本機金鑰' : 'API key updated'}</span>
+                    <span>{isZh ? '已儲存' : 'Saved'}</span>
                   </>
                 ) : (
-                  <span>{isZh ? '儲存於本機瀏覽器' : 'Save Locally'}</span>
+                  <span>{isZh ? '儲存' : 'Save'}</span>
                 )}
               </button>
             </div>

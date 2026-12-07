@@ -82,7 +82,7 @@ export const ShareCardStudioModal: React.FC<ShareCardStudioModalProps> = ({
 }) => {
   const [themeKey, setThemeKey] = useState<PosterThemeKey>('washi');
   const [selectedYear, setSelectedYear] = useState<string>(initialYear || 'all');
-  const [motto, setMotto] = useState('把世界走成自己的故事');
+  const [motto, setMotto] = useState('旅途紀錄');
   const [resolvedPhotoUrls, setResolvedPhotoUrls] = useState<string[]>([]);
   const [isResolvingPhotos, setIsResolvingPhotos] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -282,7 +282,7 @@ export const ShareCardStudioModal: React.FC<ShareCardStudioModalProps> = ({
       const blob = await generatePngBlob();
       if (!blob) throw new Error('PNG build failed');
       triggerBlobDownload(blob, `hiyori-footprints-${selectedYear}.png`);
-      setExportStatus('已下載高解析圖卡');
+      setExportStatus('已下載圖卡');
     } catch (err) {
       console.error('Export PNG failed:', err);
       setExportStatus('圖卡產生失敗，請稍後再試');
@@ -315,7 +315,7 @@ export const ShareCardStudioModal: React.FC<ShareCardStudioModalProps> = ({
       if (err?.name !== 'AbortError') {
         if (generatedBlob) {
           triggerBlobDownload(generatedBlob, `hiyori-footprints-${selectedYear}.png`);
-          setExportStatus('系統分享未完成，已改為下載高解析圖卡');
+          setExportStatus('系統分享未完成，已改為下載圖卡');
         } else {
           setExportStatus('圖卡產生失敗，請稍後再試');
         }
@@ -350,11 +350,11 @@ export const ShareCardStudioModal: React.FC<ShareCardStudioModalProps> = ({
       zIndexClass="z-[80]"
       variant="grouped"
       fullHeightOnMobile
-      ariaLabel="足跡年鑑圖卡工作室"
+      ariaLabel="足跡圖卡"
     >
       <IosNavBar
-        title="足跡年鑑圖卡"
-        subtitle="2.5x 高解析 PNG"
+        title="足跡圖卡"
+        subtitle="PNG 圖卡"
         leftLabel="關閉"
         onLeftClick={onClose}
         rightLabel={isResolvingPhotos ? '載入相片...' : '下載 PNG'}
@@ -436,7 +436,7 @@ export const ShareCardStudioModal: React.FC<ShareCardStudioModalProps> = ({
                   lineHeight: 1.5,
                 }}
               >
-                「{motto || '把世界走成自己的故事'}」
+                「{motto || '旅途紀錄'}」
               </div>
 
               {/* 2x2 Photo Collage (background-image cover prevents html2canvas object-fit stretching!) */}
@@ -478,11 +478,11 @@ export const ShareCardStudioModal: React.FC<ShareCardStudioModalProps> = ({
                 }}
               >
                 {[
-                  { label: '探索旅程', value: `${summary.tripsCount}`, unit: '趟' },
-                  { label: '漫遊天數', value: `${summary.daysCount}`, unit: '天' },
-                  { label: '足跡打卡', value: `${summary.spotsCount}`, unit: '處' },
+                  { label: '旅程', value: `${summary.tripsCount}`, unit: '趟' },
+                  { label: '天數', value: `${summary.daysCount}`, unit: '天' },
+                  { label: '足跡', value: `${summary.spotsCount}`, unit: '處' },
                   {
-                    label: summary.totalSpend > 0 ? `總花費 (${displayCurrency})` : '珍藏照片',
+                    label: summary.totalSpend > 0 ? `總花費 (${displayCurrency})` : '相片',
                     value:
                       summary.totalSpend > 0
                         ? formatCurrencyAmount(summary.totalSpend, displayCurrency)
@@ -540,7 +540,7 @@ export const ShareCardStudioModal: React.FC<ShareCardStudioModalProps> = ({
                 }}
               >
                 <div style={{ fontSize: '10px', color: theme.accent, fontWeight: 700 }}>
-                  點亮城市 · {summary.cities.length} 座
+                  造訪城市 · {summary.cities.length} 座
                 </div>
                 <div
                   style={{
@@ -550,7 +550,7 @@ export const ShareCardStudioModal: React.FC<ShareCardStudioModalProps> = ({
                     lineHeight: 1.5,
                   }}
                 >
-                  {summary.cities.slice(0, 8).join(' · ') || '持續累積世界版圖中'}
+                  {summary.cities.slice(0, 8).join(' · ') || '尚無城市紀錄'}
                 </div>
               </div>
             </div>
@@ -653,18 +653,18 @@ export const ShareCardStudioModal: React.FC<ShareCardStudioModalProps> = ({
               </p>
             )}
 
-            <IosInsetGroup header="輸出與分享">
+            <IosInsetGroup header="匯出與分享">
               <IosRow
                 onClick={handleDownloadPng}
                 disabled={isGenerating || isResolvingPhotos}
                 icon={<Download className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
-                label={isResolvingPhotos ? '相片素材載入中...' : '下載高解析 PNG 圖卡'}
+                label={isResolvingPhotos ? '相片載入中...' : '下載 PNG'}
               />
               <IosRow
                 onClick={handleNativeShare}
                 disabled={isGenerating || isResolvingPhotos}
                 icon={<Share2 className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
-                label="使用系統分享圖卡"
+                label="分享圖卡"
               />
               <IosRow
                 onClick={handleCopyText}
@@ -675,7 +675,7 @@ export const ShareCardStudioModal: React.FC<ShareCardStudioModalProps> = ({
                     <Copy className="w-4 h-4 text-slate-500" />
                   )
                 }
-                label={copiedText ? '已複製文字摘要' : '複製文字足跡摘要'}
+                label={copiedText ? '已複製' : '複製文字摘要'}
               />
             </IosInsetGroup>
           </div>

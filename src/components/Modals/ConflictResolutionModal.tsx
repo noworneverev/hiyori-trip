@@ -94,7 +94,7 @@ export const ConflictResolutionModal: React.FC<ConflictResolutionModalProps> = (
           header={isZh ? '同步狀態差異' : 'Sync Discrepancy'}
           footer={
             isZh
-              ? '選擇保留版本後將立即更新本機快取與雲端資料。'
+              ? '選擇後將更新本機與雲端資料。'
               : 'Your choice updates both local cache and cloud immediately.'
           }
         >
@@ -157,7 +157,7 @@ export const ConflictResolutionModal: React.FC<ConflictResolutionModalProps> = (
         </IosInsetGroup>
 
         {/* Manual Choice Comparison */}
-        <IosInsetGroup header={isZh ? '或單向覆蓋保留' : 'Or Choose One Version'}>
+        <IosInsetGroup header={isZh ? '選擇單一版本' : 'Or Choose One Version'}>
           {/* Local Version Row */}
           <div className="px-4 py-3.5 space-y-3">
             <div className="flex items-start justify-between gap-3">

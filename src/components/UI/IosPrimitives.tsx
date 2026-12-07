@@ -140,7 +140,7 @@ export const IosModalSheet: React.FC<IosModalSheetProps> = ({
         } overflow-hidden ${
           isDraggingSheet
             ? ''
-            : 'animate-in slide-in-from-bottom sm:slide-in-from-bottom-2 sm:fade-in sm:zoom-in-95 duration-200'
+            : 'animate-in fade-in slide-in-from-bottom-4 sm:slide-in-from-bottom-2 sm:zoom-in-95 duration-150'
         }`}
         onClick={(e) => e.stopPropagation()}
       >

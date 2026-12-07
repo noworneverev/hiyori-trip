@@ -406,17 +406,12 @@ export const TripOverviewMap: React.FC<TripOverviewMapProps> = ({
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-white">
-                  {isZh ? '旅程全景點概覽地圖' : 'Trip Attractions Overview Map'}
+                  {isZh ? '全程地圖' : 'Trip Map'}
                 </h3>
                 <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                  · {filteredSpots.length} / {allSpots.length} {isZh ? '處座標景點' : 'Spots'}
+                  · {filteredSpots.length} / {allSpots.length} {isZh ? '處景點' : 'Spots'}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                {isZh
-                  ? '點選任意地圖標記或下方卡片，即可快速導航或查看完整詳情'
-                  : 'Tap any pin or card below to navigate or inspect full details'}
-              </p>
             </div>
           </div>
 
@@ -670,7 +665,7 @@ export const TripOverviewMap: React.FC<TripOverviewMapProps> = ({
                 onClick={() => setDetailModalSpot(previewSpot)}
                 className="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 text-white text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer transition"
               >
-                <span>完整詳情</span>
+                <span>詳情</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
               <a
@@ -693,7 +688,7 @@ export const TripOverviewMap: React.FC<TripOverviewMapProps> = ({
           <div className="flex items-center justify-between mb-2 px-1">
             <span className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5 tabular-nums">
               <Layers className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-              <span>景點快捷導覽 ({filteredSpots.length})</span>
+              <span>景點 ({filteredSpots.length})</span>
             </span>
             <span className="text-[10px] text-slate-400">點選定位景點</span>
           </div>
@@ -763,7 +758,7 @@ export const TripOverviewMap: React.FC<TripOverviewMapProps> = ({
                     <span className="text-slate-300 dark:text-slate-600">·</span>
                     <span className="font-semibold text-teal-700 dark:text-teal-400 flex items-center gap-1">
                       <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>已打卡完成</span>
+                      <span>已造訪</span>
                     </span>
                   </>
                 )}
@@ -893,7 +888,7 @@ export const TripOverviewMap: React.FC<TripOverviewMapProps> = ({
                   className="w-full min-h-[44px] py-2.5 px-3 rounded-xl border border-[#E4E4E7] dark:border-slate-700 bg-[#FAFAFA] dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold text-xs shadow-2xs transition flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Calendar className="w-4 h-4 text-teal-700 dark:text-teal-400" />
-                  <span>前往第 {detailModalSpot.dayNumber} 天完整日程</span>
+                  <span>前往 Day {detailModalSpot.dayNumber}</span>
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               )}

@@ -1114,7 +1114,7 @@ export default function App() {
         },
         () => {
           const curZh = langRef.current === 'zh' || langRef.current === 'zh-CN';
-          showToast(curZh ? '雲端連線不穩，資料已安全保留於本機' : 'Cloud sync unavailable, saved locally');
+          showToast(curZh ? '雲端連線不穩，變更暫存於本機' : 'Cloud sync unavailable, saved locally');
         }
       );
 
@@ -1241,7 +1241,7 @@ export default function App() {
       const curZh = langRef.current === 'zh' || langRef.current === 'zh-CN';
       showToast(
         curZh
-          ? `已完成雲端雙向同步（共 ${res.totalTrips} 趟旅程）`
+          ? `已同步（共 ${res.totalTrips} 趟旅程）`
           : `Cloud sync complete (${res.totalTrips} trips)`
       );
     }
@@ -2357,12 +2357,12 @@ export default function App() {
                   setCurrentTripIdState(copyTrip.id);
                   setCurrentTripId(copyTrip.id);
                   setSharedBannerTrip(null);
-                  showToast(isZh ? '已複製儲存至我的行程' : 'Saved copy to my trips');
+                  showToast(isZh ? '已存為副本' : 'Saved copy');
                 }}
                 className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-xs transition active:scale-95 flex items-center gap-1 cursor-pointer"
               >
                 <Check className="w-3.5 h-3.5" />
-                <span>{isZh ? '存成我的副本' : 'Save Copy'}</span>
+                <span>{isZh ? '存為副本' : 'Save Copy'}</span>
               </button>
               <button
                 type="button"
@@ -2887,7 +2887,7 @@ export default function App() {
               });
               showToast(
                 isZh
-                  ? `【${trackedTrip.title}】版本衝突已順利解決並同步`
+                  ? `「${trackedTrip.title}」版本衝突已解決`
                   : `"${trackedTrip.title}" conflict resolved`
               );
             }}
@@ -2950,7 +2950,7 @@ export default function App() {
               setShowGlobalHubModal(false);
               if (found) {
                 showToast(
-                  isZh ? `已切換至旅程：【${found.title}】` : `Switched to "${found.title}"`
+                  isZh ? `已切換至「${found.title}」` : `Switched to "${found.title}"`
                 );
               }
             }}

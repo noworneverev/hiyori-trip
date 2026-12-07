@@ -1,6 +1,7 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect, useMemo } from 'react';
 import {
   Calendar,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Check,
@@ -79,14 +80,14 @@ export const parseExpenseDescription = (
 ): { title: string; notes?: string } => {
   const normalized = (description || '').replace(/\r\n/g, '\n').trim();
   if (!normalized) {
-    return { title: fallbackCategoryLabel || '旅途支出', notes: undefined };
+    return { title: fallbackCategoryLabel || '支出', notes: undefined };
   }
   const lines = normalized.split('\n');
   const firstNonEmptyIdx = lines.findIndex((line) => line.trim().length > 0);
   const title = firstNonEmptyIdx >= 0 ? lines[firstNonEmptyIdx].trim() : fallbackCategoryLabel;
   const remaining = firstNonEmptyIdx >= 0 ? lines.slice(firstNonEmptyIdx + 1).join('\n').trim() : '';
   return {
-    title: title || fallbackCategoryLabel || '旅途支出',
+    title: title || fallbackCategoryLabel || '支出',
     notes: remaining || undefined,
   };
 };
@@ -252,6 +253,13 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
 }) => {
   const [activePicker, setActivePicker] = useState<PickerPanel>('none');
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [showMoreOptions, setShowMoreOptions] = useState<boolean>(() =>
+    Boolean(
+      (draft.spreadDates && draft.spreadDates.length >= 2) ||
+        draft.tags.length > 0 ||
+        draft.receiptImages.length > 0
+    )
+  );
 
   // Category picker management states
   const [showNewCatInput, setShowNewCatInput] = useState(false);
@@ -277,7 +285,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
   }, [activePicker, onPickerActiveChange]);
 
   const prevFocusTriggerRef = useRef(focusTrigger);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const isSubsequentEntry = prevFocusTriggerRef.current !== focusTrigger;
     prevFocusTriggerRef.current = focusTrigger;
 
@@ -290,38 +298,29 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
     setDeletingCatKey(null);
     setNewTagInput('');
     setNewMemberName('');
+    setShowMoreOptions(
+      Boolean(
+        (draft.spreadDates && draft.spreadDates.length >= 2) ||
+          draft.tags.length > 0 ||
+          draft.receiptImages.length > 0
+      )
+    );
 
-    const focusAmount = () => {
+    if (!isEditing || isSubsequentEntry) {
       const el = amountInputRef.current;
-      if (!el) return;
-      if (document.activeElement !== el) {
-        el.focus({ preventScroll: true });
+      if (el) {
+        if (document.activeElement !== el) {
+          el.focus({ preventScroll: true });
+        }
+        const len = el.value.length;
+        if (len > 0) {
+          try {
+            el.setSelectionRange(len, len);
+          } catch {}
+        }
       }
-      const len = el.value.length;
-      if (len > 0) {
-        try {
-          el.setSelectionRange(len, len);
-        } catch {}
-      }
-    };
-
-    // Only auto-focus on desktop fine-pointer devices or after the sheet is already open ("再記一筆").
-    // Avoids triggering the mobile software keyboard mid-slide animation (which causes visualViewport jank).
-    const isFinePointer =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
-
-    if (isSubsequentEntry) {
-      focusAmount();
-      return;
     }
-    if (!isFinePointer) return;
-
-    const timer = window.setTimeout(focusAmount, 190);
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [focusTrigger]);
+  }, [focusTrigger, isEditing]);
 
   // Refocus amount cleanly when returning from sub-pickers if amount is still empty
   const prevPickerRef = useRef<PickerPanel>('none');
@@ -649,11 +648,26 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
   };
 
   const memberSummaryText = useMemo(() => {
-    if (!isSplitMode) return '個人獨旅';
-    if (draft.isPersonal) return '個人私用 · 不分攤';
+    if (!isSplitMode) return '個人';
+    if (draft.isPersonal) return '個人自費';
     const count = draft.splitWith.length || splitMembersList.length;
-    return `${draft.paidBy || '我'}代墊 · ${count} 人分攤`;
+    return `${draft.paidBy || '我'}付 · ${count} 人分攤`;
   }, [isSplitMode, draft.isPersonal, draft.paidBy, draft.splitWith.length, splitMembersList.length]);
+
+  const moreOptionsSummary = useMemo(() => {
+    const activeParts: string[] = [];
+    if (normalizedSpreadDates.length >= 2) {
+      activeParts.push(spreadSummaryText || `${normalizedSpreadDates.length} 天平攤`);
+    }
+    if (draft.tags.length > 0) {
+      activeParts.push(draft.tags.slice(0, 2).map((t) => `#${t}`).join(' '));
+    }
+    if (draft.receiptImages.length > 0) {
+      activeParts.push(`${draft.receiptImages.length} 張收據`);
+    }
+    if (activeParts.length > 0) return activeParts.join(' · ');
+    return canUploadImages({ canEdit }) ? '平攤、標籤、收據' : '平攤、標籤';
+  }, [normalizedSpreadDates.length, spreadSummaryText, draft.tags, draft.receiptImages.length, canEdit]);
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -672,7 +686,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
         {activePicker === 'date' && (
           <>
             <IosNavBar
-              title="選擇消費日期"
+              title="日期"
               leftLabel="返回"
               leftIcon={<ChevronLeft className="w-4 h-4" />}
               onLeftClick={() => setActivePicker('none')}
@@ -683,7 +697,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
               <IosInsetGroup header="自訂日期">
                 <div className="px-4 py-2.5 flex items-center justify-between gap-3 min-h-[48px]">
                   <span className="text-sm sm:text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    消費日
+                    日期
                   </span>
                   <input
                     type="date"
@@ -694,7 +708,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                 </div>
               </IosInsetGroup>
 
-              <IosInsetGroup header="快速選擇行程天數">
+              <IosInsetGroup header="行程天數">
                 <IosCheckmarkRow
                   icon={<Calendar className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
                   label="今天"
@@ -750,19 +764,19 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
               <IosInsetGroup
                 footer={
                   normalizedSpreadDates.length >= 2 && parsedAmount > 0
-                    ? `總額 ${formatCurrencyAmount(parsedAmount, draft.currency)} ÷ ${normalizedSpreadDates.length} 天 ＝ 日均 ${formatCurrencyAmount(spreadDailyOriginal, draft.currency)}（總花費、現金餘額與分帳仍計為一筆）`
-                    : '適用住宿、多日交通周遊券、網卡或租車等跨日費用，於每日統計與日曆平均分攤。'
+                    ? `總額 ${formatCurrencyAmount(parsedAmount, draft.currency)} ÷ ${normalizedSpreadDates.length} 天 ＝ 日均 ${formatCurrencyAmount(spreadDailyOriginal, draft.currency)}`
+                    : '適用於住宿、多日交通票、網卡等跨日費用。'
                 }
               >
                 <IosToggleRow
-                  label="啟用多日平攤"
-                  subtitle="按選定天數平均分攤至每日花費"
+                  label="多日平攤"
+                  subtitle="按選定天數平均分攤至每日支出"
                   checked={(draft.spreadDates || []).length >= 2}
                   onChange={handleToggleSpreadEnabled}
                 />
               </IosInsetGroup>
 
-              <IosInsetGroup header="快速套用">
+              <IosInsetGroup header="快選">
                 <div className="px-4 py-3 flex flex-wrap items-center gap-2">
                   {tripDayDates.length >= 2 && (
                     <button
@@ -817,7 +831,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
 
               {trip.days && trip.days.length > 0 && (
                 <IosInsetGroup
-                  header="點選行程天數（可複選任意天）"
+                  header="選擇天數"
                   headerRight={
                     tripDayDates.length >= 2 ? (() => {
                       const isAllTripDaysSelected =
@@ -919,7 +933,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
         {activePicker === 'currency' && (
           <>
             <IosNavBar
-              title="選擇消費幣別"
+              title="幣別"
               leftLabel="返回"
               leftIcon={<ChevronLeft className="w-4 h-4" />}
               onLeftClick={() => setActivePicker('none')}
@@ -946,7 +960,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
         {activePicker === 'category' && (
           <>
             <IosNavBar
-              title="選擇消費類別"
+              title="類別"
               leftLabel="返回"
               leftIcon={<ChevronLeft className="w-4 h-4" />}
               onLeftClick={() => setActivePicker('none')}
@@ -1001,7 +1015,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                 </IosInsetGroup>
               )}
 
-              <IosInsetGroup header="預設類別（點右側鉛筆可改名）">
+              <IosInsetGroup header="預設類別">
                 {Object.keys(DEFAULT_EXPENSE_CATEGORIES).map((catKey) => {
                   const defaultMeta = DEFAULT_EXPENSE_CATEGORIES[catKey];
                   const meta = resolveExpenseCategoryMeta(catKey, trip);
@@ -1263,7 +1277,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
         {activePicker === 'account' && (
           <>
             <IosNavBar
-              title="選擇支付帳戶"
+              title="帳戶"
               leftLabel="返回"
               leftIcon={<ChevronLeft className="w-4 h-4" />}
               onLeftClick={() => setActivePicker('none')}
@@ -1293,7 +1307,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
         {activePicker === 'member' && (
           <>
             <IosNavBar
-              title="成員與分帳歸屬"
+              title="分帳"
               leftLabel="返回"
               leftIcon={<ChevronLeft className="w-4 h-4" />}
               onLeftClick={() => setActivePicker('none')}
@@ -1306,9 +1320,9 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                   <div className="p-5 text-center space-y-3">
                     <Users className="w-8 h-8 text-teal-700 dark:text-teal-400 mx-auto" />
                     <div>
-                      <p className="font-bold text-slate-900 dark:text-white text-sm">目前為個人獨旅模式</p>
+                      <p className="font-bold text-slate-900 dark:text-white text-sm">目前為個人模式</p>
                       <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                        與旅伴同行時可開啟多人分帳與結算
+                        與同行者共同記帳與結算
                       </p>
                     </div>
                     {!trip.isSoloTrip && (
@@ -1327,7 +1341,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                         }}
                         className="min-h-[42px] px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold cursor-pointer transition"
                       >
-                        啟用朋友分帳模式
+                        啟用分帳
                       </button>
                     )}
                   </div>
@@ -1336,8 +1350,8 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                 <>
                   <IosInsetGroup>
                     <IosToggleRow
-                      label="此筆為個人私費"
-                      subtitle="不列入公費與朋友分攤結算"
+                      label="個人自費"
+                      subtitle="不列入分帳"
                       checked={draft.isPersonal}
                       onChange={(next) =>
                         onChangeDraft((prev) => ({ ...prev, isPersonal: next }))
@@ -1347,7 +1361,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
 
                   {!draft.isPersonal && (
                     <>
-                      <IosInsetGroup header="代墊付款人">
+                      <IosInsetGroup header="付款人">
                         {splitMembersList.map((m) => (
                           <IosCheckmarkRow
                             key={m}
@@ -1359,7 +1373,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                       </IosInsetGroup>
 
                       <IosInsetGroup
-                        header="參與分攤成員"
+                        header="分攤成員"
                         headerRight={
                           <button
                             type="button"
@@ -1379,7 +1393,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                         }
                         footer={
                           parsedAmount > 0 && draft.splitWith.length > 0
-                            ? `每人應攤約 ${formatCurrencyAmount(convertedPreview / draft.splitWith.length, baseCurrency)}`
+                            ? `每人約 ${formatCurrencyAmount(convertedPreview / draft.splitWith.length, baseCurrency)}`
                             : undefined
                         }
                       >
@@ -1404,7 +1418,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                         })}
                       </IosInsetGroup>
 
-                      <IosInsetGroup header="新增同行旅伴">
+                      <IosInsetGroup header="新增成員">
                         <div className="px-4 py-2.5 flex items-center gap-2 min-h-[48px]">
                           <UserPlus className="w-4 h-4 text-slate-400 shrink-0" />
                           <input
@@ -1417,7 +1431,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                                 handleAddSplitMember();
                               }
                             }}
-                            placeholder="輸入旅伴名稱..."
+                            placeholder="成員名稱"
                             className="flex-1 min-w-0 bg-transparent text-[16px] sm:text-xs outline-none"
                           />
                           <button
@@ -1441,7 +1455,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
         {activePicker === 'tags' && (
           <>
             <IosNavBar
-              title="選擇支出標籤"
+              title="標籤"
               subtitle={draft.tags.length > 0 ? `已選 ${draft.tags.length} 個` : undefined}
               leftLabel="返回"
               leftIcon={<ChevronLeft className="w-4 h-4" />}
@@ -1450,7 +1464,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
               onRightClick={() => setActivePicker('none')}
             />
             <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y p-4 space-y-5 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))]">
-              <IosInsetGroup header="新增自訂標籤">
+              <IosInsetGroup header="新增標籤">
                 <div className="px-4 py-2.5 flex items-center gap-2 min-h-[48px]">
                   <input
                     type="text"
@@ -1462,7 +1476,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                         handleAddCustomTag();
                       }
                     }}
-                    placeholder="如：退稅、朋友託買、夜市..."
+                    placeholder="例：退稅、代買、夜市"
                     className="flex-1 min-w-0 bg-transparent text-[16px] sm:text-xs outline-none"
                   />
                   <button
@@ -1476,7 +1490,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                 </div>
               </IosInsetGroup>
 
-              <IosInsetGroup header="點選複選標籤">
+              <IosInsetGroup header="標籤">
                 {allAvailableTags.map((tag) => {
                   const isSel = draft.tags.includes(tag);
                   const isCustom = customTags.includes(tag);
@@ -1522,24 +1536,20 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
       )}
 
       <div className="flex-1 overflow-y-auto divide-y divide-[#E4E4E7]/80 dark:divide-slate-800 overscroll-contain touch-pan-y">
-        {/* 1. 金額（開啟即鎖定焦點，方便立刻輸入） */}
+        {/* 1. 金額（按 + 直接進入輸入） */}
         <div
           onClick={(e) => {
             if ((e.target as HTMLElement).closest('button')) return;
             amountInputRef.current?.focus({ preventScroll: true });
           }}
-          className="px-4 sm:px-5 py-3.5 space-y-2 bg-[#FAFAFA]/70 dark:bg-slate-900/35 focus-within:bg-white dark:focus-within:bg-[#161618] transition cursor-text"
+          className="px-4 sm:px-5 py-3 space-y-2 bg-[#FAFAFA]/60 dark:bg-slate-900/35 focus-within:bg-white dark:focus-within:bg-[#161618] transition cursor-text"
         >
           <div className="flex items-center gap-2.5">
-            <span className="w-20 shrink-0 text-xs font-semibold text-slate-500 dark:text-slate-400">
-              金額
-            </span>
-
             <button
               type="button"
               onClick={() => setActivePicker('currency')}
-              className="min-h-[36px] px-2.5 py-1 rounded-xl bg-white dark:bg-slate-800 border border-[#E4E4E7] dark:border-slate-700 hover:border-teal-600 text-xs font-bold font-mono text-slate-800 dark:text-slate-100 flex items-center gap-1 shrink-0 cursor-pointer transition"
-              title="切換幣別"
+              className="min-h-[36px] px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-[#E4E4E7] dark:border-slate-700 hover:border-zinc-400 text-xs font-semibold font-mono text-slate-800 dark:text-slate-100 flex items-center gap-1 shrink-0 cursor-pointer transition"
+              title="幣別"
             >
               <span>{currencyMeta?.flag}</span>
               <span>{draft.currency}</span>
@@ -1547,7 +1557,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
             </button>
 
             <div className="flex-1 min-w-0 flex items-center justify-end gap-1.5">
-              <span className="text-sm font-mono font-bold text-slate-400 select-none">
+              <span className="text-sm font-mono font-semibold text-slate-400 select-none">
                 {currencyMeta?.symbol}
               </span>
               <input
@@ -1555,6 +1565,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                 type="text"
                 inputMode="decimal"
                 enterKeyHint="done"
+                autoFocus={!isEditing}
                 autoComplete="off"
                 autoCorrect="off"
                 spellCheck={false}
@@ -1563,7 +1574,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                 onChange={(e) => handleAmountChange(e.target.value)}
                 onBlur={handleAmountBlur}
                 placeholder="0"
-                className="w-full min-w-0 text-right bg-transparent text-2xl sm:text-[26px] font-black font-mono tabular-nums text-zinc-950 dark:text-white caret-zinc-950 dark:caret-white placeholder:text-slate-300 dark:placeholder:text-slate-600 focus:outline-hidden"
+                className="w-full min-w-0 text-right bg-transparent text-3xl sm:text-[32px] font-bold font-mono tabular-nums text-zinc-950 dark:text-white caret-zinc-950 dark:caret-white placeholder:text-slate-300 dark:placeholder:text-slate-600 focus:outline-hidden"
               />
               {draft.amount && (
                 <button
@@ -1581,159 +1592,98 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
             </div>
           </div>
 
-          {(hasMathExpression || (parsedAmount > 0 && draft.currency !== baseCurrency)) && (
-            <div className="flex items-center justify-end gap-2.5 flex-wrap">
-              {hasMathExpression && parsedAmount > 0 && (
-                <button
-                  type="button"
-                  onClick={handleAmountBlur}
-                  className="text-[11px] font-mono tabular-nums font-bold px-2 py-0.5 rounded-lg bg-teal-50 dark:bg-teal-950/60 border border-teal-200/80 dark:border-teal-800 text-teal-800 dark:text-teal-300 cursor-pointer"
-                  title="點擊套用計算結果"
-                >
-                  = {formatCurrencyAmount(parsedAmount, draft.currency)}
-                </button>
+          {parsedAmount > 0 && (
+            <div className="flex items-center justify-between gap-2 flex-wrap pt-0.5">
+              {canEdit ? (
+                <div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
+                  {(
+                    [
+                      { label: '-10%', title: '未稅 (÷1.1)', apply: (v: number) => v / 1.1 },
+                      { label: '-8%', title: '未稅 (÷1.08)', apply: (v: number) => v / 1.08 },
+                      { label: '+10%', title: '含稅 (×1.1)', apply: (v: number) => v * 1.1 },
+                      ...(trip.isSoloTrip
+                        ? [{ label: '+8%', title: '含稅 (×1.08)', apply: (v: number) => v * 1.08 }]
+                        : [{ label: '÷2', title: '除以 2', apply: (v: number) => v / 2 }]),
+                      ...(isSplitMode && splitMembersList.length > 2
+                        ? [
+                            {
+                              label: `÷${splitMembersList.length}`,
+                              title: `除以 ${splitMembersList.length}`,
+                              apply: (v: number) => v / splitMembersList.length,
+                            },
+                          ]
+                        : []),
+                    ] as const
+                  ).map((chip) => (
+                    <button
+                      key={chip.label}
+                      type="button"
+                      title={chip.title}
+                      onClick={() => {
+                        const factor = Math.pow(10, Math.max(0, currencyDecimals));
+                        const nextVal = Math.round(chip.apply(parsedAmount) * factor) / factor;
+                        if (nextVal > 0) {
+                          onChangeDraft((prev) => ({ ...prev, amount: String(nextVal) }));
+                        }
+                      }}
+                      className="min-h-[26px] px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-[11px] font-medium font-mono tabular-nums text-zinc-600 dark:text-zinc-300 shrink-0 transition cursor-pointer"
+                    >
+                      {chip.label}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <span />
               )}
-              {parsedAmount > 0 && draft.currency !== baseCurrency && (
-                <span className="text-[11px] font-mono tabular-nums font-semibold text-teal-700 dark:text-teal-300">
-                  ≈ {formatCurrencyAmount(convertedPreview, baseCurrency)}
-                </span>
-              )}
-            </div>
-          )}
 
-          {/* Quick Tax-Free / Tax-Included / Split Calculator Strip */}
-          {canEdit && (
-            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pt-0.5">
-              {(
-                [
-                  {
-                    label: '免稅 -10%',
-                    title: '含 10% 消費稅價格換算為未稅價 (÷1.1)',
-                    apply: (v: number) => v / 1.1,
-                  },
-                  {
-                    label: '免稅 -8%',
-                    title: '含 8% 飲食外帶稅換算為未稅價 (÷1.08)',
-                    apply: (v: number) => v / 1.08,
-                  },
-                  {
-                    label: '含稅 +10%',
-                    title: '未稅價加上 10% 消費稅 (×1.1)',
-                    apply: (v: number) => v * 1.1,
-                  },
-                  ...(trip.isSoloTrip
-                    ? [
-                        {
-                          label: '含稅 +8%',
-                          title: '未稅價加上 8% 飲食外帶稅 (×1.08)',
-                          apply: (v: number) => v * 1.08,
-                        },
-                      ]
-                    : [
-                        {
-                          label: '÷2 均分',
-                          title: '金額除以 2',
-                          apply: (v: number) => v / 2,
-                        },
-                      ]),
-                  ...(isSplitMode && splitMembersList.length > 2
-                    ? [
-                        {
-                          label: `÷${splitMembersList.length} 人`,
-                          title: `金額除以 ${splitMembersList.length} 位旅伴`,
-                          apply: (v: number) => v / splitMembersList.length,
-                        },
-                      ]
-                    : []),
-                ] as const
-              ).map((chip) => (
-                <button
-                  key={chip.label}
-                  type="button"
-                  disabled={parsedAmount <= 0}
-                  title={chip.title}
-                  onClick={() => {
-                    if (parsedAmount <= 0) return;
-                    const factor = Math.pow(10, Math.max(0, currencyDecimals));
-                    const nextVal = Math.round(chip.apply(parsedAmount) * factor) / factor;
-                    if (nextVal > 0) {
-                      onChangeDraft((prev) => ({ ...prev, amount: String(nextVal) }));
-                    }
-                  }}
-                  className="min-h-[30px] px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-[#E4E4E7] dark:border-slate-700 hover:border-teal-600 disabled:opacity-35 text-[11px] font-semibold font-mono tabular-nums text-slate-700 dark:text-slate-200 hover:text-teal-700 dark:hover:text-teal-300 shrink-0 transition cursor-pointer"
-                >
-                  {chip.label}
-                </button>
-              ))}
+              {(hasMathExpression || draft.currency !== baseCurrency) && (
+                <div className="flex items-center gap-2 ml-auto">
+                  {hasMathExpression && (
+                    <button
+                      type="button"
+                      onClick={handleAmountBlur}
+                      className="text-[11px] font-mono tabular-nums font-semibold px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 cursor-pointer"
+                    >
+                      = {formatCurrencyAmount(parsedAmount, draft.currency)}
+                    </button>
+                  )}
+                  {draft.currency !== baseCurrency && (
+                    <span className="text-[11px] font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
+                      ≈ {formatCurrencyAmount(convertedPreview, baseCurrency)}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>
 
-        {/* 2. 日期 */}
-        <button
-          type="button"
-          onClick={() => setActivePicker('date')}
-          className="w-full min-h-[50px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 hover:bg-[#FAFAFA] dark:hover:bg-slate-800/40 transition text-left cursor-pointer"
-        >
-          <span className="w-20 shrink-0 text-xs font-semibold text-slate-500 dark:text-slate-400">
-            日期
+        {/* 2. 品項 / 備註（緊接在金額下方，不需捲動即可輸入） */}
+        <div className="px-4 sm:px-5 py-2.5 flex items-start gap-3">
+          <span className="w-16 shrink-0 pt-1 text-xs font-medium text-slate-500 dark:text-slate-400">
+            品項
           </span>
-          <div className="flex-1 min-w-0 flex items-center justify-end gap-2 text-xs sm:text-sm font-mono tabular-nums font-bold text-slate-900 dark:text-white">
-            <span>{(draft.date || todayStr).replace(/-/g, '/')}</span>
-            {matchedTripDay ? (
-              <span className="text-[11px] font-sans text-teal-700 dark:text-teal-300 font-semibold">
-                · Day {matchedTripDay.dayNumber}
-              </span>
-            ) : draft.date === todayStr ? (
-              <span className="text-[11px] font-sans text-teal-700 dark:text-teal-300 font-semibold">
-                · 今天
-              </span>
-            ) : null}
-          </div>
-          <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
-        </button>
-
-        {/* 2.5 天數平攤（多日交通券 / 住宿 / 網卡等跨日費用） */}
-        <button
-          type="button"
-          onClick={() => setActivePicker('spread')}
-          className="w-full min-h-[50px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 hover:bg-[#FAFAFA] dark:hover:bg-slate-800/40 transition text-left cursor-pointer"
-        >
-          <span className="w-20 shrink-0 text-xs font-semibold text-slate-500 dark:text-slate-400">
-            天數平攤
-          </span>
-          <div className="flex-1 min-w-0 flex items-center justify-end gap-1.5 text-right">
-            {normalizedSpreadDates.length >= 2 ? (
-              <div className="min-w-0">
-                <span className="text-xs sm:text-sm font-semibold text-zinc-950 dark:text-white block truncate">
-                  {spreadSummaryText}
-                </span>
-                {spreadDailyOriginal > 0 && (
-                  <span className="text-[11px] font-mono tabular-nums text-zinc-500 dark:text-zinc-400 block">
-                    日均 {formatCurrencyAmount(spreadDailyOriginal, draft.currency)}
-                  </span>
-                )}
-              </div>
-            ) : (
-              <span className="text-xs text-slate-400 dark:text-slate-500">單日計入</span>
-            )}
-          </div>
-          <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
-        </button>
+          <textarea
+            rows={2}
+            value={draft.description}
+            onChange={(e) => onChangeDraft((prev) => ({ ...prev, description: e.target.value }))}
+            placeholder={`品項或備註（預設：${catMeta.label}）`}
+            aria-label="品項或備註"
+            className="flex-1 min-w-0 py-0.5 bg-transparent text-[16px] sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-hidden resize-none leading-snug"
+          />
+        </div>
 
         {/* 3. 類別 */}
         <button
           type="button"
           onClick={() => setActivePicker('category')}
-          className="w-full min-h-[50px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 hover:bg-[#FAFAFA] dark:hover:bg-slate-800/40 transition text-left cursor-pointer"
+          className="w-full min-h-[46px] px-4 sm:px-5 py-2.5 flex items-center justify-between gap-3 hover:bg-[#FAFAFA] dark:hover:bg-slate-800/40 transition text-left cursor-pointer"
         >
-          <span className="w-20 shrink-0 text-xs font-semibold text-slate-500 dark:text-slate-400">
+          <span className="w-16 shrink-0 text-xs font-medium text-slate-500 dark:text-slate-400">
             類別
           </span>
-          <div className="flex-1 min-w-0 flex items-center justify-end gap-2 text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
-            <span className="w-6 h-6 rounded-lg bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 flex items-center justify-center shrink-0">
-              <catMeta.Icon className="w-3.5 h-3.5" />
-            </span>
+          <div className="flex-1 min-w-0 flex items-center justify-end gap-2 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white">
+            <catMeta.Icon className="w-4 h-4 text-zinc-500 dark:text-zinc-400 shrink-0" />
             <span className="truncate">{catMeta.label}</span>
           </div>
           <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
@@ -1743,151 +1693,235 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
         <button
           type="button"
           onClick={() => setActivePicker('account')}
-          className="w-full min-h-[50px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 hover:bg-[#FAFAFA] dark:hover:bg-slate-800/40 transition text-left cursor-pointer"
+          className="w-full min-h-[46px] px-4 sm:px-5 py-2.5 flex items-center justify-between gap-3 hover:bg-[#FAFAFA] dark:hover:bg-slate-800/40 transition text-left cursor-pointer"
         >
-          <span className="w-20 shrink-0 text-xs font-semibold text-slate-500 dark:text-slate-400">
+          <span className="w-16 shrink-0 text-xs font-medium text-slate-500 dark:text-slate-400">
             帳戶
           </span>
-          <div className="flex-1 min-w-0 flex items-center justify-end gap-2 text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
-            <accountMeta.Icon className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
+          <div className="flex-1 min-w-0 flex items-center justify-end gap-2 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white">
+            <accountMeta.Icon className="w-4 h-4 text-zinc-500 dark:text-zinc-400 shrink-0" />
             <span className="truncate">{getAccountLabel(draft.paymentMethod, lang)}</span>
           </div>
           <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
         </button>
 
-        {/* 5. 成員 */}
+        {/* 5. 日期 */}
         <button
           type="button"
-          onClick={() => setActivePicker('member')}
-          className="w-full min-h-[50px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 hover:bg-[#FAFAFA] dark:hover:bg-slate-800/40 transition text-left cursor-pointer"
+          onClick={() => setActivePicker('date')}
+          className="w-full min-h-[46px] px-4 sm:px-5 py-2.5 flex items-center justify-between gap-3 hover:bg-[#FAFAFA] dark:hover:bg-slate-800/40 transition text-left cursor-pointer"
         >
-          <span className="w-20 shrink-0 text-xs font-semibold text-slate-500 dark:text-slate-400">
-            成員
+          <span className="w-16 shrink-0 text-xs font-medium text-slate-500 dark:text-slate-400">
+            日期
           </span>
-          <div className="flex-1 min-w-0 flex items-center justify-end gap-1.5 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200">
-            <Users className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            <span className="truncate">{memberSummaryText}</span>
+          <div className="flex-1 min-w-0 flex items-center justify-end gap-1.5 text-xs sm:text-sm font-mono tabular-nums font-semibold text-slate-900 dark:text-white">
+            <span>{(draft.date || todayStr).replace(/-/g, '/')}</span>
+            {matchedTripDay ? (
+              <span className="text-[11px] font-sans text-zinc-500 dark:text-zinc-400 font-medium">
+                · Day {matchedTripDay.dayNumber}
+              </span>
+            ) : draft.date === todayStr ? (
+              <span className="text-[11px] font-sans text-zinc-500 dark:text-zinc-400 font-medium">
+                · 今天
+              </span>
+            ) : null}
           </div>
           <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
         </button>
 
-        {/* 6. 標籤 */}
-        <button
-          type="button"
-          onClick={() => setActivePicker('tags')}
-          className="w-full min-h-[50px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 hover:bg-[#FAFAFA] dark:hover:bg-slate-800/40 transition text-left cursor-pointer"
-        >
-          <span className="w-20 shrink-0 text-xs font-semibold text-slate-500 dark:text-slate-400">
-            標籤
-          </span>
-          <div className="flex-1 min-w-0 text-right">
-            {draft.tags.length > 0 ? (
-              <span className="text-xs sm:text-sm font-semibold text-teal-700 dark:text-teal-300 truncate block">
-                {draft.tags.map((t) => `#${t}`).join(' · ')}
-              </span>
-            ) : (
-              <span className="text-xs text-slate-400 dark:text-slate-500">選填標籤</span>
-            )}
-          </div>
-          <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
-        </button>
-
-        {/* 7. 收據照片 */}
-        {canUploadImages({ canEdit }) && (
-          <div className="px-4 sm:px-5 py-3 space-y-2.5">
-            <input
-              ref={receiptInputRef}
-              type="file"
-              accept="image/*"
-              multiple
-              className="hidden"
-              onChange={(e) => {
-                if (e.target.files && e.target.files.length > 0) {
-                  onUploadReceipts(e.target.files);
-                }
-                e.target.value = '';
-              }}
-            />
-
-            <div className="flex items-center justify-between gap-3">
-              <span className="w-20 shrink-0 text-xs font-semibold text-slate-500 dark:text-slate-400">
-                收據照片
-              </span>
-              <button
-                type="button"
-                onClick={() => receiptInputRef.current?.click()}
-                disabled={isCompressingReceipts || draft.receiptImages.length >= 5}
-                className="min-h-[38px] px-3 py-1.5 rounded-xl border border-[#E4E4E7] dark:border-slate-700 bg-[#FAFAFA] dark:bg-slate-800 hover:border-teal-600 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition disabled:opacity-50 cursor-pointer ml-auto"
-              >
-                {isCompressingReceipts ? (
-                  <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-teal-600" />
-                    <span>壓縮處理中...</span>
-                  </>
-                ) : (
-                  <>
-                    <Camera className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                    <span>
-                      {draft.receiptImages.length > 0
-                        ? `新增照片 (${draft.receiptImages.length}/5)`
-                        : '拍照或上傳收據'}
-                    </span>
-                  </>
-                )}
-              </button>
+        {/* 5.5 分帳（僅多人分帳模式直接露出） */}
+        {isSplitMode && (
+          <button
+            type="button"
+            onClick={() => setActivePicker('member')}
+            className="w-full min-h-[46px] px-4 sm:px-5 py-2.5 flex items-center justify-between gap-3 hover:bg-[#FAFAFA] dark:hover:bg-slate-800/40 transition text-left cursor-pointer"
+          >
+            <span className="w-16 shrink-0 text-xs font-medium text-slate-500 dark:text-slate-400">
+              分帳
+            </span>
+            <div className="flex-1 min-w-0 flex items-center justify-end gap-1.5 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200">
+              <Users className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <span className="truncate">{memberSummaryText}</span>
             </div>
-
-            {receiptError && (
-              <p className="text-[11px] font-semibold text-rose-600 dark:text-rose-400 pl-20">
-                {receiptError}
-              </p>
-            )}
-
-            {draft.receiptImages.length > 0 && (
-              <div className="flex items-center gap-2 overflow-x-auto py-1 pl-0 sm:pl-20">
-                {draft.receiptImages.map((imgUrl, idx) => (
-                  <div
-                    key={`${imgUrl}-${idx}`}
-                    className="relative shrink-0 w-16 h-16 rounded-xl overflow-hidden border border-[#E4E4E7] dark:border-slate-700 shadow-2xs"
-                  >
-                    <MediaImage
-                      src={imgUrl}
-                      tripId={trip.id}
-                      ownerId={trip.ownerId}
-                      collabId={trip.collabId}
-                      alt={`收據 ${idx + 1}`}
-                      onClick={() => onPreviewReceipt?.(imgUrl, idx)}
-                      className={`w-full h-full object-cover ${onPreviewReceipt ? 'cursor-pointer' : ''}`}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => onRemoveReceipt(idx)}
-                      className="absolute top-0.5 right-0.5 w-6 h-6 rounded-full bg-black/70 hover:bg-rose-600 text-white flex items-center justify-center cursor-pointer transition"
-                      title="移除此張收據"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+            <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+          </button>
         )}
 
-        {/* 8. 單一描述與備註文字輸入框 */}
-        <div className="px-4 sm:px-5 py-3.5">
-          <textarea
-            rows={3}
-            value={draft.description}
-            onChange={(e) => onChangeDraft((prev) => ({ ...prev, description: e.target.value }))}
-            placeholder={`輸入消費品項或備註（選填，預設：${catMeta.label}）`}
-            aria-label="消費品項或備註"
-            className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAFAFA] dark:bg-slate-900 border border-[#E4E4E7] dark:border-slate-700 text-[16px] sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-hidden focus:ring-2 focus:ring-teal-600 resize-none"
-          />
+        {/* 6. 更多選項（天數平攤、標籤、收據、分帳切換收合於此，避免干擾輸入） */}
+        <div>
+          <button
+            type="button"
+            onClick={() => setShowMoreOptions((v) => !v)}
+            className="w-full min-h-[46px] px-4 sm:px-5 py-2.5 flex items-center justify-between gap-3 hover:bg-[#FAFAFA] dark:hover:bg-slate-800/40 transition text-left cursor-pointer"
+          >
+            <span className="w-16 shrink-0 text-xs font-medium text-slate-500 dark:text-slate-400">
+              更多
+            </span>
+            <span className="flex-1 min-w-0 text-right text-xs text-slate-500 dark:text-slate-400 truncate">
+              {moreOptionsSummary}
+            </span>
+            <ChevronDown
+              className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-150 ${
+                showMoreOptions ? 'rotate-180' : ''
+              }`}
+            />
+          </button>
+
+          {showMoreOptions && (
+            <div className="divide-y divide-[#E4E4E7]/80 dark:divide-slate-800 border-t border-[#E4E4E7]/80 dark:border-slate-800 bg-[#FAFAFA]/40 dark:bg-slate-900/25">
+              {/* 天數平攤 */}
+              <button
+                type="button"
+                onClick={() => setActivePicker('spread')}
+                className="w-full min-h-[46px] px-4 sm:px-5 py-2.5 flex items-center justify-between gap-3 hover:bg-[#FAFAFA] dark:hover:bg-slate-800/40 transition text-left cursor-pointer"
+              >
+                <span className="w-16 shrink-0 text-xs font-medium text-slate-500 dark:text-slate-400">
+                  天數平攤
+                </span>
+                <div className="flex-1 min-w-0 flex items-center justify-end gap-1.5 text-right">
+                  {normalizedSpreadDates.length >= 2 ? (
+                    <div className="min-w-0">
+                      <span className="text-xs sm:text-sm font-semibold text-zinc-950 dark:text-white block truncate">
+                        {spreadSummaryText}
+                      </span>
+                      {spreadDailyOriginal > 0 && (
+                        <span className="text-[11px] font-mono tabular-nums text-zinc-500 dark:text-zinc-400 block">
+                          日均 {formatCurrencyAmount(spreadDailyOriginal, draft.currency)}
+                        </span>
+                      )}
+                    </div>
+                  ) : (
+                    <span className="text-xs text-slate-400 dark:text-slate-500">單日</span>
+                  )}
+                </div>
+                <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+              </button>
+
+              {/* 成員 / 分帳（非分帳模式時收於更多選項） */}
+              {!isSplitMode && !trip.isSoloTrip && (
+                <button
+                  type="button"
+                  onClick={() => setActivePicker('member')}
+                  className="w-full min-h-[46px] px-4 sm:px-5 py-2.5 flex items-center justify-between gap-3 hover:bg-[#FAFAFA] dark:hover:bg-slate-800/40 transition text-left cursor-pointer"
+                >
+                  <span className="w-16 shrink-0 text-xs font-medium text-slate-500 dark:text-slate-400">
+                    分帳
+                  </span>
+                  <span className="flex-1 min-w-0 text-right text-xs text-slate-400 dark:text-slate-500 truncate">
+                    {memberSummaryText}
+                  </span>
+                  <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                </button>
+              )}
+
+              {/* 標籤 */}
+              <button
+                type="button"
+                onClick={() => setActivePicker('tags')}
+                className="w-full min-h-[46px] px-4 sm:px-5 py-2.5 flex items-center justify-between gap-3 hover:bg-[#FAFAFA] dark:hover:bg-slate-800/40 transition text-left cursor-pointer"
+              >
+                <span className="w-16 shrink-0 text-xs font-medium text-slate-500 dark:text-slate-400">
+                  標籤
+                </span>
+                <div className="flex-1 min-w-0 text-right">
+                  {draft.tags.length > 0 ? (
+                    <span className="text-xs sm:text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate block">
+                      {draft.tags.map((t) => `#${t}`).join(' · ')}
+                    </span>
+                  ) : (
+                    <span className="text-xs text-slate-400 dark:text-slate-500">選填</span>
+                  )}
+                </div>
+                <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+              </button>
+
+              {/* 收據 */}
+              {canUploadImages({ canEdit }) && (
+                <div className="px-4 sm:px-5 py-2.5 space-y-2.5">
+                  <input
+                    ref={receiptInputRef}
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="hidden"
+                    onChange={(e) => {
+                      if (e.target.files && e.target.files.length > 0) {
+                        onUploadReceipts(e.target.files);
+                      }
+                      e.target.value = '';
+                    }}
+                  />
+
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="w-16 shrink-0 text-xs font-medium text-slate-500 dark:text-slate-400">
+                      收據
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => receiptInputRef.current?.click()}
+                      disabled={isCompressingReceipts || draft.receiptImages.length >= 5}
+                      className="min-h-[36px] px-3 py-1.5 rounded-lg border border-[#E4E4E7] dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-zinc-400 text-xs font-medium text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition disabled:opacity-50 cursor-pointer ml-auto"
+                    >
+                      {isCompressingReceipts ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin text-zinc-500" />
+                          <span>處理中...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Camera className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
+                          <span>
+                            {draft.receiptImages.length > 0
+                              ? `加入收據 (${draft.receiptImages.length}/5)`
+                              : '加入收據'}
+                          </span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  {receiptError && (
+                    <p className="text-[11px] font-medium text-rose-600 dark:text-rose-400 pl-16">
+                      {receiptError}
+                    </p>
+                  )}
+
+                  {draft.receiptImages.length > 0 && (
+                    <div className="flex items-center gap-2 overflow-x-auto py-1 pl-0 sm:pl-16">
+                      {draft.receiptImages.map((imgUrl, idx) => (
+                        <div
+                          key={`${imgUrl}-${idx}`}
+                          className="relative shrink-0 w-16 h-16 rounded-xl overflow-hidden border border-[#E4E4E7] dark:border-slate-700 shadow-2xs"
+                        >
+                          <MediaImage
+                            src={imgUrl}
+                            tripId={trip.id}
+                            ownerId={trip.ownerId}
+                            collabId={trip.collabId}
+                            alt={`收據 ${idx + 1}`}
+                            onClick={() => onPreviewReceipt?.(imgUrl, idx)}
+                            className={`w-full h-full object-cover ${onPreviewReceipt ? 'cursor-pointer' : ''}`}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => onRemoveReceipt(idx)}
+                            className="absolute top-0.5 right-0.5 w-6 h-6 rounded-full bg-black/70 hover:bg-rose-600 text-white flex items-center justify-center cursor-pointer transition"
+                            title="移除收據"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
-      {/* 9. 底部操作區 */}
+      {/* 7. 底部操作區 */}
       {(!hideFooterSaveCancel || (isEditing && onDelete) || !isEditing) && (
         <div className="px-4 sm:px-5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:pb-3 border-t border-[#E4E4E7] dark:border-slate-800 bg-[#FAFAFA] dark:bg-slate-900/90 flex items-center justify-between gap-2.5 shrink-0">
           {isEditing ? (
@@ -1899,9 +1933,9 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                       <button
                         type="button"
                         onClick={onDelete}
-                        className="min-h-[44px] sm:min-h-[40px] px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
+                        className="min-h-[44px] sm:min-h-[40px] px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer"
                       >
-                        確認刪除
+                        刪除
                       </button>
                       <button
                         type="button"
@@ -1918,7 +1952,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                       className="min-h-[44px] sm:min-h-[40px] px-3.5 py-1.5 rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
-                      <span>刪除此筆紀錄</span>
+                      <span>刪除</span>
                     </button>
                   )
                 )}
@@ -1935,10 +1969,10 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                   <button
                     type="submit"
                     disabled={!canEdit || parsedAmount <= 0}
-                    className="min-h-[42px] px-5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:opacity-40 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer transition"
+                    className="min-h-[42px] px-5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white disabled:opacity-40 text-white dark:text-zinc-950 text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition"
                   >
                     <Check className="w-4 h-4" />
-                    <span>儲存變更</span>
+                    <span>儲存</span>
                   </button>
                 </div>
               )}
@@ -1963,7 +1997,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                 className="min-h-[46px] px-3.5 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white disabled:opacity-40 text-white dark:text-zinc-950 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition active:scale-98"
               >
                 <Check className="w-4 h-4" />
-                <span>{lang === 'zh' || lang === 'zh-CN' ? '直接儲存' : 'Save'}</span>
+                <span>{lang === 'zh' || lang === 'zh-CN' ? '儲存' : 'Save'}</span>
               </button>
             </div>
           )}

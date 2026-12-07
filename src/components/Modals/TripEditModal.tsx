@@ -67,10 +67,10 @@ const CURRENCIES = [
 ];
 
 const AI_STYLES = [
-  { value: 'classic', label: '經典熱門景點' },
-  { value: 'foodie', label: '在地必吃美食' },
-  { value: 'relax', label: '悠閒放鬆漫步' },
-  { value: 'shopping', label: '潮流逛街購物' },
+  { value: 'classic', label: '經典景點' },
+  { value: 'foodie', label: '在地美食' },
+  { value: 'relax', label: '慢遊散步' },
+  { value: 'shopping', label: '逛街購物' },
 ];
 
 export const TripEditModal: React.FC<TripEditModalProps> = ({
@@ -822,8 +822,8 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
           {/* Batch Photo Uploader (Memory Mode Only when creating) */}
           {!isEditing && tripMode === 'memory' && (
             <IosInsetGroup
-              header="旅遊相片匯入"
-              footer="自動讀取拍攝日期與 GPS 座標點亮足跡地圖，單次最多 24 張。"
+              header="相片匯入"
+              footer="自動讀取拍攝日期與 GPS，單次最多 24 張。"
             >
               <input
                 ref={memoryFileInputRef}
@@ -871,7 +871,7 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
                         {batchPhotos.length > 0 ? '點擊或拖曳繼續加入照片' : '批次選取旅遊照片'}
                       </p>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                        已匯入 {batchPhotos.length} 張 · 支援自動萃取拍攝日與地點
+                        已選 {batchPhotos.length} 張 · 自動讀取日期與地點
                       </p>
                     </div>
                     <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
@@ -891,11 +891,11 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
                     className={`w-4 h-4 ${driveConnected ? 'text-teal-700 dark:text-teal-400' : 'text-slate-400'}`}
                   />
                 }
-                label={driveConnected ? 'Google Drive 原圖備份已連線' : '未連線 Google Drive 原圖'}
+                label={driveConnected ? 'Google Drive 已連線' : 'Google Drive 原圖備份'}
                 subtitle={
                   driveConnected
-                    ? '建立時將同步保留未壓縮原圖至雲端空間'
-                    : '目前使用 1440px 高清縮圖，連線後可保留原圖'
+                    ? '建立時同步備份原圖至 Drive'
+                    : '本機保留原圖；連線後跨裝置同步原圖'
                 }
                 trailing={
                   !driveConnected ? (
@@ -909,7 +909,7 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
                           const token = await connectGoogleDrive();
                           setDriveConnected(Boolean(token) || hasDriveAccessToken());
                           if (!token) {
-                            setPhotoError('Google Drive 授權已取消或彈窗被封鎖，照片將先保留 1440px 高清縮圖。');
+                            setPhotoError('Google Drive 未完成授權，原圖將先保留於本機。');
                           }
                         } finally {
                           setIsConnectingDrive(false);
@@ -1079,8 +1079,8 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
                 {tripMode === 'planner' && (
                   <IosToggleRow
                     icon={<ImageIcon className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
-                    label="簡化為回憶相簿模式"
-                    subtitle="建立後預設直接開啟相簿畫廊"
+                    label="相簿模式"
+                    subtitle="建立後預設開啟相簿"
                     checked={isPhotoMemoryOnly}
                     onChange={setIsPhotoMemoryOnly}
                   />
@@ -1147,8 +1147,8 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
             {tripMode === 'planner' && (
               <IosToggleRow
                 icon={<User className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
-                label="獨旅模式 (一人旅行)"
-                subtitle="隱藏分帳與多人協作結算畫面"
+                label="個人模式"
+                subtitle="隱藏分帳功能"
                 checked={isSoloTrip}
                 onChange={setIsSoloTrip}
               />
@@ -1259,7 +1259,7 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
                       rel="noopener noreferrer"
                       className="text-xs text-teal-700 dark:text-teal-400 font-semibold hover:underline inline-flex items-center gap-1"
                     >
-                      <span>測試開啟連結</span>
+                      <span>開啟連結</span>
                       <ExternalLink className="w-3 h-3" />
                     </a>
                   )}
@@ -1314,7 +1314,7 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
                         : 'text-slate-600 dark:text-slate-400'
                     }`}
                   >
-                    精選範本
+                    示範行程
                   </button>
                 </div>
 
@@ -1374,7 +1374,7 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
                       ) : (
                         <>
                           <FileText className="w-4 h-4" />
-                          <span>自動產生行程草稿</span>
+                          <span>產生草稿</span>
                         </>
                       )}
                     </button>

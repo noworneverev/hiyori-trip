@@ -97,16 +97,16 @@ export const AuthPromptModal: React.FC<AuthPromptModalProps> = ({
           </div>
           <div className="min-w-0">
             <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-              {isZh ? '啟用雲端同步與多人共編' : 'Unlock Cloud Sync & Sharing'}
+              {isZh ? '雲端同步與共編' : 'Cloud Sync & Sharing'}
             </h4>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
               {reason
                 ? isZh
-                  ? `使用「${reason}」需先登入 Google 帳號`
+                  ? `「${reason}」需先登入 Google`
                   : `Sign in with Google to ${reason}`
                 : isZh
-                ? '登入後可跨手機與電腦即時同步所有旅程與照片'
-                : 'Auto-sync trips & photos seamlessly across all devices'}
+                ? '跨裝置同步行程與相片'
+                : 'Sync trips & photos across devices'}
             </p>
           </div>
         </div>
@@ -114,15 +114,15 @@ export const AuthPromptModal: React.FC<AuthPromptModalProps> = ({
         <IosInsetGroup>
           <IosRow
             icon={<Check className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
-            label={isZh ? '跨裝置即時雙向同步' : 'Real-time multi-device sync'}
+            label={isZh ? '跨裝置自動同步' : 'Multi-device sync'}
           />
           <IosRow
             icon={<Check className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
-            label={isZh ? '建立分享連結與旅伴多人共編' : 'Share links & live collaboration'}
+            label={isZh ? '分享連結與多人共編' : 'Share links & collaboration'}
           />
           <IosRow
             icon={<Check className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
-            label={isZh ? '本機已建立的行程會自動合併至雲端' : 'Existing local trips merge automatically'}
+            label={isZh ? '自動合併本機行程' : 'Merge existing local trips'}
           />
         </IosInsetGroup>
 
@@ -162,7 +162,7 @@ export const AuthPromptModal: React.FC<AuthPromptModalProps> = ({
                 <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
               </svg>
             )}
-            <span>{isZh ? '使用 Google 帳號登入' : 'Sign in with Google'}</span>
+            <span>{isZh ? '以 Google 登入' : 'Sign in with Google'}</span>
           </button>
         </div>
       </div>

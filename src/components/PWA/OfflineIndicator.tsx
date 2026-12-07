@@ -19,35 +19,35 @@ export const SyncArchitectureModal: React.FC<SyncArchitectureModalProps> = ({ on
       ariaLabel="跨裝置同步與離線隨行"
     >
       <IosNavBar
-        title="跨裝置同步與離線隨行"
-        subtitle="離線優先混合架構 · 免登入可用"
+        title="同步與離線"
+        subtitle="離線可用 · 免登入"
         leftLabel=""
         rightLabel="完成"
         onRightClick={onClose}
       />
 
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y p-4 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] space-y-4">
-        <IosInsetGroup header="同步與保存機制">
+        <IosInsetGroup header="同步與儲存">
           <IosRow
             icon={<Smartphone className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
-            label="跨裝置雲端即時同步"
-            subtitle="登入 Google 帳號後，行程會在 iPhone、平板與電腦之間自動即時同步，多人共編亦即時連動。"
+            label="跨裝置同步"
+            subtitle="登入 Google 後在手機、平板與電腦自動同步。"
           />
           <IosRow
             icon={<HardDrive className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
-            label="免登入離線完整編輯"
-            subtitle={`所有行程、記帳與照片會安全儲存在您的本機裝置中（目前共 ${storageInfo.count} 個旅程 · 使用 ${storageInfo.formatted}）。`}
+            label="本機儲存"
+            subtitle={`所有行程、記帳與相片會存於本機（共 ${storageInfo.count} 個旅程 · ${storageInfo.formatted}）。`}
           />
           <IosRow
             icon={<Plane className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
-            label="海外飛航與離線隨身"
-            subtitle="搭機或無漫遊網路時，仍可完整瀏覽與編輯行程、憑證、待辦與離線記帳。"
+            label="離線使用"
+            subtitle="無網路時仍可瀏覽與編輯行程、憑證、待辦與記帳。"
           />
         </IosInsetGroup>
 
         <div className="px-2 flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
           <Cloud className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
-          <span>重新連上網路後，離線期間的修改會由單一同步佇列自動合併上雲。</span>
+          <span>重新連線後會自動同步離線期間的變更。</span>
         </div>
       </div>
     </IosModalSheet>

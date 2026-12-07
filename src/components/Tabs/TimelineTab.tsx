@@ -1371,7 +1371,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
                 {isZh
-                  ? '此為純相片紀錄旅程，未建立逐日行程。'
+                  ? '此為相簿模式，尚未建立每日行程。'
                   : 'This trip focuses on photos and map footprints without a day-by-day schedule.'}
               </p>
             </div>
@@ -1422,7 +1422,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                 className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[#E4E4E7] dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-teal-600 text-slate-700 dark:text-slate-200 font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
               >
                 <Calendar className="w-4 h-4 text-teal-700 dark:text-teal-400" />
-                <span>{isZh ? '切換為完整行程規劃' : 'Switch to Full Planner'}</span>
+                <span>{isZh ? '啟用行程規劃' : 'Switch to Planner'}</span>
               </button>
             )}
           </div>
@@ -2168,7 +2168,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                         Day {activeDay.dayNumber} 相片 ({dayMems.length})
                       </span>
                     </div>
-                    <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">相簿 →</span>
+                    <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">相簿</span>
                   </button>
                 );
               })()}
@@ -2177,7 +2177,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
               {canEdit && rippleOfferDay === activeDay.dayNumber && activeDay.items.length >= 2 && (
                 <div className="py-2.5 border-b border-zinc-200/80 dark:border-zinc-800/80 flex items-center justify-between gap-2 flex-wrap text-xs">
                   <span className="text-zinc-600 dark:text-zinc-300">
-                    {isZh ? '已調整順序，要依停留與車程自動重排整日時間嗎？' : 'Order updated. Recalculate times for the day?'}
+                    {isZh ? '順序已變更，要自動重排時間嗎？' : 'Order updated. Recalculate times?'}
                   </span>
                   <div className="flex items-center gap-2 shrink-0">
                     <button
@@ -2185,14 +2185,14 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                       onClick={handleApplyAutoRipple}
                       className="px-2.5 py-1 rounded-md bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 font-medium text-[11px] transition cursor-pointer"
                     >
-                      {isZh ? '自動重排時間' : 'Recalculate'}
+                      {isZh ? '重排時間' : 'Recalculate'}
                     </button>
                     <button
                       type="button"
                       onClick={() => setRippleOfferDay(null)}
                       className="text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 text-[11px] font-medium cursor-pointer"
                     >
-                      {isZh ? '保留原時間' : 'Keep'}
+                      {isZh ? '保留' : 'Keep'}
                     </button>
                   </div>
                 </div>
@@ -2244,7 +2244,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
               {activeDay.items.length === 0 ? (
                 <div className="py-14 text-center">
                   <p className="text-zinc-500 dark:text-zinc-400 text-xs">
-                    {isZh ? '這一天尚無行程安排' : 'No schedule yet.'}
+                    {isZh ? '這天尚無行程' : 'No schedule yet.'}
                   </p>
                   {canEdit && (
                     <div className="mt-3 flex items-center justify-center gap-2 flex-wrap">
@@ -2953,8 +2953,8 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                     <CheckCircle2 className="w-4 h-4 text-teal-700 dark:text-teal-400" />
                     <span>
                       {liveItem.completed
-                        ? isZh ? '取消已造訪標記' : 'Mark Incomplete'
-                        : isZh ? '標記為已造訪' : 'Mark Completed'}
+                        ? isZh ? '標記未去' : 'Mark Incomplete'
+                        : isZh ? '標記已去' : 'Mark Completed'}
                     </span>
                   </button>
                 )}
@@ -2976,7 +2976,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
           }
           options={[
             {
-              label: isZh ? '編輯景點資訊' : 'Edit Spot',
+              label: isZh ? '編輯' : 'Edit',
               tone: 'primary',
               onClick: () => {
                 const target = actionMenuItem.item;
@@ -2987,7 +2987,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
             ...(actionMenuItem.index > 0
               ? [
                   {
-                    label: isZh ? '往前移一站（上移）' : 'Move Up',
+                    label: isZh ? '上移' : 'Move Up',
                     onClick: () => {
                       const idx = actionMenuItem.index;
                       setActionMenuItem(null);
@@ -2999,7 +2999,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
             ...(actionMenuItem.index < activeDay.items.length - 1
               ? [
                   {
-                    label: isZh ? '往後移一站（下移）' : 'Move Down',
+                    label: isZh ? '下移' : 'Move Down',
                     onClick: () => {
                       const idx = actionMenuItem.index;
                       setActionMenuItem(null);
@@ -3009,7 +3009,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                 ]
               : []),
             {
-              label: isZh ? '複製此景點' : 'Duplicate Spot',
+              label: isZh ? '複製' : 'Duplicate',
               onClick: () => {
                 const target = actionMenuItem.item;
                 setActionMenuItem(null);
@@ -3017,7 +3017,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
               },
             },
             {
-              label: isZh ? '移至口袋備案' : 'Move to Wishlist',
+              label: isZh ? '移至口袋' : 'Move to Wishlist',
               onClick: () => {
                 const target = actionMenuItem.item;
                 setActionMenuItem(null);
@@ -3027,7 +3027,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
             ...(trip.days.length > 1
               ? [
                   {
-                    label: isZh ? '移動至其他天' : 'Move to Another Day',
+                    label: isZh ? '移至其他天' : 'Move to Another Day',
                     onClick: () => {
                       const target = actionMenuItem.item;
                       setActionMenuItem(null);
@@ -3037,7 +3037,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                 ]
               : []),
             {
-              label: isZh ? '刪除景點' : 'Delete Spot',
+              label: isZh ? '刪除' : 'Delete',
               tone: 'destructive',
               onClick: () => {
                 const target = actionMenuItem.item;
@@ -3053,7 +3053,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
       {promoteWishlistItem && (
         <IosActionSheet
           onClose={() => setPromoteWishlistItem(null)}
-          title={isZh ? '排入哪一天行程？' : 'Schedule to which day?'}
+          title={isZh ? '排入哪一天？' : 'Schedule to which day?'}
           message={promoteWishlistItem.title}
           options={trip.days.map((d) => ({
             label: `Day ${d.dayNumber} · ${formatMonthDaySlash(d.date)}${d.theme ? ` (${d.theme})` : ''}`,
@@ -3066,7 +3066,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
       {moveDayItem && (
         <IosActionSheet
           onClose={() => setMoveDayItem(null)}
-          title={isZh ? '移動景點至哪一天？' : 'Move Spot to Day'}
+          title={isZh ? '移至哪一天？' : 'Move to which day?'}
           message={moveDayItem.title}
           options={trip.days
             .filter((d) => d.dayNumber !== activeDay.dayNumber)
@@ -3105,7 +3105,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
           }
           message={
             isZh
-              ? '整天的主題、備註與景點會互相對調，各天日期保持不變。'
+              ? '將對調兩天內容，日期不變。'
               : 'Themes, notes, and stops swap between the two days while calendar dates stay fixed.'
           }
           options={trip.days
@@ -3121,19 +3121,19 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
       {confirmDeleteItem && (
         <IosActionSheet
           onClose={() => setConfirmDeleteItem(null)}
-          title={isZh ? `確定要刪除「${confirmDeleteItem.title}」？` : `Delete "${confirmDeleteItem.title}"?`}
+          title={isZh ? `刪除「${confirmDeleteItem.title}」？` : `Delete "${confirmDeleteItem.title}"?`}
           message={
             (trip.memories || []).some((m) => m.spotId === confirmDeleteItem.id)
               ? isZh
-                ? '此景點包含關聯回憶照片，刪除後會一併移除。'
-                : 'Attached memory photos for this spot will also be removed.'
+                ? '關聯相片會一併移除。'
+                : 'Attached photos for this spot will also be removed.'
               : isZh
                 ? '刪除後無法復原。'
                 : 'This action cannot be undone.'
           }
           options={[
             {
-              label: isZh ? '確認刪除景點' : 'Delete Spot',
+              label: isZh ? '刪除' : 'Delete',
               tone: 'destructive',
               onClick: () => executeDeleteItem(confirmDeleteItem.id),
             },
@@ -3145,15 +3145,15 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
       {confirmDeleteDay && (
         <IosActionSheet
           onClose={() => setConfirmDeleteDay(null)}
-          title={isZh ? `確定要刪除 Day ${confirmDeleteDay.dayNumber}？` : `Delete Day ${confirmDeleteDay.dayNumber}?`}
+          title={isZh ? `刪除 Day ${confirmDeleteDay.dayNumber}？` : `Delete Day ${confirmDeleteDay.dayNumber}?`}
           message={
             isZh
-              ? `將移除該天排定的 ${confirmDeleteDay.items.length} 個景點，並自動重新編號後續天數與日期。`
+              ? `將移除 ${confirmDeleteDay.items.length} 個景點，並重排後續天數。`
               : `This removes ${confirmDeleteDay.items.length} spot(s) and renumbers subsequent days.`
           }
           options={[
             {
-              label: isZh ? `確認刪除 Day ${confirmDeleteDay.dayNumber}` : `Delete Day ${confirmDeleteDay.dayNumber}`,
+              label: isZh ? `刪除 Day ${confirmDeleteDay.dayNumber}` : `Delete Day ${confirmDeleteDay.dayNumber}`,
               tone: 'destructive',
               onClick: () => executeDeleteDay(confirmDeleteDay),
             },
@@ -3179,7 +3179,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                   className="min-h-[40px] px-3 py-1.5 rounded-full bg-black/60 hover:bg-black/90 text-teal-300 hover:text-white text-xs font-semibold transition flex items-center gap-1.5 border border-white/20 shadow-sm cursor-pointer"
                 >
                   <Edit2 className="w-3 h-3" />
-                  <span className="hidden sm:inline">{isEditingOverlayGoogleUrl ? '收合編輯' : '修改原圖連結'}</span>
+                  <span className="hidden sm:inline">{isEditingOverlayGoogleUrl ? '收合' : '編輯連結'}</span>
                 </button>
               )}
 
@@ -3191,7 +3191,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                   className="min-h-[40px] px-3 py-1.5 rounded-full bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold transition flex items-center gap-1.5 border border-white/20 shadow-md"
                 >
                   <ExternalLink className="w-3.5 h-3.5 text-white" />
-                  <span className="hidden sm:inline">在 Google 相簿開啟</span>
+                  <span className="hidden sm:inline">Google 相簿</span>
                   <span className="sm:hidden">原圖</span>
                 </a>
               )}

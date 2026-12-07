@@ -86,13 +86,13 @@ const CATEGORIES: {
   icon: React.ComponentType<{ className?: string }>;
   color: string;
 }[] = [
-  { type: 'spot', label: '景點觀光', icon: Landmark, color: 'text-teal-700 dark:text-teal-300' },
-  { type: 'food', label: '美食品嚐', icon: Utensils, color: 'text-amber-700 dark:text-amber-300' },
-  { type: 'transport', label: '交通移動', icon: Train, color: 'text-sky-700 dark:text-sky-300' },
-  { type: 'hotel', label: '住宿飯店', icon: Hotel, color: 'text-violet-700 dark:text-violet-300' },
-  { type: 'shopping', label: '購物採買', icon: ShoppingBag, color: 'text-pink-700 dark:text-pink-300' },
-  { type: 'activity', label: '體驗活動', icon: Compass, color: 'text-rose-700 dark:text-rose-300' },
-  { type: 'other', label: '其他行程', icon: Pin, color: 'text-slate-700 dark:text-slate-300' },
+  { type: 'spot', label: '景點', icon: Landmark, color: 'text-teal-700 dark:text-teal-300' },
+  { type: 'food', label: '美食', icon: Utensils, color: 'text-amber-700 dark:text-amber-300' },
+  { type: 'transport', label: '交通', icon: Train, color: 'text-sky-700 dark:text-sky-300' },
+  { type: 'hotel', label: '住宿', icon: Hotel, color: 'text-violet-700 dark:text-violet-300' },
+  { type: 'shopping', label: '購物', icon: ShoppingBag, color: 'text-pink-700 dark:text-pink-300' },
+  { type: 'activity', label: '體驗', icon: Compass, color: 'text-rose-700 dark:text-rose-300' },
+  { type: 'other', label: '其他', icon: Pin, color: 'text-slate-700 dark:text-slate-300' },
 ];
 
 export const ItemEditModal: React.FC<ItemEditModalProps> = ({
@@ -349,7 +349,7 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
           ? isValidCoordinate(place.lat, place.lng)
             ? `已帶入「${place.name}」與座標`
             : `已帶入「${place.name}」（可點搜尋補座標）`
-          : '已從 Google Maps 帶入精準座標',
+          : '已帶入座標',
       });
       return true;
     } finally {
@@ -593,7 +593,7 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
         title={
           isWishlist
             ? item?.id ? '編輯口袋景點' : '新增口袋景點'
-            : item?.id ? '編輯行程景點' : `新增第 ${selectedDayNumber} 天`
+            : item?.id ? '編輯景點' : `新增第 ${selectedDayNumber} 天`
         }
         subtitle={
           isWishlist
@@ -667,7 +667,7 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
                     void handleImportGoogleMapsUrl(pasted);
                   }
                 }}
-                placeholder="輸入景點名稱，或直接貼上 Google Maps 連結..."
+                placeholder="景點名稱或 Google Maps 連結"
                 className="min-w-0 flex-1 bg-transparent text-left sm:text-right text-[16px] sm:text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 outline-none"
               />
               {title.trim().length >= 2 && !address && (
@@ -762,8 +762,8 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
                 ))}
                 <IosCheckmarkRow
                   inset
-                  label="口袋備案"
-                  subtitle="暫不排入日期與時間"
+                  label="口袋名單"
+                  subtitle="暫不排入日期"
                   selected={selectedDayNumber === 0}
                   onSelect={() => handleSelectTargetDay(0)}
                 />
@@ -980,10 +980,10 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
         </IosInsetGroup>
 
         {/* Group 2: Location & Map Navigation */}
-        <IosInsetGroup header="地點與地圖導航">
+        <IosInsetGroup header="地點">
           <IosDisclosureRow
             icon={<MapPin className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
-            label="地點座標與地址"
+            label="地址與座標"
             value={
               locationName
                 ? locationName
@@ -1111,7 +1111,7 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
                       {parsedLat!.toFixed(4)}, {parsedLng!.toFixed(4)}
                     </span>
                   ) : (
-                    <span>尚未設定導航座標</span>
+                    <span>尚未設定座標</span>
                   )}
                 </div>
                 <button
@@ -1119,7 +1119,7 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
                   onClick={() => setShowRawCoords(!showRawCoords)}
                   className="text-teal-700 dark:text-teal-400 font-semibold hover:underline cursor-pointer"
                 >
-                  {showRawCoords ? '隱藏座標' : '手動輸入座標'}
+                  {showRawCoords ? '隱藏座標' : '輸入經緯度'}
                 </button>
               </div>
 
@@ -1211,7 +1211,7 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
           </div>
 
           <IosToggleRow
-            label="費用已預先付款"
+            label="已付款"
             checked={costPaid}
             onChange={setCostPaid}
           />
@@ -1219,7 +1219,7 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
           <div className="p-3.5 space-y-1.5">
             <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
               <FileText className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-              <span>備忘與景點筆記</span>
+              <span>備註</span>
             </label>
             <textarea
               rows={2}
@@ -1263,7 +1263,7 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
                         ? '照片處理中...'
                         : memoryPhotos.length >= 3
                           ? '已達上限 3 張'
-                          : '選取景點相片（最多 3 張）'}
+                          : '加入相片（最多 3 張）'}
                     </span>
                   </button>
                   {photoError && (
@@ -1317,7 +1317,7 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
                       rel="noopener noreferrer"
                       className="text-teal-700 dark:text-teal-400 font-semibold hover:underline"
                     >
-                      開啟測試
+                      開啟連結
                     </a>
                   )}
                 </div>

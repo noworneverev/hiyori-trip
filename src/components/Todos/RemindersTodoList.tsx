@@ -503,7 +503,7 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
               }
             }}
             enterKeyHint="done"
-            placeholder={isZh ? '新增提醒事項（按 Enter 或右側加入）...' : 'New Reminder...'}
+            placeholder={isZh ? '新增待辦...' : 'New Reminder...'}
             aria-label={isZh ? '新增提醒事項' : 'New reminder'}
             className="flex-1 min-h-[44px] sm:min-h-[36px] bg-transparent border-0 p-0 text-base sm:text-[15px] text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-hidden focus:ring-0"
           />
@@ -528,11 +528,11 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
           </div>
           <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
             {todos.length === 0
-              ? isZh ? '尚無提醒事項' : 'No Reminders'
-              : isZh ? '全部項目已完成' : 'All Completed'}
+              ? isZh ? '尚無待辦' : 'No Reminders'
+              : isZh ? '全部完成' : 'All Completed'}
           </p>
           <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
-            {isZh ? '點選文字即可原位編輯，右側 (i) 可補充備註與到期日' : 'Tap text to edit inline, tap (i) for notes & date'}
+            {isZh ? '點選文字編輯，點 (i) 設到期日' : 'Tap text to edit inline, tap (i) for notes & date'}
           </p>
         </div>
       ) : (
@@ -578,11 +578,11 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
       {/* Confirm Clear Completed Action Sheet */}
       {confirmClearCompleted && (
         <IosActionSheet
-          title={isZh ? `確定清除 ${completedTodos.length} 筆已完成待辦？` : `Clear ${completedTodos.length} completed items?`}
+          title={isZh ? `清除 ${completedTodos.length} 筆已完成待辦？` : `Clear ${completedTodos.length} completed items?`}
           message={isZh ? '清除後無法復原。' : 'This action cannot be undone.'}
           options={[
             {
-              label: isZh ? '確認清除' : 'Clear Completed',
+              label: isZh ? '清除' : 'Clear Completed',
               tone: 'destructive',
               onClick: executeClearCompleted,
             },
@@ -715,7 +715,7 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
             <IosInsetGroup divided={false}>
               <IosRow
                 icon={<Trash2 className="w-4 h-4 text-rose-600 dark:text-rose-400" />}
-                label={isZh ? '刪除提醒事項' : 'Delete Reminder'}
+                label={isZh ? '刪除' : 'Delete Reminder'}
                 destructive
                 onClick={() => handleDeleteTodo(detailTodo.id)}
               />
@@ -764,7 +764,7 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
                   rows={3}
                   value={addSheetNotes}
                   onChange={(e) => setAddSheetNotes(e.target.value)}
-                  placeholder={isZh ? '備註（選填，例如門禁密碼、櫃檯資訊...）' : 'Notes (optional)'}
+                  placeholder={isZh ? '備註（選填）' : 'Notes (optional)'}
                   className="w-full bg-transparent text-[16px] sm:text-sm text-slate-700 dark:text-slate-200 placeholder:text-slate-400 outline-none resize-none"
                 />
               </div>
@@ -773,7 +773,7 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
             <IosInsetGroup>
               <IosToggleRow
                 icon={<Calendar className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
-                label={isZh ? '設定日期提醒' : 'Due Date'}
+                label={isZh ? '到期日' : 'Due Date'}
                 checked={addSheetHasDate}
                 onChange={(checked) => {
                   setAddSheetHasDate(checked);

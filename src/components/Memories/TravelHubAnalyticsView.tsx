@@ -438,7 +438,7 @@ export const TravelHubAnalyticsView: React.FC<TravelHubAnalyticsViewProps> = ({
             className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-teal-500 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
           >
             {copiedReport ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-            <span>{copiedReport ? '已複製戰報' : '複製戰報'}</span>
+            <span>{copiedReport ? '已複製' : '複製摘要'}</span>
           </button>
 
           <button
@@ -447,7 +447,7 @@ export const TravelHubAnalyticsView: React.FC<TravelHubAnalyticsViewProps> = ({
             className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
           >
             <Award className="w-3.5 h-3.5" />
-            <span>製作分享圖卡</span>
+            <span>分享圖卡</span>
           </button>
         </div>
       </div>
@@ -455,10 +455,10 @@ export const TravelHubAnalyticsView: React.FC<TravelHubAnalyticsViewProps> = ({
       {/* 4 Editorial KPI Metrics Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 space-y-1.5">
-          <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">造訪城市版圖</span>
+          <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">造訪城市</span>
           <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-slate-900 dark:text-white tracking-tight">
             {analytics.citiesSummary.length}
-            <span className="text-xs font-sans font-semibold text-slate-400 ml-1.5">座城市</span>
+            <span className="text-xs font-sans font-semibold text-slate-400 ml-1.5">座</span>
           </div>
           <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
             {analytics.citiesSummary.slice(0, 3).map((c) => c.city).join(' · ') || '尚未紀錄城市'}
@@ -466,7 +466,7 @@ export const TravelHubAnalyticsView: React.FC<TravelHubAnalyticsViewProps> = ({
         </div>
 
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 space-y-1.5">
-          <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">漫遊旅途時間</span>
+          <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">旅遊天數</span>
           <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-slate-900 dark:text-white tracking-tight">
             {analytics.totalDaysCount}
             <span className="text-xs font-sans font-semibold text-slate-400 ml-1.5">天</span>
@@ -477,19 +477,19 @@ export const TravelHubAnalyticsView: React.FC<TravelHubAnalyticsViewProps> = ({
         </div>
 
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 space-y-1.5">
-          <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">足跡與攝影記憶</span>
+          <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">足跡與相片</span>
           <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-slate-900 dark:text-white tracking-tight">
             {analytics.matchedSpots.length}
-            <span className="text-xs font-sans font-semibold text-slate-400 ml-1.5">處足跡</span>
+            <span className="text-xs font-sans font-semibold text-slate-400 ml-1.5">處</span>
           </div>
           <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums truncate">
-            收錄 {analytics.totalPhotosCount} 張回憶照片
+            {analytics.totalPhotosCount} 張相片
           </p>
         </div>
 
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 space-y-1.5">
           <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-            總旅費換算 ({displayCurrency})
+            累計花費 ({displayCurrency})
           </span>
           <div className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-teal-700 dark:text-teal-400 tracking-tight truncate">
             {formatCurrencyAmount(analytics.totalConvertedExpense, displayCurrency)}
@@ -508,10 +508,10 @@ export const TravelHubAnalyticsView: React.FC<TravelHubAnalyticsViewProps> = ({
             <div>
               <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <BarChart3 className="w-4 h-4 text-teal-600 dark:text-teal-400" />
-                <span>月度出遊天數與花費趨勢</span>
+                <span>每月天數與花費</span>
               </h3>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                點擊任一月份長條，下方將展開該月走訪景點清單
+                點選月份檢視景點明細
               </p>
             </div>
             {analytics.peakMonth && (
@@ -660,10 +660,10 @@ export const TravelHubAnalyticsView: React.FC<TravelHubAnalyticsViewProps> = ({
         <div className="lg:col-span-5 p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 space-y-4">
           <div>
             <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-              行程足跡結構分佈
+              類別分布
             </h3>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 font-mono tabular-nums">
-              總計 {analytics.matchedSpots.length} 處紀錄點
+              共 {analytics.matchedSpots.length} 處
             </p>
           </div>
 
@@ -756,7 +756,7 @@ export const TravelHubAnalyticsView: React.FC<TravelHubAnalyticsViewProps> = ({
         <div className="flex items-center justify-between">
           <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <Building2 className="w-4 h-4 text-teal-600 dark:text-teal-400" />
-            <span>造訪城市足跡排行 ({analytics.citiesSummary.length})</span>
+            <span>城市排行 ({analytics.citiesSummary.length})</span>
           </h3>
           <span className="text-xs text-slate-400">依走訪次數排序</span>
         </div>

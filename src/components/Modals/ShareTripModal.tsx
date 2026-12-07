@@ -141,8 +141,8 @@ export const ShareTripModal: React.FC<ShareTripModalProps> = ({
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `【${trip.title}】旅遊行程`,
-          text: `嗨！這是我們預計前往 ${trip.destination} 的旅遊行程規劃，點開即可即時查看每日景點、待辦與備忘：`,
+          title: trip.title,
+          text: `分享「${trip.title}」行程給你，點開即可查看每日安排：`,
           url: shareUrl,
         });
       } catch {
@@ -199,11 +199,11 @@ export const ShareTripModal: React.FC<ShareTripModalProps> = ({
 
         {!shareUrl ? (
           <IosInsetGroup
-            header="即時雲端連結"
+            header="分享連結"
             footer={
               trip.generalAccess === 'restricted'
-                ? '目前設為「僅限受邀成員」，親友須使用受邀 Google 帳號登入才可瀏覽。'
-                : '建立後，親友取得連結即可即時瀏覽最新日程，無需登入帳號。'
+                ? '目前僅限受邀成員，需以受邀 Google 帳號登入檢視。'
+                : '取得連結即可瀏覽最新行程，無須登入。'
             }
           >
             <IosRow
@@ -217,10 +217,10 @@ export const ShareTripModal: React.FC<ShareTripModalProps> = ({
               label={
                 <span className="text-teal-700 dark:text-teal-400">
                   {isPublishing
-                    ? '正在建立分享連結...'
+                    ? '建立中...'
                     : currentUser
-                    ? '建立即時雲端分享連結'
-                    : '登入 Google 並建立分享連結'}
+                    ? '建立分享連結'
+                    : '登入 Google 並建立連結'}
                 </span>
               }
               onClick={handleGenerateLiveShare}
@@ -231,7 +231,7 @@ export const ShareTripModal: React.FC<ShareTripModalProps> = ({
         ) : (
           <>
             <IosInsetGroup
-              header="即時雲端分享連結"
+              header="分享連結"
               headerRight={
                 <span className="text-[11px] font-semibold text-teal-700 dark:text-teal-400 flex items-center gap-1">
                   <Radio className="w-3 h-3" />
@@ -260,7 +260,7 @@ export const ShareTripModal: React.FC<ShareTripModalProps> = ({
             <IosInsetGroup header="分享方式">
               <IosRow
                 icon={<Send className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
-                label="透過 LINE / 系統分享傳送"
+                label="系統分享"
                 onClick={handleNativeShare}
                 trailing={<ChevronRight className="w-4 h-4 text-slate-400" />}
               />
@@ -272,13 +272,13 @@ export const ShareTripModal: React.FC<ShareTripModalProps> = ({
                     <FileText className="w-4 h-4 text-teal-700 dark:text-teal-400" />
                   )
                 }
-                label={copiedText ? '已複製純文字行程摘要' : '複製純文字行程摘要'}
+                label={copiedText ? '已複製' : '複製文字摘要'}
                 onClick={handleCopyTextItinerary}
                 trailing={<ChevronRight className="w-4 h-4 text-slate-400" />}
               />
               <IosDisclosureRow
                 icon={<QrCode className="w-4 h-4 text-slate-600 dark:text-slate-300" />}
-                label="行動裝置掃碼 QR Code"
+                label="QR Code"
                 value={showQrCode ? '顯示中' : '展開'}
                 expanded={showQrCode}
                 onToggle={() => setShowQrCode((v) => !v)}
@@ -300,7 +300,7 @@ export const ShareTripModal: React.FC<ShareTripModalProps> = ({
                     )}
                   </div>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    本機安全生成 · 請旅伴使用相機掃描立即開啟行程
+                    掃描 QR Code 開啟行程
                   </p>
                 </div>
               </IosDisclosureRow>

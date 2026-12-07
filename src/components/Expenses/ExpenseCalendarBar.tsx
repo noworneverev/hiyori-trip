@@ -196,15 +196,15 @@ const ExpenseCalendarBarInner: React.FC<ExpenseCalendarBarProps> = ({
     }
     if (selectedDateFilter === 'pre') {
       return {
-        label: lang === 'zh' ? '行前準備' : 'Pre-trip',
-        subLabel: '出發前支出',
+        label: lang === 'zh' ? '行前' : 'Pre-trip',
+        subLabel: '出發前',
         amount: null,
       };
     }
     if (selectedDateFilter === 'cash_only') {
       return {
-        label: lang === 'zh' ? '僅看現金支付' : 'Cash Only',
-        subLabel: '現金消費',
+        label: lang === 'zh' ? '現金' : 'Cash Only',
+        subLabel: '現金支出',
         amount: null,
       };
     }
@@ -239,10 +239,10 @@ const ExpenseCalendarBarInner: React.FC<ExpenseCalendarBarProps> = ({
           onClick={() => setIsExpanded((v) => !v)}
           className="min-h-[34px] px-2.5 py-1 rounded-lg border border-zinc-200/90 dark:border-zinc-800 bg-white dark:bg-[#0A0A0B] hover:bg-zinc-50 dark:hover:bg-zinc-900 text-xs font-medium text-zinc-800 dark:text-zinc-200 inline-flex items-center gap-1.5 transition cursor-pointer shrink-0 order-1"
           aria-expanded={isExpanded}
-          title={isExpanded ? '收合月曆' : '展開月曆選擇日期'}
+          title={isExpanded ? '收合' : '展開日曆'}
         >
           <Calendar className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
-          <span>{isExpanded ? '收合月曆' : '日曆'}</span>
+          <span>{isExpanded ? '收合' : '日曆'}</span>
           {isExpanded ? <ChevronUp className="w-3.5 h-3.5 text-zinc-400" /> : <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />}
         </button>
 

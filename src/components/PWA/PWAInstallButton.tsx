@@ -13,7 +13,7 @@ export const PWAInstallButton: React.FC = () => {
     return (
       <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 text-teal-800 dark:text-teal-200 text-xs font-semibold">
         <CheckCircle2 className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
-        <span>已安裝應用 (離線支援)</span>
+        <span>已安裝</span>
       </div>
     );
   }
@@ -26,7 +26,7 @@ export const PWAInstallButton: React.FC = () => {
         className="flex items-center gap-2 rounded-xl bg-teal-600 hover:bg-teal-700 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition active:scale-95 cursor-pointer"
       >
         <Download className="w-3.5 h-3.5" />
-        <span>安裝隨身 App</span>
+        <span>安裝 App</span>
       </button>
     );
   }
@@ -92,7 +92,7 @@ export const PWAInstallButton: React.FC = () => {
                   }
                   label={
                     <span className="text-xs font-medium text-slate-700 dark:text-slate-200 whitespace-normal leading-relaxed">
-                      點擊右上角 <strong>「新增」</strong>，即可全螢幕啟動並離線查看行程！
+                      點右上角 <strong>「新增」</strong> 完成安裝。
                     </span>
                   }
                 />

@@ -265,20 +265,20 @@ export const PDFExportModal: React.FC<PDFExportModalProps> = ({ trip, lang, onCl
         <IosInsetGroup>
           <IosDisclosureRow
             icon={<SlidersHorizontal className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
-            label={isZh ? '自訂手冊收錄章節' : 'Included Sections'}
+            label={isZh ? '收錄內容' : 'Included Sections'}
             value={`已選 ${enabledSectionsCount} 項`}
             expanded={showOptionsPanel}
             onToggle={() => setShowOptionsPanel((v) => !v)}
           >
             <div className="divide-y divide-[#E4E4E7]/70 dark:divide-slate-800/80 max-h-56 overflow-y-auto">
-              <IosToggleRow label={isZh ? '行程總覽大表' : 'Master Overview'} checked={includeOverviewTable} onChange={setIncludeOverviewTable} />
-              <IosToggleRow label={isZh ? '訂位憑證編號' : 'Booking Vouchers'} checked={includeBookings} onChange={setIncludeBookings} />
-              <IosToggleRow label={isZh ? '每日詳細日程' : 'Daily Schedule'} checked={includeDailyDetails} onChange={setIncludeDailyDetails} />
-              <IosToggleRow label={isZh ? '票券與行前待辦' : 'Tickets & To-Do'} checked={includeTodos} onChange={setIncludeTodos} />
+              <IosToggleRow label={isZh ? '行程總覽' : 'Master Overview'} checked={includeOverviewTable} onChange={setIncludeOverviewTable} />
+              <IosToggleRow label={isZh ? '預約憑證' : 'Booking Vouchers'} checked={includeBookings} onChange={setIncludeBookings} />
+              <IosToggleRow label={isZh ? '每日行程' : 'Daily Schedule'} checked={includeDailyDetails} onChange={setIncludeDailyDetails} />
+              <IosToggleRow label={isZh ? '行前待辦' : 'Tickets & To-Do'} checked={includeTodos} onChange={setIncludeTodos} />
               <IosToggleRow label={t.includePacking} checked={includePacking} onChange={setIncludePacking} />
               <IosToggleRow label={t.includeEmergency} checked={includeEmergency} onChange={setIncludeEmergency} />
               <IosToggleRow label={isZh ? '附錄備忘' : t.includeNotes} checked={includeNotes} onChange={setIncludeNotes} />
-              <IosToggleRow label={isZh ? '消費記帳摘要' : 'Expense Summary'} checked={includeExpenses} onChange={setIncludeExpenses} />
+              <IosToggleRow label={isZh ? '消費摘要' : 'Expense Summary'} checked={includeExpenses} onChange={setIncludeExpenses} />
             </div>
           </IosDisclosureRow>
         </IosInsetGroup>
@@ -295,7 +295,7 @@ export const PDFExportModal: React.FC<PDFExportModalProps> = ({ trip, lang, onCl
           {/* Cover / Header Block */}
           <div data-pdf-block="true" className="border-b-2 border-slate-900 pb-5 space-y-2.5 bg-white">
             <div className="flex items-center justify-between text-[11px] text-slate-500 uppercase tracking-widest font-mono">
-              <span>Hiyori Travel Guidebook (日和手帳)</span>
+              <span>日和 Hiyori</span>
               <span>Offline Edition</span>
             </div>
 
@@ -333,7 +333,7 @@ export const PDFExportModal: React.FC<PDFExportModalProps> = ({ trip, lang, onCl
               <h2 className="text-base font-black text-slate-950 uppercase tracking-wider flex items-center justify-between border-b border-slate-200 pb-2">
                 <div className="flex items-center gap-2">
                   <Ticket className="w-4 h-4 text-teal-700" />
-                  <span>訂位憑證與確認代號 (Booking Vault)</span>
+                  <span>預約憑證</span>
                 </div>
                 <span className="text-[10px] font-mono text-slate-500 font-normal">
                   {trip.bookings.length} 筆憑證
@@ -366,7 +366,7 @@ export const PDFExportModal: React.FC<PDFExportModalProps> = ({ trip, lang, onCl
               <h2 className="text-base font-black text-slate-950 uppercase tracking-wider flex items-center justify-between border-b border-slate-200 pb-2">
                 <div className="flex items-center gap-2">
                   <ListTodo className="w-4 h-4 text-teal-700" />
-                  <span>行前待辦清單 (To-Do Checklist)</span>
+                  <span>行前待辦</span>
                 </div>
                 <span className="text-[10px] font-mono text-slate-500 font-normal">
                   {trip.todos.filter((todo) => todo.completed).length}/{trip.todos.length} 已完成
@@ -396,7 +396,7 @@ export const PDFExportModal: React.FC<PDFExportModalProps> = ({ trip, lang, onCl
               <div data-pdf-block="true" className="border-b border-slate-200 pb-2 bg-white">
                 <h2 className="text-base font-black text-slate-950 uppercase tracking-wider flex items-center gap-2">
                   <Route className="w-4 h-4 text-teal-700" />
-                  <span>每日詳細行程 (Daily Itinerary Schedule)</span>
+                  <span>每日行程</span>
                 </h2>
               </div>
 
@@ -498,7 +498,7 @@ export const PDFExportModal: React.FC<PDFExportModalProps> = ({ trip, lang, onCl
             <div data-pdf-block="true" className="space-y-3 border-t-2 border-slate-200 pt-5 bg-white">
               <h2 className="text-base font-black text-slate-950 uppercase tracking-wider flex items-center gap-2">
                 <Luggage className="w-4 h-4 text-teal-700" />
-                <span>行李打包準備清單 (Packing Checklist)</span>
+                <span>行李清單</span>
               </h2>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {trip.packingList.map((item) => (
@@ -518,7 +518,7 @@ export const PDFExportModal: React.FC<PDFExportModalProps> = ({ trip, lang, onCl
             <div data-pdf-block="true" className="space-y-3 border-t-2 border-slate-200 pt-5 bg-white">
               <h2 className="text-base font-black text-slate-950 uppercase tracking-wider flex items-center gap-2">
                 <Phone className="w-4 h-4 text-rose-600" />
-                <span>緊急聯絡電話與救助資訊 (Emergency Contacts)</span>
+                <span>緊急聯絡</span>
               </h2>
               <div className="grid grid-cols-2 gap-2">
                 {trip.emergencyContacts.map((contact) => (
@@ -542,7 +542,7 @@ export const PDFExportModal: React.FC<PDFExportModalProps> = ({ trip, lang, onCl
               <h2 className="text-base font-black text-slate-950 uppercase tracking-wider flex items-center justify-between border-b border-slate-200 pb-2">
                 <div className="flex items-center gap-2">
                   <DollarSign className="w-4 h-4 text-teal-700" />
-                  <span>旅程消費記帳摘要 (Expense Summary)</span>
+                  <span>消費摘要</span>
                 </div>
                 <span className="text-xs font-mono font-bold text-slate-900">
                   總支出: {baseCurrency} {Math.round(totalSpent).toLocaleString()}
@@ -576,7 +576,7 @@ export const PDFExportModal: React.FC<PDFExportModalProps> = ({ trip, lang, onCl
             <div data-pdf-block="true" className="space-y-3 border-t-2 border-slate-200 pt-5 bg-white">
               <h2 className="text-base font-black text-slate-950 uppercase tracking-wider flex items-center gap-2">
                 <FileText className="w-4 h-4 text-teal-700" />
-                <span>附錄：隨行備忘筆記 (Trip Notes)</span>
+                <span>旅程備註</span>
               </h2>
               <div className="p-4 bg-slate-50/90 rounded-xl border border-slate-200 text-xs leading-relaxed text-slate-800 whitespace-pre-line font-mono">
                 {trip.notes}

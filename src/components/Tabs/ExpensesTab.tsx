@@ -1531,7 +1531,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                       ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 font-semibold'
                       : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 font-medium'
                   }`}
-                  title="純個人自用記帳，無分帳欄位"
+                  title="個人記帳"
                 >
                   {lang === 'zh' ? '個人' : 'Solo'}
                 </button>
@@ -1553,7 +1553,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                       ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 font-semibold'
                       : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 font-medium'
                   }`}
-                  title="啟用旅伴共同分帳與自動結算"
+                  title="多人分帳"
                 >
                   {lang === 'zh' ? '分帳' : 'Split'}
                 </button>
@@ -1576,7 +1576,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                 ? 'bg-zinc-50 dark:bg-zinc-900/60 sm:px-3 sm:-mx-3 rounded-lg'
                 : 'hover:opacity-80'
             }`}
-            title="點擊只檢視當日支出明細"
+            title="篩選今日支出"
           >
             <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
               <span>{lang === 'zh' ? '今日消費' : 'Today'}</span>
@@ -1629,7 +1629,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
               </div>
             ) : (
               <p className="text-[11px] text-zinc-400 dark:text-zinc-500 mt-0.5">
-                可於旅程設定新增
+                於旅程設定新增
               </p>
             )}
           </div>
@@ -1644,7 +1644,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
               setShowCashModal(true);
             }}
             className="py-3.5 sm:pl-5 text-left cursor-pointer hover:opacity-80 transition flex flex-col justify-between group"
-            title="點擊設定或修改手頭初始現金"
+            title="設定手頭現金"
           >
             <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
               <span>{lang === 'zh' ? '手頭現金' : 'Cash'}</span>
@@ -1659,7 +1659,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
             }`}>
               {hasInitialCash
                 ? formatCurrencyAmount(remainingCash, initialCashCur)
-                : <span className="text-sm font-normal text-zinc-400 dark:text-zinc-500">+ 設定初始現金</span>}
+                : <span className="text-sm font-normal text-zinc-400 dark:text-zinc-500">設定現金</span>}
             </div>
             {hasInitialCash ? (
               <div className="mt-1.5 space-y-1">
@@ -1743,7 +1743,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
           <div className="pb-5 border-b border-zinc-200/80 dark:border-zinc-800/80 space-y-3">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <h4 className="font-semibold text-sm text-zinc-900 dark:text-white">
-                同行分帳夥伴
+                分帳成員
               </h4>
 
               {canEdit && !showAddCompanionInput && (
@@ -1753,7 +1753,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                   className="text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white inline-flex items-center gap-1 transition cursor-pointer"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
-                  <span>新增旅伴</span>
+                  <span>新增成員</span>
                 </button>
               )}
             </div>
@@ -1771,7 +1771,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                   type="text"
                   value={newCompanionName}
                   onChange={(e) => setNewCompanionName(e.target.value)}
-                  placeholder="輸入旅伴名字..."
+                  placeholder="成員名稱"
                   className="flex-1 px-3 py-1.5 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold outline-none"
                 />
                 <button
@@ -1850,7 +1850,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                     >
                       {isCreditor && `應收回 +${formatCurrencyAmount(net, baseCurrency)}`}
                       {isDebtor && `應補付 -${formatCurrencyAmount(-net, baseCurrency)}`}
-                      {!isCreditor && !isDebtor && (summary.settledOut > 0 || summary.settledIn > 0 ? '已結清 ✓' : '已平衡')}
+                      {!isCreditor && !isDebtor && (summary.settledOut > 0 || summary.settledIn > 0 ? '已結清' : '已平衡')}
                     </span>
                   </div>
 
@@ -1872,7 +1872,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
 
                   {(summary.settledOut > 0 || summary.settledIn > 0) && (
                     <div className="px-4 py-2 flex items-center justify-between text-[11px] text-emerald-700 dark:text-emerald-400 bg-emerald-50/40 dark:bg-emerald-950/20">
-                      <span>{summary.settledOut > 0 ? '已還出款項' : '已收回款項'}</span>
+                      <span>{summary.settledOut > 0 ? '已還出' : '已收回'}</span>
                       <span className="font-mono tabular-nums font-bold">
                         {summary.settledOut > 0
                           ? `-${formatCurrencyAmount(roundForBase(summary.settledOut), baseCurrency)}`
@@ -1885,7 +1885,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                     <div className="px-4 py-2.5 flex items-center justify-between text-[11px] text-slate-400 bg-[#FAFAFA]/60 dark:bg-slate-900/30">
                       <span className="flex items-center gap-1">
                         <ShoppingBag className="w-3 h-3 text-slate-500" />
-                        <span>個人自費總計</span>
+                        <span>個人自費</span>
                       </span>
                       <span className="font-mono tabular-nums font-bold text-slate-600 dark:text-slate-300">
                         {formatCurrencyAmount(roundForBase(summary.personalExpense), baseCurrency)}
@@ -1906,7 +1906,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                   <span>結算建議</span>
                 </h4>
                 <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-                  已整理為最少轉帳次數的還款清單
+                  最少轉帳次數
                 </p>
               </div>
 
@@ -1919,12 +1919,12 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                 {copiedSplitToast ? (
                   <>
                     <Check className="w-4 h-4" />
-                    <span>已複製明細</span>
+                    <span>已複製</span>
                   </>
                 ) : (
                   <>
                     <Copy className="w-4 h-4" />
-                    <span>複製結算明細</span>
+                    <span>複製結算</span>
                   </>
                 )}
               </button>
@@ -1936,18 +1936,15 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                 <CheckCircle2 className="w-5 h-5 mx-auto text-emerald-600 dark:text-emerald-400 mb-1" />
                 <p className="font-semibold text-zinc-800 dark:text-zinc-100 text-sm">
                   {splitsResult.settledRecords.length > 0
-                    ? '所有待轉帳款項已結清'
-                    : '目前金額已打平，無須轉帳'}
-                </p>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                  公費餘額已歸零
+                    ? '皆已結清'
+                    : '已打平，無須轉帳'}
                 </p>
               </div>
             ) : (
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-[11px] px-1">
                   <span className="text-slate-500 dark:text-slate-400 font-medium">
-                    標記已還款後，上方成員淨額與 LINE 結算將即時更新歸零
+                    標記後自動更新淨額
                   </span>
                   <span className="font-mono tabular-nums font-bold text-teal-700 dark:text-teal-400 shrink-0">
                     待轉帳 {splitsResult.transfers.length} 筆
@@ -1962,7 +1959,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 text-xs font-bold flex-wrap text-slate-800 dark:text-slate-200">
                           <span className="text-rose-600 dark:text-rose-400">{tr.from}</span>
-                          <span className="text-slate-400 font-normal">➜ 應付給</span>
+                          <span className="text-slate-400 font-normal">付給</span>
                           <span className="text-emerald-700 dark:text-emerald-400">{tr.to}</span>
                         </div>
                       </div>
@@ -1994,7 +1991,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                 <div className="flex items-center justify-between text-[11px] px-1">
                   <span className="font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
                     <Check className="w-3.5 h-3.5" />
-                    <span>已完成還款紀錄 ({splitsResult.settledRecords.length})</span>
+                    <span>已還款 ({splitsResult.settledRecords.length})</span>
                   </span>
                 </div>
                 <div className="rounded-2xl bg-emerald-50/40 dark:bg-emerald-950/15 border border-emerald-200/70 dark:border-emerald-900/40 divide-y divide-emerald-200/50 dark:divide-emerald-900/30 overflow-hidden">
@@ -2035,7 +2032,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                               type="button"
                               onClick={() => handleUndoSettlement(rec.id)}
                               className="min-h-[34px] px-2.5 rounded-xl bg-white dark:bg-slate-800 border border-[#E4E4E7] dark:border-slate-700 hover:border-rose-400 text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 text-[11px] font-bold flex items-center gap-1 transition cursor-pointer"
-                              title="撤銷此筆還款紀錄"
+                              title="撤銷還款"
                             >
                               <RotateCcw className="w-3 h-3" />
                               <span>撤銷</span>
@@ -2145,9 +2142,6 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
 
             {/* Quick Daily Badges (Clickable to view day's details) */}
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-[11px]">
-                <span className="text-slate-400 font-bold">點擊任一日期查看當日明細：</span>
-              </div>
               <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none text-xs">
                 {dailyChartData.map((d) => (
                   <button
@@ -2187,15 +2181,15 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
             </div>
 
             <div className="md:col-span-6 space-y-2">
-              <div className="text-[11px] text-slate-400 font-bold mb-1 flex items-center justify-between">
-                <span>點擊類別即時篩選下方明細：</span>
+              <div className="text-[11px] text-slate-400 font-medium mb-1 flex items-center justify-between">
+                <span>類別篩選</span>
                 {chartCategoryDetail && (
                   <button
                     type="button"
                     onClick={() => setChartCategoryDetail(null)}
-                    className="text-teal-600 dark:text-teal-400 hover:underline"
+                    className="text-teal-600 dark:text-teal-400 hover:underline cursor-pointer"
                   >
-                    重設全部
+                    重設
                   </button>
                 )}
               </div>
@@ -2219,8 +2213,8 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                       <span>{item.name}</span>
                     </span>
                     {chartCategoryDetail === item.key && (
-                      <span className="text-[10px] font-bold text-teal-600 dark:text-teal-400">
-                        ✓ 已選取
+                      <span className="text-[10px] font-semibold text-teal-600 dark:text-teal-400">
+                        已選
                       </span>
                     )}
                   </div>
@@ -2247,8 +2241,8 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                 <h4 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white flex items-center gap-1.5">
                   <span>
                     {chartView === 'category'
-                      ? (chartCategoryDetail ? `【${getCategoryMeta(chartCategoryDetail).label || chartCategoryDetail}】花費明細` : '全部類別花費明細')
-                      : (chartDateDetail ? `【${formatDateSlash(chartDateDetail)}】花費明細` : '全部日期花費明細')}
+                      ? (chartCategoryDetail ? `${getCategoryMeta(chartCategoryDetail).label || chartCategoryDetail}明細` : '全部明細')
+                      : (chartDateDetail ? `${formatDateSlash(chartDateDetail)} 明細` : '全部明細')}
                   </span>
                   <span className="text-[11px] font-mono text-teal-600 dark:text-teal-400 font-semibold">
                     ({chartFilteredExpenses.length} 筆)
@@ -2261,16 +2255,16 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                       setChartCategoryDetail(null);
                       setChartDateDetail(null);
                     }}
-                    className="text-[10px] font-bold text-teal-600 dark:text-teal-400 hover:underline px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/60"
+                    className="text-[10px] font-semibold text-teal-600 dark:text-teal-400 hover:underline px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/60 cursor-pointer"
                   >
-                    清除篩選 · 檢視全部
+                    清除篩選
                   </button>
                 )}
               </div>
 
               <div className="flex items-center gap-3">
                 <span className="text-xs font-mono tabular-nums font-bold text-slate-800 dark:text-slate-200">
-                  小計: {formatCurrencyAmount(chartFilteredTotal, baseCurrency)}
+                  小計 {formatCurrencyAmount(chartFilteredTotal, baseCurrency)}
                 </span>
                 <button
                   type="button"
@@ -2279,9 +2273,9 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                     if (chartDateDetail) setSelectedDateFilter(chartDateDetail);
                     setExpenseSubTab('records');
                   }}
-                  className="text-[11px] font-bold text-teal-600 dark:text-teal-400 hover:underline"
+                  className="text-[11px] font-semibold text-teal-600 dark:text-teal-400 hover:underline cursor-pointer"
                 >
-                  在明細頁管理 ➜
+                  前往明細
                 </button>
               </div>
             </div>
@@ -2289,7 +2283,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
             {/* Transactions List */}
             <div className="space-y-1.5 max-h-80 overflow-y-auto pr-1">
               {chartFilteredExpenses.length === 0 ? (
-                <p className="text-xs text-slate-400 py-6 text-center">查無符合條件的支出記錄</p>
+                <p className="text-xs text-slate-400 py-6 text-center">沒有符合的支出</p>
               ) : (
                 chartFilteredExpenses.map((exp) => {
                   const catMeta = getCategoryMeta(exp.category);
@@ -2409,7 +2403,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                   }}
                   className="text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition self-start sm:self-auto cursor-pointer"
                 >
-                  {expandedTableDate ? '全部折疊' : '展開最近明細'}
+                  {expandedTableDate ? '收合' : '展開明細'}
                 </button>
               </div>
 
@@ -2513,7 +2507,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                                       ? 'text-teal-700 dark:text-teal-300 bg-teal-100/70 dark:bg-teal-900/50'
                                       : 'text-slate-500 hover:text-teal-600'
                                   }`}>
-                                    <span>{isExpanded ? '收合明細' : '展開當日明細'}</span>
+                                    <span>{isExpanded ? '收合' : '展開'}</span>
                                     <ChevronRight className={`w-3.5 h-3.5 transition-transform ${isExpanded ? 'rotate-90' : ''}`} />
                                   </span>
 
@@ -2524,10 +2518,10 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                                       setSelectedDateFilter(row.date);
                                       setExpenseSubTab('records');
                                     }}
-                                    className="p-1 px-2 rounded-lg bg-slate-100 hover:bg-teal-100 dark:bg-slate-800 dark:hover:bg-teal-950 text-slate-600 hover:text-teal-700 dark:text-slate-300 text-[10px] font-bold transition"
-                                    title="在明細清單中篩選此日"
+                                    className="p-1 px-2 rounded-lg bg-slate-100 hover:bg-teal-100 dark:bg-slate-800 dark:hover:bg-teal-950 text-slate-600 hover:text-teal-700 dark:text-slate-300 text-[10px] font-semibold transition cursor-pointer"
+                                    title="篩選此日"
                                   >
-                                    篩選列表 ➜
+                                    篩選
                                   </button>
                                 </div>
                               </td>
@@ -2541,7 +2535,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                                     <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-700">
                                       <div className="flex items-center gap-2">
                                         <span className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">
-                                          {row.label} · 當日全部消費明細 ({row.items.length} 筆)
+                                          {row.label}（{row.items.length} 筆）
                                         </span>
                                         <span className="font-mono font-black text-xs text-teal-700 dark:text-teal-300">
                                           總計 {formatCurrencyAmount(row.totalAmount, baseCurrency)}
@@ -2555,16 +2549,16 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                                             setSelectedDateFilter(row.date);
                                             setExpenseSubTab('records');
                                           }}
-                                          className="px-2.5 py-1 rounded-xl border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-bold"
+                                          className="px-2.5 py-1 rounded-xl border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-semibold cursor-pointer"
                                         >
-                                          移至明細頁完整檢視 ➜
+                                          查看明細
                                         </button>
                                       </div>
                                     </div>
 
                                     {row.items.length === 0 ? (
                                       <div className="py-4 text-center text-slate-400 text-xs">
-                                        此日期尚無消費紀錄。
+                                        無支出
                                       </div>
                                     ) : (
                                       <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
@@ -2749,7 +2743,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                 type="text"
                 value={expenseSearchQuery}
                 onChange={(e) => setExpenseSearchQuery(e.target.value)}
-                placeholder={lang === 'zh' ? '搜尋品名、類別、備註或金額...' : 'Search expenses...'}
+                placeholder={lang === 'zh' ? '搜尋支出...' : 'Search expenses...'}
                 className="w-full bg-transparent text-[16px] sm:text-xs text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-hidden"
               />
               {expenseSearchQuery && (
@@ -2874,7 +2868,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
               {/* With Receipt composable chip */}
               {withReceiptFilter && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white dark:bg-slate-800 border border-teal-200/80 dark:border-teal-800 text-[11px] font-semibold text-teal-800 dark:text-teal-200">
-                  <span>附發票憑證</span>
+                  <span>附收據</span>
                   <button
                     type="button"
                     onClick={() => setWithReceiptFilter(false)}
@@ -2934,7 +2928,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
             </p>
             <p className="text-xs text-zinc-400 dark:text-zinc-500">
               {expenseSearchQuery.trim() || activeFilterCount > 0
-                ? '可清除條件檢視全部明細'
+                ? '清除條件以檢視全部'
                 : '點右下角 ＋ 記一筆'}
             </p>
             {(activeFilterCount > 0 || expenseSearchQuery.trim()) && (
@@ -2951,7 +2945,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                   }}
                   className="px-3.5 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-900 text-zinc-600 dark:text-zinc-300 text-xs font-medium transition cursor-pointer"
                 >
-                  顯示全部明細
+                  顯示全部
                 </button>
               </div>
             )}
@@ -3253,8 +3247,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
           ariaLabel="切換顯示幣別"
         >
           <IosNavBar
-            title={lang === 'zh' ? '選擇顯示幣別' : 'Display Currency'}
-            subtitle="所有圖表與總計將即時換算"
+            title={lang === 'zh' ? '顯示幣別' : 'Display Currency'}
             leftLabel={lang === 'zh' ? '關閉' : 'Close'}
             onLeftClick={() => setShowBaseCurrencySheet(false)}
           />
@@ -3287,10 +3280,10 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
           variant="grouped"
           maxWidthClass="sm:max-w-md"
           zIndexClass="z-[75]"
-          ariaLabel="匯率換算設定"
+          ariaLabel="匯率設定"
         >
           <IosNavBar
-            title={lang === 'zh' ? '匯率換算設定' : 'Exchange Rates'}
+            title={lang === 'zh' ? '匯率設定' : 'Exchange Rates'}
             leftLabel={lang === 'zh' ? '取消' : 'Cancel'}
             onLeftClick={() => setShowRateModal(false)}
             rightLabel={lang === 'zh' ? '套用' : 'Apply'}
@@ -3298,22 +3291,22 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
           />
 
           <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y p-4 space-y-5 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))]">
-            <IosInsetGroup header="即時匯率同步">
+            <IosInsetGroup header="即時匯率">
               <IosRow
                 icon={<RefreshCw className={`w-4 h-4 text-teal-700 dark:text-teal-400 ${isFetchingRates ? 'animate-spin' : ''}`} />}
-                label="更新今日網路匯率"
-                subtitle={liveRatesInfo?.source || '將自動填入參考外幣匯率'}
+                label="更新匯率"
+                subtitle={liveRatesInfo?.source || '自動填入今日參考匯率'}
                 onClick={handleRefreshLiveRates}
                 disabled={isFetchingRates}
                 trailing={
                   <span className="text-xs font-bold text-teal-700 dark:text-teal-400">
-                    {isFetchingRates ? '更新中...' : '立即更新'}
+                    {isFetchingRates ? '更新中...' : '更新'}
                   </span>
                 }
               />
             </IosInsetGroup>
 
-            <IosInsetGroup header="自訂外幣匯率（以日圓 JPY 計價，須大於 0）">
+            <IosInsetGroup header="自訂匯率（對 JPY）">
               {SUPPORTED_CURRENCIES.filter((c) => c.code !== 'JPY').map((cur) => {
                 const rawVal = tempRateInputs[cur.code] ?? String(cur.defaultRateToJPY);
                 const parsedVal = parseFloat(rawVal);
@@ -3350,7 +3343,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
 
             <IosInsetGroup divided={false}>
               <IosRow
-                label="恢復系統預設匯率"
+                label="重設預設匯率"
                 destructive
                 onClick={() => {
                   setTempRateInputs({});
@@ -3373,8 +3366,8 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
           ariaLabel="設定手頭現金"
         >
           <IosNavBar
-            title={lang === 'zh' ? '設定手頭現金' : 'Set Initial Cash'}
-            subtitle="自動扣除現金支付支出"
+            title={lang === 'zh' ? '手頭現金' : 'Initial Cash'}
+            subtitle="自動扣除現金支出"
             leftLabel={lang === 'zh' ? '取消' : 'Cancel'}
             onLeftClick={() => setShowCashModal(false)}
             rightLabel={lang === 'zh' ? '儲存' : 'Save'}
@@ -3427,7 +3420,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
               </div>
 
               <div className="px-4 py-2.5 flex items-center gap-1.5 flex-wrap bg-[#FAFAFA]/60 dark:bg-slate-900/30">
-                <span className="text-[11px] text-slate-400 font-semibold mr-1">快速帶入：</span>
+                <span className="text-[11px] text-slate-400 font-semibold mr-1">快選：</span>
                 {(cashInputCur === 'JPY'
                   ? [30000, 50000, 100000, 150000, 200000]
                   : cashInputCur === 'TWD'
@@ -3447,9 +3440,9 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
             </IosInsetGroup>
 
             {cashInputAmt.trim() !== '' && parseFloat(cashInputAmt) >= 0 && (
-              <IosInsetGroup header="預估手頭現金結算">
+              <IosInsetGroup header="現金餘額">
                 <IosRow
-                  label="初始設定金額"
+                  label="初始金額"
                   trailing={
                     <span className="text-xs font-mono tabular-nums font-bold text-slate-800 dark:text-slate-200">
                       {formatCurrencyAmount(parseFloat(cashInputAmt) || 0, cashInputCur)}
@@ -3457,7 +3450,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                   }
                 />
                 <IosRow
-                  label="累計現金支出扣除"
+                  label="現金支出"
                   trailing={
                     <span className="text-xs font-mono tabular-nums font-bold text-rose-600 dark:text-rose-400">
                       - {formatCurrencyAmount(modalCashSpent, cashInputCur)}
@@ -3465,7 +3458,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                   }
                 />
                 <IosRow
-                  label="預估手頭剩餘"
+                  label="預估剩餘"
                   trailing={
                     <span className={`text-sm font-mono tabular-nums font-black ${
                       (parseFloat(cashInputAmt) || 0) - modalCashSpent < 0
@@ -3600,7 +3593,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
             {/* Bottom bar */}
             <div className="p-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="text-[11px] text-slate-400">
-                {viewingReceiptGallery.images.length > 1 ? '可左右滑動或方向鍵切換' : '發票收據原圖檢視'}
+                {viewingReceiptGallery.images.length > 1 ? '左右滑動切換' : ''}
               </span>
               <div className="flex items-center gap-2">
                 {canEdit && viewingReceiptGallery.expenseId && (
@@ -3616,7 +3609,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                     className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 hover:bg-teal-100 dark:hover:bg-teal-900/60 text-teal-800 dark:text-teal-300 font-bold flex items-center gap-1 transition cursor-pointer"
                   >
                     <Pencil className="w-3.5 h-3.5" />
-                    <span>{lang === 'zh' ? '編輯此筆記帳' : 'Edit Expense'}</span>
+                    <span>{lang === 'zh' ? '編輯' : 'Edit'}</span>
                   </button>
                 )}
                 <button
@@ -3625,7 +3618,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                   className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold flex items-center gap-1 transition cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>下載圖片</span>
+                  <span>下載</span>
                 </button>
                 <button
                   type="button"
@@ -3690,7 +3683,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
       {/* Safe Remove Companion Confirmation iOS Action Sheet */}
       {pendingRemoveCompanion && (
         <IosActionSheet
-          title={lang === 'zh' ? `確定要移除旅伴「${pendingRemoveCompanion}」？` : `Remove companion "${pendingRemoveCompanion}"?`}
+          title={lang === 'zh' ? `移除「${pendingRemoveCompanion}」？` : `Remove "${pendingRemoveCompanion}"?`}
           message={(() => {
             const refCount = trip.expenses.filter(
               (e) =>
@@ -3698,13 +3691,13 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                 (Array.isArray(e.splitWith) && e.splitWith.includes(pendingRemoveCompanion))
             ).length;
             if (refCount > 0) {
-              return `「${pendingRemoveCompanion}」共有 ${refCount} 筆歷史分帳紀錄，移除後新支出將不再預設分攤，但歷史結算明細會完整保留。`;
+              return `已有 ${refCount} 筆分帳，既有結算會保留。`;
             }
-            return `移除後「${pendingRemoveCompanion}」將不再出現在分帳成員名單中。`;
+            return `將從分帳名單移除。`;
           })()}
           options={[
             {
-              label: lang === 'zh' ? '確認移除' : 'Remove',
+              label: lang === 'zh' ? '移除' : 'Remove',
               tone: 'destructive',
               onClick: () => handleConfirmRemoveCompanion(pendingRemoveCompanion),
             },
@@ -3717,18 +3710,18 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
       {/* Safe Delete Confirmation iOS Action Sheet */}
       {pendingDeleteExpense && (
         <IosActionSheet
-          title={lang === 'zh' ? '確定要刪除此筆支出？' : 'Delete this expense?'}
+          title={lang === 'zh' ? '刪除此筆支出？' : 'Delete this expense?'}
           message={(() => {
             const spreadCount = normalizeSpreadDates(pendingDeleteExpense.spreadDates).length;
-            const spreadSuffixZh = spreadCount >= 2 ? `（含 ${spreadCount} 天平攤紀錄）` : '';
-            const spreadSuffixEn = spreadCount >= 2 ? ` (spread across ${spreadCount} days)` : '';
+            const spreadSuffixZh = spreadCount >= 2 ? `（含 ${spreadCount} 天平攤）` : '';
+            const spreadSuffixEn = spreadCount >= 2 ? ` (${spreadCount}-day spread)` : '';
             return lang === 'zh'
-              ? `「${pendingDeleteExpense.title}」（${formatCurrencyAmount(pendingDeleteExpense.amount, pendingDeleteExpense.currency)}）${spreadSuffixZh}刪除後將同步移除且無法復原。`
-              : `"${pendingDeleteExpense.title}" (${formatCurrencyAmount(pendingDeleteExpense.amount, pendingDeleteExpense.currency)})${spreadSuffixEn} will be permanently removed.`;
+              ? `「${pendingDeleteExpense.title}」（${formatCurrencyAmount(pendingDeleteExpense.amount, pendingDeleteExpense.currency)}）${spreadSuffixZh}刪除後無法復原。`
+              : `"${pendingDeleteExpense.title}" (${formatCurrencyAmount(pendingDeleteExpense.amount, pendingDeleteExpense.currency)})${spreadSuffixEn} cannot be undone.`;
           })()}
           options={[
             {
-              label: lang === 'zh' ? '確認刪除' : 'Delete',
+              label: lang === 'zh' ? '刪除' : 'Delete',
               tone: 'destructive',
               onClick: () => {
                 const idToDelete = pendingDeleteExpense.id;

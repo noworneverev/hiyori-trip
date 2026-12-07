@@ -60,12 +60,12 @@ const BOOKING_CATEGORIES: Array<{
   labelEn: string;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { key: 'flight', labelZh: '航班機票', labelEn: 'Flight', icon: Plane },
-  { key: 'hotel', labelZh: '住宿訂房', labelEn: 'Hotel', icon: Hotel },
-  { key: 'rail', labelZh: '鐵路交通', labelEn: 'Rail & Bus', icon: Train },
-  { key: 'ticket', labelZh: '門票預約', labelEn: 'Tickets', icon: Ticket },
+  { key: 'flight', labelZh: '航班', labelEn: 'Flight', icon: Plane },
+  { key: 'hotel', labelZh: '住宿', labelEn: 'Hotel', icon: Hotel },
+  { key: 'rail', labelZh: '交通', labelEn: 'Rail & Bus', icon: Train },
+  { key: 'ticket', labelZh: '門票', labelEn: 'Tickets', icon: Ticket },
   { key: 'connectivity', labelZh: '網卡/eSIM', labelEn: 'eSIM & WiFi', icon: Wifi },
-  { key: 'other', labelZh: '其他憑證', labelEn: 'Other', icon: Bookmark },
+  { key: 'other', labelZh: '其他', labelEn: 'Other', icon: Bookmark },
 ];
 
 type UnifiedBookingEntry =
@@ -1467,11 +1467,11 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
       {/* Delete Voucher Confirmation iOS Action Sheet */}
       {pendingDeleteVoucher && (
         <IosActionSheet
-          title={isZh ? '確定刪除此訂位憑證？' : 'Delete Booking Voucher?'}
+          title={isZh ? '刪除此憑證？' : 'Delete Voucher?'}
           message={pendingDeleteVoucher.title}
           options={[
             {
-              label: isZh ? '刪除憑證' : 'Delete Voucher',
+              label: isZh ? '刪除' : 'Delete',
               tone: 'destructive',
               onClick: () => handleDeleteVoucher(pendingDeleteVoucher.id),
             },
@@ -1496,7 +1496,7 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
               (isZh
                 ? BOOKING_CATEGORIES.find((c) => c.key === counterCard.category)?.labelZh
                 : BOOKING_CATEGORIES.find((c) => c.key === counterCard.category)?.labelEn) ||
-              (isZh ? '櫃檯出示憑證' : 'Booking Card')
+              (isZh ? '出示憑證' : 'Booking Card')
             }
             rightLabel={isZh ? '完成' : 'Done'}
             onRightClick={() => setCounterCard(null)}
@@ -1509,7 +1509,7 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
 
             <div className="py-5 px-4 rounded-2xl bg-[#FAFAFA] dark:bg-slate-900/80 border border-[#E4E4E7] dark:border-slate-800 text-center space-y-2">
               <span className="text-[11px] font-bold tracking-wider text-slate-400 block">
-                {isZh ? '訂位確認編號 · BOOKING REFERENCE' : 'BOOKING REFERENCE'}
+                {isZh ? '訂位編號' : 'BOOKING REFERENCE'}
               </span>
               <div className="font-mono tabular-nums font-black text-2xl sm:text-3xl tracking-widest text-slate-900 dark:text-white break-all select-all">
                 {counterCard.bookingCode}
@@ -1581,7 +1581,7 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
                   <path d={counterQr.path} fill="#0F172A" />
                 </svg>
                 <span className="text-[11px] font-medium text-slate-500">
-                  {isZh ? '離線即時產生 · 螢幕已保持常亮供櫃檯掃描' : 'Offline QR · Screen kept awake for scanning'}
+                  {isZh ? '離線 QR Code · 螢幕常亮' : 'Offline QR · Screen awake'}
                 </span>
               </div>
             ) : counterCodeIsPlaceholder ? (
@@ -1589,8 +1589,8 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
                 <QrCode className="w-7 h-7 text-amber-600 dark:text-amber-400" />
                 <p className="text-xs font-semibold text-amber-900 dark:text-amber-200 leading-relaxed">
                   {isZh
-                    ? '尚未填入真實確認碼，已暫停產生 QR Code。完成預訂並補填編號（或上傳憑證截圖）後，即可離線供櫃檯掃描。'
-                    : 'Placeholder booking code detected. Fill in your confirmed reference or attach a QR screenshot to display here.'}
+                    ? '尚未填入正式編號，補填或上傳截圖後即可出示掃描。'
+                    : 'Placeholder code detected. Fill in your reference or attach a QR screenshot.'}
                 </p>
                 {canEdit && counterCard.voucher && (
                   <button
@@ -1603,7 +1603,7 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
                     className="min-h-[38px] px-4 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer"
                   >
                     <Edit2 className="w-3.5 h-3.5" />
-                    <span>{isZh ? '立即補填確認碼' : 'Fill Confirmation Code'}</span>
+                    <span>{isZh ? '補填編號' : 'Fill Code'}</span>
                   </button>
                 )}
               </div>
@@ -1639,12 +1639,12 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
               {copiedKey === 'counter-modal-copy' ? (
                 <>
                   <Check className="w-4 h-4" />
-                  <span>{isZh ? '已複製訂位編號' : 'Booking Code Copied'}</span>
+                  <span>{isZh ? '已複製' : 'Copied'}</span>
                 </>
               ) : (
                 <>
                   <Copy className="w-4 h-4" />
-                  <span>{isZh ? '複製訂位編號' : 'Copy Booking Code'}</span>
+                  <span>{isZh ? '複製編號' : 'Copy Code'}</span>
                 </>
               )}
             </button>

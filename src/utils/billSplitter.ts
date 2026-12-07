@@ -259,15 +259,15 @@ export const formatSplitsForSharing = (
   const minStep = 1 / factor;
   const result = calculateTripSplits(trip, cur, customExchangeRates);
 
-  let text = `✈️【${trip.title}】旅程朋友分帳結算清單\n`;
+  let text = `【${trip.title}】分帳結算\n`;
   text += `━━━━━━━━━━━━━━━━━━━━━\n`;
-  text += `💰 總分帳公費：${formatCurrencyAmount(result.totalGroupExpense, cur)}\n`;
+  text += `分帳公費：${formatCurrencyAmount(result.totalGroupExpense, cur)}\n`;
   if (result.totalPersonalExpense > 0) {
-    text += `🛍️ 個人自費總計：${formatCurrencyAmount(result.totalPersonalExpense, cur)}\n`;
+    text += `個人自費：${formatCurrencyAmount(result.totalPersonalExpense, cur)}\n`;
   }
-  text += `👥 參與成員 (${result.members.length} 人)：${result.members.join('、')}\n\n`;
+  text += `成員 (${result.members.length} 人)：${result.members.join('、')}\n\n`;
 
-  text += `【代墊與分攤明細】\n`;
+  text += `【分攤明細】\n`;
   result.members.forEach((m) => {
     const s = result.summaries[m];
     const diff = roundCur(s.netBalance);
@@ -277,27 +277,27 @@ export const formatSplitsForSharing = (
         : diff <= -minStep
         ? `待補付 ${formatCurrencyAmount(roundCur(-diff), cur)}`
         : `已結清`;
-    let line = `・${m}：公費代墊 ${formatCurrencyAmount(roundCur(s.groupPaid), cur)} / 應攤 ${formatCurrencyAmount(roundCur(s.totalShare), cur)}`;
+    let line = `・${m}：代墊 ${formatCurrencyAmount(roundCur(s.groupPaid), cur)} / 應攤 ${formatCurrencyAmount(roundCur(s.totalShare), cur)}`;
     if (s.personalExpense > 0) {
       line += ` (個人自費 ${formatCurrencyAmount(roundCur(s.personalExpense), cur)})`;
     }
-    line += ` ➜ ${diffText}\n`;
+    line += ` → ${diffText}\n`;
     text += line;
   });
 
   if (result.settledRecords.length > 0) {
-    text += `\n【已完成還款 ✅】\n`;
+    text += `\n【已還款】\n`;
     result.settledRecords.forEach((rec) => {
-      text += `・✓ ${rec.from} 已還給 ${rec.to}：${formatCurrencyAmount(rec.amount, rec.currency)}\n`;
+      text += `・${rec.from} → ${rec.to}：${formatCurrencyAmount(rec.amount, rec.currency)}\n`;
     });
   }
 
-  text += `\n【待轉帳結算】\n`;
+  text += `\n【待轉帳】\n`;
   if (result.transfers.length === 0) {
     text +=
       result.settledRecords.length > 0
-        ? `所有分帳款項已全數結清。\n`
-        : `目前收支平衡，無須轉帳。\n`;
+        ? `皆已結清。\n`
+        : `已打平，無須轉帳。\n`;
   } else {
     result.transfers.forEach((t, idx) => {
       text += `${idx + 1}. ${t.from} → ${t.to}：${formatCurrencyAmount(t.amount, cur)}\n`;

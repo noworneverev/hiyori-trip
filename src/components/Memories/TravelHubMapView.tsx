@@ -461,10 +461,10 @@ export const TravelHubMapView: React.FC<TravelHubMapViewProps> = ({
               <MapPin className="w-6 h-6 text-teal-600 dark:text-teal-400" />
             </div>
             <p className="text-sm font-bold text-slate-900 dark:text-white">
-              目前篩選條件下尚無經緯度座標
+              目前無座標點位
             </p>
             <p className="text-xs text-slate-600 dark:text-slate-300 max-w-md leading-relaxed">
-              在行程景點中使用「地圖選點」或搜尋地點儲存後，足跡座標將自動點亮於世界地圖上。
+              為景點設定座標後會顯示於地圖上。
             </p>
           </div>
         )}
@@ -597,9 +597,9 @@ export const TravelHubMapView: React.FC<TravelHubMapViewProps> = ({
             onClick={() => setShowUnmapped((prev) => !prev)}
             className="text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 flex items-center gap-1.5 cursor-pointer py-1"
           >
-            <span>尚有 {unmappedSpots.length} 筆未標記經緯度的紀錄</span>
+            <span>{unmappedSpots.length} 處未設座標</span>
             <span className="text-teal-600 dark:text-teal-400">
-              {showUnmapped ? '收合清單' : '展開檢視'}
+              {showUnmapped ? '收合' : '展開'}
             </span>
           </button>
 
@@ -632,8 +632,8 @@ export const TravelHubMapView: React.FC<TravelHubMapViewProps> = ({
                   className="text-xs font-bold text-teal-700 dark:text-teal-400 hover:underline cursor-pointer"
                 >
                   {showAllUnmapped
-                    ? '收合部分紀錄'
-                    : `顯示全部 ${unmappedSpots.length} 筆未標記紀錄`}
+                    ? '收合'
+                    : `顯示全部 (${unmappedSpots.length})`}
                 </button>
               )}
             </div>

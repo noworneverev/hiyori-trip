@@ -18,12 +18,12 @@ interface CategoryManageModalProps {
 }
 
 const QUICK_CUSTOM_CATEGORY_SUGGESTIONS = [
-  '溫泉泡湯',
-  '藥妝彩妝',
-  '扭蛋公仔',
-  '居酒屋宵夜',
-  '代購幫買',
-  '神社御守',
+  '溫泉',
+  '藥妝',
+  '扭蛋',
+  '居酒屋',
+  '代購',
+  '御守',
 ];
 
 export const CategoryManageModal: React.FC<CategoryManageModalProps> = ({
@@ -68,7 +68,7 @@ export const CategoryManageModal: React.FC<CategoryManageModalProps> = ({
     const trimmed = rawName.trim();
     if (!trimmed) return;
     if (isDuplicateName(trimmed)) {
-      setErrorMessage(`「${trimmed}」類別已存在，請輸入不同名稱`);
+      setErrorMessage(`「${trimmed}」已存在`);
       return;
     }
     setErrorMessage(null);
@@ -148,7 +148,7 @@ export const CategoryManageModal: React.FC<CategoryManageModalProps> = ({
         )}
 
         {/* 1. Add New Category Group */}
-        <IosInsetGroup header="新增自訂類別">
+        <IosInsetGroup header="新增類別">
           <form onSubmit={handleCreate} className="px-4 py-2.5 flex items-center gap-2.5 min-h-[52px]">
             <input
               type="text"
@@ -157,7 +157,7 @@ export const CategoryManageModal: React.FC<CategoryManageModalProps> = ({
                 setNewCatName(e.target.value);
                 if (errorMessage) setErrorMessage(null);
               }}
-              placeholder="輸入新類別（例如：溫泉、藥妝、代購、扭蛋...）"
+              placeholder="新類別名稱"
               className="min-w-0 flex-1 bg-transparent text-[16px] sm:text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none"
             />
             <button
@@ -172,7 +172,7 @@ export const CategoryManageModal: React.FC<CategoryManageModalProps> = ({
 
           {availableSuggestions.length > 0 && (
             <div className="px-4 py-2.5 flex items-center gap-1.5 flex-wrap">
-              <span className="text-[10px] font-semibold text-slate-400 mr-0.5">快選加入：</span>
+              <span className="text-[10px] font-semibold text-slate-400 mr-0.5">建議：</span>
               {availableSuggestions.map((label) => (
                 <button
                   key={label}
@@ -190,12 +190,12 @@ export const CategoryManageModal: React.FC<CategoryManageModalProps> = ({
         {/* 2. Existing Custom Categories List */}
         <IosInsetGroup
           header={`自訂類別 (${customCategories.length})`}
-          footer="重新命名會同步更新此行程所有對應消費；刪除使用中的類別會自動歸類至「其他雜支」。"
+          footer="改名會更新既有支出；刪除後原支出將歸入「其他」。"
         >
           {customCategories.length === 0 ? (
             <div className="py-7 px-4 text-center text-xs text-slate-400 space-y-1.5">
               <Tag className="w-5 h-5 mx-auto text-slate-300 dark:text-slate-600" />
-              <p>尚無自訂類別，可從上方輸入或點擊快選加入</p>
+              <p>尚無自訂類別</p>
             </div>
           ) : (
             customCategories.map((key) => {
@@ -261,11 +261,11 @@ export const CategoryManageModal: React.FC<CategoryManageModalProps> = ({
                   >
                     <div className="min-w-0">
                       <span className="text-rose-800 dark:text-rose-200 font-semibold block truncate">
-                        確定刪除「{displayName}」？
+                        刪除「{displayName}」？
                       </span>
                       {usageCount > 0 && (
                         <span className="text-[11px] text-rose-700/80 dark:text-rose-300/80 block mt-0.5">
-                          此類別有 {usageCount} 筆消費紀錄，刪除後將歸類至「其他雜支」
+                          原 {usageCount} 筆支出將歸入「其他」
                         </span>
                       )}
                     </div>
@@ -340,8 +340,8 @@ export const CategoryManageModal: React.FC<CategoryManageModalProps> = ({
 
         {/* 3. Built-in Default Categories (All Editable / Renameable + 1-Tap Restore) */}
         <IosInsetGroup
-          header={`內建類別 (${defaultEntries.length}) · 可自由改名`}
-          footer="點擊右側鉛筆即可修改內建類別名稱，可隨時還原預設名稱。"
+          header={`預設類別 (${defaultEntries.length})`}
+          footer="可改名或還原預設名稱。"
         >
           {defaultEntries.map(([key, meta]) => {
             const customLabel = customCategoryLabels[key];

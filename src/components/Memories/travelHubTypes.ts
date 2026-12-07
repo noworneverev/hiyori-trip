@@ -74,13 +74,13 @@ export interface LightboxPhotoState {
 }
 
 export const CATEGORY_NAMES: Record<CategoryType, string> = {
-  spot: '景點觀光',
-  food: '美食品嚐',
-  transport: '交通移動',
-  hotel: '住宿飯店',
-  shopping: '購物採買',
-  activity: '體驗活動',
-  other: '其他行程',
+  spot: '景點',
+  food: '美食',
+  transport: '交通',
+  hotel: '住宿',
+  shopping: '購物',
+  activity: '體驗',
+  other: '其他',
 };
 
 export const CATEGORY_ICONS: Record<CategoryType, React.ComponentType<{ className?: string }>> = {

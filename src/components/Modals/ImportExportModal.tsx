@@ -206,14 +206,14 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
     if (!pastedText.trim()) return;
     setErrorMessage(null);
     setIsAiLoading(true);
-    setAiStatusStep('正在閱讀行程與辨識景點...');
+    setAiStatusStep('解析行程中...');
 
     const stepTimer1 = setTimeout(() => {
-      setAiStatusStep('正在查詢經緯度座標與地理位置...');
+      setAiStatusStep('查詢地點座標...');
     }, 1500);
 
     const stepTimer2 = setTimeout(() => {
-      setAiStatusStep('正在優化每日路線與交通指引...');
+      setAiStatusStep('整理每日路線...');
     }, 3500);
 
     try {
@@ -471,7 +471,7 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
                     選擇或拖放行程檔案
                   </div>
                   <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    點擊開啟檔案選擇器（.JSON / .CSV / .TXT / .MD）
+                    支援 .JSON / .CSV / .TXT / .MD
                   </div>
                 </div>
                 <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
@@ -565,13 +565,13 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
                       title="純本機規則解析（不需 API Key）；如需使用 Gemini 解析可至設定填入個人金鑰"
                     >
                       <Zap className="w-4 h-4 text-amber-300" />
-                      <span>離線解析行程（免 Key）</span>
+                      <span>本機解析</span>
                     </button>
                   )}
                 </div>
                 {aiMode === 'local_only' && (
                   <p className="mt-2 text-[11px] text-slate-400 dark:text-slate-500">
-                    目前為純前端環境，已自動隱藏雲端 AI 伺服器入口；如需使用 Gemini AI 解析，可於「系統設定 → 自訂 Gemini API Key」填入個人金鑰。
+                    如需 AI 解析，可於「設定 → Gemini API Key」填入個人金鑰。
                   </p>
                 )}
               </div>
@@ -699,7 +699,7 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
                     className="min-h-[40px] px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs transition cursor-pointer disabled:opacity-50"
                   >
                     {isConfirmingImport ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
-                    <span>{isConfirmingImport ? '匯入中...' : '立即套用並切換'}</span>
+                    <span>{isConfirmingImport ? '匯入中...' : '套用行程'}</span>
                   </button>
                 </div>
               </IosInsetGroup>
@@ -711,7 +711,7 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
         {activeTab === 'presets' && (
           <IosInsetGroup
             header="示範行程"
-            footer="點選任一行程即可建立新副本開始編輯，不會影響現有行程。"
+            footer="載入後將建立新副本，不影響現有行程。"
           >
             {TRIP_TEMPLATES.map((preset) => (
               <IosRow
@@ -760,8 +760,8 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
             </IosInsetGroup>
 
             <IosInsetGroup
-              header="常用匯出與備份"
-              footer="建議定期下載完整 JSON 備份，確保所有照片與跨旅程資料雙重保障。"
+              header="匯出與備份"
+              footer="可下載 JSON 作為本機備份。"
             >
               {onOpenExportPDF && (
                 <IosRow
@@ -774,8 +774,8 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
                       <Printer className="w-4 h-4" />
                     </div>
                   }
-                  label="匯出精美 A4 PDF 手冊"
-                  subtitle="含日程總表、交通指引與聯絡資訊，適合列印或隨身離線查閱"
+                  label="匯出 A4 PDF"
+                  subtitle="適合列印或離線查閱"
                   trailing={<ChevronRight className="w-4 h-4 text-slate-400" />}
                 />
               )}
@@ -789,7 +789,7 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
                   </div>
                 }
                 label="備份目前旅程 (.JSON)"
-                subtitle="含所有照片、座標與記帳紀錄，可於任何裝置完整還原"
+                subtitle="含行程、相片與記帳，可完整還原"
                 trailing={<ChevronRight className="w-4 h-4 text-slate-400" />}
               />
 
@@ -802,7 +802,7 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
                   </div>
                 }
                 label="備份全部旅程 (.JSON)"
-                subtitle={`一次打包本機全部 ${allTrips.length} 趟旅程與相片資料庫`}
+                subtitle={`打包全部 ${allTrips.length} 趟旅程`}
                 trailing={<ChevronRight className="w-4 h-4 text-slate-400" />}
               />
             </IosInsetGroup>
@@ -823,8 +823,8 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
                         <Table className="w-4 h-4" />
                       </div>
                     }
-                    label="匯出 Excel / CSV 表格"
-                    subtitle="標準 UTF-8 格式，適合 Excel 與 Google 試算表開啟"
+                    label="匯出 CSV"
+                    subtitle="適用 Excel 與 Google 試算表"
                     trailing={<ChevronRight className="w-4 h-4 text-slate-400" />}
                   />
                   <IosRow
@@ -834,8 +834,8 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
                         <FileText className="w-4 h-4" />
                       </div>
                     }
-                    label="匯出 Markdown 筆記"
-                    subtitle="適合貼至 Notion、Obsidian 或純文字歸檔"
+                    label="匯出 Markdown"
+                    subtitle="適用 Notion、Obsidian 或純文字備存"
                     trailing={<ChevronRight className="w-4 h-4 text-slate-400" />}
                   />
                 </div>

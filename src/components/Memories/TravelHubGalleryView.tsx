@@ -46,10 +46,10 @@ export const TravelHubGalleryView: React.FC<TravelHubGalleryViewProps> = ({
         </div>
         <div className="space-y-1">
           <h4 className="font-bold text-sm text-slate-800 dark:text-slate-200">
-            目前篩選條件尚無回憶照片
+            尚無相片
           </h4>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            在行程景點或旅行相簿上傳照片後，這裡將呈現您的跨旅程攝影集。
+            在行程中上傳相片後會顯示於此。
           </p>
         </div>
         <button
@@ -57,7 +57,7 @@ export const TravelHubGalleryView: React.FC<TravelHubGalleryViewProps> = ({
           onClick={onResetFilters}
           className="min-h-[40px] px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition cursor-pointer"
         >
-          重設篩選條件
+          重設篩選
         </button>
       </div>
     );
@@ -99,7 +99,7 @@ export const TravelHubGalleryView: React.FC<TravelHubGalleryViewProps> = ({
               }`}
             >
               <Star className="w-3 h-3 text-amber-500" />
-              <span>有故事附註</span>
+              <span>有備註</span>
             </button>
           </div>
 
@@ -110,7 +110,7 @@ export const TravelHubGalleryView: React.FC<TravelHubGalleryViewProps> = ({
             className="min-h-[40px] px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-40 text-white text-xs font-bold flex items-center gap-1.5 transition active:scale-[0.98] cursor-pointer whitespace-nowrap"
           >
             <Play className="w-3.5 h-3.5 fill-current" />
-            <span>播放回憶故事</span>
+            <span>幻燈片播放</span>
           </button>
         </div>
       </div>
@@ -119,10 +119,10 @@ export const TravelHubGalleryView: React.FC<TravelHubGalleryViewProps> = ({
       {visiblePhotos.length === 0 ? (
         <div className="py-12 px-4 rounded-2xl bg-[#FAFAFA] dark:bg-slate-900/50 border border-[#E4E4E7] dark:border-slate-800 text-center space-y-2.5">
           <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
-            目前沒有包含文字故事附註的相片
+            沒有含備註的相片
           </p>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            點擊任一張回憶相片編輯心得文字後，就會自動收錄在此清單中。
+            為相片加上說明後會顯示於此。
           </p>
           {featuredOnly && (
             <button

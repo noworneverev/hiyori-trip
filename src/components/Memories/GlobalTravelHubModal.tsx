@@ -990,7 +990,7 @@ export const GlobalTravelHubModal: React.FC<GlobalTravelHubModalProps> = ({
     { id: 'map', label: '足跡地圖', shortLabel: '地圖', icon: MapIcon },
     { id: 'gallery', label: '相片牆', shortLabel: '相片', icon: ImageIcon },
     { id: 'calendar', label: '月曆足跡', shortLabel: '月曆', icon: CalendarIcon },
-    { id: 'timeline', label: '時光故事軸', shortLabel: '故事軸', icon: Route },
+    { id: 'timeline', label: '時間軸', shortLabel: '時間軸', icon: Route },
     { id: 'review', label: '年度回顧', shortLabel: '年鑑', icon: BarChart3 },
   ];
 
@@ -1432,14 +1432,14 @@ export const GlobalTravelHubModal: React.FC<GlobalTravelHubModalProps> = ({
                     <div className="py-16 text-center space-y-3">
                       <Search className="w-8 h-8 text-slate-400 mx-auto" />
                       <h4 className="font-bold text-sm text-slate-700 dark:text-slate-300">
-                        找不到符合條件的旅程故事
+                        沒有符合的旅程
                       </h4>
                       <button
                         type="button"
                         onClick={handleResetFilters}
                         className="min-h-[40px] px-4 py-2 bg-teal-600 text-white rounded-xl font-bold text-xs cursor-pointer"
                       >
-                        重設所有篩選
+                        重設篩選
                       </button>
                     </div>
                   ) : (
@@ -1466,7 +1466,7 @@ export const GlobalTravelHubModal: React.FC<GlobalTravelHubModalProps> = ({
                             }}
                             className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold inline-flex items-center gap-1.5 self-start sm:self-auto cursor-pointer shrink-0"
                           >
-                            <span>打開此行程</span>
+                            <span>開啟行程</span>
                             <ArrowRight className="w-3.5 h-3.5" />
                           </button>
                         </div>

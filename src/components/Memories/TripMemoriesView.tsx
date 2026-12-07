@@ -252,8 +252,8 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       setToastMessage(
         lang === 'zh'
-          ? '目前處於離線狀態，照片已保留於本機，連網後將自動同步'
-          : 'Offline: photo stored locally and queued for sync'
+          ? '離線中，已存於本機，連線後同步'
+          : 'Offline: stored locally, will sync when online'
       );
       setSaveSuccessToast(true);
       setTimeout(() => setSaveSuccessToast(false), 3200);
@@ -262,7 +262,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
 
     if (!auth.currentUser) {
       if (requireAuth) {
-        requireAuth(() => performForceSyncMemory(mem), lang === 'zh' ? '同步照片至雲端資料庫' : 'Sync photo to cloud');
+        requireAuth(() => performForceSyncMemory(mem), lang === 'zh' ? '同步相片至雲端' : 'Sync photo to cloud');
       } else {
         await loginWithGoogle();
       }
@@ -270,7 +270,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
     }
 
     setSyncingMemIds((prev) => new Set(prev).add(mem.id));
-    setToastMessage(lang === 'zh' ? '正在強制同步至雲端資料庫...' : 'Force syncing to cloud...');
+    setToastMessage(lang === 'zh' ? '同步中...' : 'Syncing...');
     setSaveSuccessToast(true);
 
     const tripToSync: Trip = {
@@ -333,26 +333,26 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
     let IconComponent = CloudUpload;
     let iconClass = 'text-white/95 stroke-[2.2]';
     let label = lang === 'zh' ? '僅本機' : 'Local';
-    let statusTitle = lang === 'zh' ? '僅存於本機 (點擊登入並備份至雲端)' : 'Stored locally (tap to backup)';
+    let statusTitle = lang === 'zh' ? '僅存本機，點此登入備份' : 'Stored locally (tap to backup)';
     let badgeBorder = 'border-white/30 bg-slate-900/80 hover:bg-slate-900 text-white';
 
     if (isThisSyncing) {
       IconComponent = RefreshCw;
       iconClass = 'text-amber-300 animate-spin stroke-[2.2]';
       label = lang === 'zh' ? '備份中...' : 'Syncing...';
-      statusTitle = lang === 'zh' ? '正在備份同步至雲端資料庫...' : 'Syncing to cloud...';
+      statusTitle = lang === 'zh' ? '同步中...' : 'Syncing...';
       badgeBorder = 'border-amber-400/50 bg-slate-900/90 text-amber-200';
     } else if (isPendingOrOffline) {
       IconComponent = CloudUpload;
       iconClass = 'text-amber-300 stroke-[2.2]';
       label = lang === 'zh' ? (!isOnline ? '離線待傳' : '待同步') : 'Pending';
-      statusTitle = lang === 'zh' ? '尚未完成雲端同步，點擊立即重試' : 'Pending cloud sync (tap to retry)';
+      statusTitle = lang === 'zh' ? '待同步，點此重試' : 'Pending sync (tap to retry)';
       badgeBorder = 'border-amber-400/50 bg-slate-900/85 hover:bg-slate-900 text-amber-200';
     } else if (isCloudSynced) {
       IconComponent = CloudCheck;
       iconClass = 'text-emerald-300 stroke-[2.2]';
       label = lang === 'zh' ? '已備份' : 'Backed up';
-      statusTitle = lang === 'zh' ? '已備份至雲端 (點擊手動重新整理)' : 'Backed up to cloud (tap to re-sync)';
+      statusTitle = lang === 'zh' ? '已備份至雲端' : 'Backed up to cloud';
       badgeBorder = 'border-emerald-500/40 bg-slate-900/80 hover:bg-slate-900 text-emerald-200';
     }
 
@@ -905,8 +905,8 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
     if (availableSlots <= 0) {
       setUploadLimitWarning(
         isCustomSpot
-          ? '單次批次上傳上限為 24 張！請先儲存這批相片後再繼續加入。'
-          : '此景點照片已達上限 3 張！請先移除現有或已選照片後再加入。'
+          ? '單次最多上傳 24 張，請先儲存後再加入。'
+          : '此景點最多 3 張相片，請先移除既有相片。'
       );
       if (fileInputRef.current) fileInputRef.current.value = '';
       return;
@@ -1358,16 +1358,16 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
 
       if (driveAttemptedCount > 0 && driveFailedCount > 0) {
         setToastMessage(
-          `相片已儲存，Google Drive 原圖完成 ${driveUploadedCount}/${driveAttemptedCount} 張（${driveFailedCount} 張待重試）`
+          `已儲存，Drive 原圖完成 ${driveUploadedCount}/${driveAttemptedCount} 張（${driveFailedCount} 張待重試）`
         );
       } else if (driveAttemptedCount > 0 && driveUploadedCount === driveAttemptedCount) {
-        setToastMessage('相片與 Google Drive 原圖已備份完成');
+        setToastMessage('相片與 Drive 原圖已備份');
       } else if (auth.currentUser && isOnline) {
-        setToastMessage('相片已儲存（本機保留原圖）並排入雲端同步');
+        setToastMessage('已儲存，同步中');
       } else if (auth.currentUser && !isOnline) {
-        setToastMessage('離線模式：相片已儲存於本機，連網後自動同步');
+        setToastMessage('已存於本機，連線後同步');
       } else {
-        setToastMessage('相片已儲存至本機（含原畫質），登入帳號可跨裝置同步');
+        setToastMessage('已存於本機，登入可跨裝置同步');
       }
       setSaveSuccessToast(true);
       setTimeout(() => setSaveSuccessToast(false), 3800);
@@ -1682,7 +1682,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                 <MapPin className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
                 <span>
                   {lang === 'zh'
-                    ? '補上城市位置即可在足跡地圖點亮這趟回憶。'
+                    ? '補上城市座標後即可在地圖顯示。'
                     : 'Add city coordinates to pin this trip on the World Footprint Map.'}
                 </span>
               </div>
@@ -1817,7 +1817,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                               onClick={() => handleDeleteMemory(m.id)}
                               className="px-2 py-1 rounded-lg bg-rose-600 text-white font-bold text-[10px] cursor-pointer"
                             >
-                              確認刪除
+                              刪除
                             </button>
                             <button
                               type="button"
@@ -1881,7 +1881,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                       className="min-h-[44px] sm:min-h-[36px] px-2 text-xs font-semibold text-teal-700 dark:text-teal-400 hover:text-teal-800 flex items-center gap-1 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      <span>新增 Day {day.dayNumber} 自由隨拍</span>
+                      <span>新增相片</span>
                     </button>
                   )}
                 </div>
@@ -2001,7 +2001,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                                       onClick={() => confirmDeleteMemId && handleDeleteMemory(confirmDeleteMemId)}
                                       className="px-2.5 py-1 rounded-lg bg-rose-600 text-white font-bold cursor-pointer"
                                     >
-                                      確認刪除
+                                      刪除
                                     </button>
                                     <button
                                       type="button"
@@ -2067,7 +2067,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                                       onClick={() => handleDeleteMemory(firstPhoto.id)}
                                       className="px-2 py-1 rounded-lg bg-rose-600 text-white font-bold text-[10px] cursor-pointer"
                                     >
-                                      確認刪除
+                                      刪除
                                     </button>
                                     <button
                                       type="button"
@@ -2262,7 +2262,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                                     onClick={() => handleDeleteMemory(m.id)}
                                     className="px-2 py-1 rounded-lg bg-rose-600 text-white font-bold text-[10px] cursor-pointer"
                                   >
-                                    確認刪除
+                                    刪除
                                   </button>
                                   <button
                                     type="button"
@@ -2384,7 +2384,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
 
                 {/* Card Action footer */}
                 <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-400">
-                  <span className="text-[10px]">回憶相簿</span>
+                  <span className="text-[10px]">相簿</span>
                   {canShowUploadAction && (confirmDeleteMemId === mem.id ? (
                     <div className="flex items-center gap-1.5">
                       <button
@@ -2392,7 +2392,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                         onClick={() => handleDeleteMemory(mem.id)}
                         className="px-2.5 py-1 rounded-lg bg-rose-600 text-white font-bold text-[11px] cursor-pointer"
                       >
-                        確認刪除
+                        刪除
                       </button>
                       <button
                         type="button"
@@ -2555,11 +2555,10 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
               closeUploadModalAndCleanup();
             }
           }}
-          ariaLabel={lang === 'zh' ? '新增回憶照片' : 'Add Memory Photo'}
+          ariaLabel={lang === 'zh' ? '新增相片' : 'Add Photo'}
         >
           <IosNavBar
-            title={lang === 'zh' ? '新增回憶照片' : 'Add Memory Photo'}
-            subtitle={lang === 'zh' ? '關聯行程景點與心得隨筆' : 'Link spot & notes'}
+            title={lang === 'zh' ? '新增相片' : 'Add Photo'}
             leftLabel="取消"
             leftDisabled={isSavingMemory || isProcessingImage}
             onLeftClick={() => {
@@ -2570,9 +2569,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                 ? driveUploadProgress
                   ? `Drive ${driveUploadProgress.done}/${driveUploadProgress.total}`
                   : '儲存中...'
-                : uploadImagePreviews.length > 0
-                ? '儲存相片'
-                : '儲存連結'
+                : '儲存'
             }
             rightType="submit"
             rightFormId="memory-upload-form"
@@ -2625,8 +2622,8 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                   />
                   <span className="text-xs truncate">
                     {driveConnected
-                      ? 'Drive 原圖已連線 · 保留未壓縮原始畫質'
-                      : '授權 Google Drive 可保留未壓縮原圖'}
+                      ? 'Drive 已連線 · 保留原圖'
+                      : '連線 Google Drive 以保留原圖'}
                   </span>
                 </div>
                 {!driveConnected && (
@@ -2657,7 +2654,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
             </IosInsetGroup>
 
             {/* Photos Picker & Previews Group */}
-            <IosInsetGroup header="選擇欲上傳的照片">
+            <IosInsetGroup header="相片">
               <div className="p-3.5 space-y-3">
                 <input
                   type="file"
@@ -2707,7 +2704,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                                       onClick={() => handleDeleteExistingSpotPhoto(uploadSpotId, photoUrl)}
                                       className="w-full py-1 rounded-lg bg-rose-600 text-white font-bold text-[10px] cursor-pointer"
                                     >
-                                      確認移除
+                                      移除
                                     </button>
                                     <button
                                       type="button"
@@ -2893,8 +2890,8 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                             : isProcessingImage
                             ? '照片處理中...'
                             : isCustomSpot
-                            ? '點擊批次選擇相片（最多 24 張，自動讀日期與 GPS）'
-                            : '點擊選擇相片（支援多選）'}
+                            ? '選擇相片（最多 24 張）'
+                            : '選擇相片'}
                         </p>
                       </button>
                     );
@@ -2904,7 +2901,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
             </IosInsetGroup>
 
             {/* Association Mode & Spot/Day Selection Group */}
-            <IosInsetGroup header="關聯行程與時間地點">
+            <IosInsetGroup header="時間與地點">
               {/* iOS Segmented Mode Switcher */}
               <div className="px-3.5 py-2.5">
                 <div className="grid grid-cols-2 p-1 rounded-xl bg-[#F4F4F5] dark:bg-slate-900 gap-1">
@@ -2937,7 +2934,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                     }`}
                   >
                     <Route className="w-3.5 h-3.5" />
-                    <span>行程既定景點</span>
+                    <span>行程景點</span>
                   </button>
                   <button
                     type="button"
@@ -3102,7 +3099,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                       rel="noopener noreferrer"
                       className="text-[11px] text-teal-700 dark:text-teal-400 hover:underline flex items-center gap-1 font-semibold"
                     >
-                      <span>開啟測試</span>
+                      <span>開啟連結</span>
                       <ExternalLink className="w-3 h-3" />
                     </a>
                   )}
@@ -3157,10 +3154,10 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                   target="_blank"
                   rel="noopener noreferrer"
                   className="min-h-[40px] px-3 py-1.5 rounded-full bg-black/75 hover:bg-teal-700 text-white text-xs font-bold transition flex items-center gap-1.5 border border-white/20 shadow-md backdrop-blur-md active:scale-95"
-                  title="開啟 Google 相簿檢視 4K / 原始超高畫質相片"
+                  title="開啟 Google 相簿"
                 >
                   <ExternalLink className="w-3.5 h-3.5 text-teal-300" />
-                  <span className="hidden sm:inline">開啟 Google 相簿原圖</span>
+                  <span className="hidden sm:inline">Google 相簿</span>
                   <span className="sm:hidden">原圖</span>
                 </a>
               )}
@@ -3172,7 +3169,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                       onClick={() => handleDeleteMemory(lightboxMemory.id)}
                       className="min-h-[32px] px-2.5 py-1 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer"
                     >
-                      確認刪除
+                      刪除
                     </button>
                     <button
                       type="button"
@@ -3492,7 +3489,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                       }
                     }}
                     className="min-h-[40px] px-3 py-1.5 rounded-xl bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-semibold flex items-center gap-1.5 transition active:scale-95 cursor-pointer disabled:opacity-50"
-                    title="下載未壓縮原始畫質照片"
+                    title="下載原圖"
                   >
                     {isDownloadingDriveOriginal ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -3509,7 +3506,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                     target="_blank"
                     rel="noopener noreferrer"
                     className="min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-teal-300 text-xs font-bold flex items-center gap-1.5 transition active:scale-95"
-                    title="開啟 Google 相簿檢視原始高畫質相片"
+                    title="開啟 Google 相簿"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     <span>Google 相簿</span>
@@ -3539,7 +3536,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
           ariaLabel="編輯回憶相片資訊"
         >
           <IosNavBar
-            title="編輯回憶資訊"
+            title="編輯相片"
             leftLabel="取消"
             onLeftClick={() => setEditingMemory(null)}
             rightLabel="儲存"
@@ -3570,7 +3567,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                 label="歸屬日程"
                 value={
                   editDayNumber === 'all'
-                    ? '自由漫遊（不綁定天數）'
+                    ? '不指定天數'
                     : (() => {
                         const matched = trip.days.find((d) => d.dayNumber === editDayNumber);
                         return matched ? `Day ${matched.dayNumber} (${formatMonthDaySlash(matched.date)})` : `Day ${editDayNumber}`;
@@ -3582,7 +3579,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
               >
                 <div className="max-h-48 overflow-y-auto divide-y divide-[#E4E4E7]/65 dark:divide-slate-800/70">
                   <IosCheckmarkRow
-                    label="自由漫遊（不綁定天數）"
+                    label="不指定天數"
                     selected={editDayNumber === 'all'}
                     onSelect={() => {
                       setEditDayNumber('all');
@@ -3655,11 +3652,11 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
       {/* ================= 5. EXPLICIT GOOGLE DRIVE DELETE CONFIRMATION (iOS Action Sheet) ================= */}
       {pendingDriveDeleteMem && (
         <IosActionSheet
-          title="刪除此回憶照片"
+          title="刪除相片？"
           message={
             driveDeleteError
-              ? `這張照片在 Google Drive 存有原圖。\n${driveDeleteError}`
-              : '這張照片在您的 Google Drive 同時存有未壓縮原圖。請確認是否一併刪除雲端原圖檔案：'
+              ? `此相片在 Google Drive 存有原圖。\n${driveDeleteError}`
+              : '此相片在 Google Drive 存有原圖，是否一併刪除？'
           }
           cancelLabel="取消"
           onClose={() => {
@@ -3671,14 +3668,14 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
           options={[
             {
               label: isDeletingDriveFile
-                ? '正在刪除相簿與 Drive 原圖...'
-                : '刪除相簿照片，並永久移除 Google Drive 原圖',
+                ? '刪除中...'
+                : '刪除相片與 Drive 原圖',
               tone: 'destructive',
               disabled: isDeletingDriveFile,
               onClick: () => handleConfirmDriveDelete(true),
             },
             {
-              label: '僅從日和相簿移除（保留 Google Drive 原圖）',
+              label: '僅從相簿移除',
               tone: 'default',
               disabled: isDeletingDriveFile,
               onClick: () => handleConfirmDriveDelete(false),
@@ -3700,7 +3697,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
             ...(onOpenGlobalHub
               ? [
                   {
-                    label: lang === 'zh' ? '檢視所有足跡（跨旅程地圖）' : 'All Travel Footprints',
+                    label: lang === 'zh' ? '所有足跡' : 'All Footprints',
                     onClick: () => {
                       setShowMoreMenu(false);
                       onOpenGlobalHub();
@@ -3713,8 +3710,8 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                   {
                     label:
                       viewMode === 'polaroid'
-                        ? lang === 'zh' ? '切換回相片牆檢視' : 'Back to Photos Grid'
-                        : lang === 'zh' ? '切換拍立得沖印模式' : 'Polaroid Print View',
+                        ? lang === 'zh' ? '相片牆' : 'Photos Grid'
+                        : lang === 'zh' ? '拍立得模式' : 'Polaroid View',
                     onClick: () => {
                       setShowMoreMenu(false);
                       setViewMode((prev) => (prev === 'polaroid' ? 'gallery' : 'polaroid'));
@@ -3726,8 +3723,8 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
               ? [
                   {
                     label: isConnectingDrive
-                      ? '正在連線 Google Drive...'
-                      : lang === 'zh' ? '連線 Google Drive 原圖備份' : 'Connect Google Drive Originals',
+                      ? '連線中...'
+                      : lang === 'zh' ? '連線 Google Drive' : 'Connect Google Drive',
                     disabled: isConnectingDrive,
                     onClick: async () => {
                       setShowMoreMenu(false);
@@ -3751,7 +3748,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
             ...(sanitizeExternalUrl(trip.googlePhotosAlbumUrl)
               ? [
                   {
-                    label: lang === 'zh' ? '開啟 Google 相簿共享連結' : 'Open Google Photos Album',
+                    label: lang === 'zh' ? '開啟 Google 相簿' : 'Open Google Photos',
                     onClick: () => {
                       setShowMoreMenu(false);
                       const url = sanitizeExternalUrl(trip.googlePhotosAlbumUrl);

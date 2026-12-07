@@ -305,7 +305,7 @@ export const AuthButton: React.FC<AuthButtonProps> = ({
               className={`w-4 h-4 text-teal-700 dark:text-teal-400 ${isSyncing ? 'animate-spin' : ''}`}
             />
           }
-          label={isZh ? '立即雙向同步（上傳＋拉取最新）' : 'Sync Now (Upload & Refresh)'}
+          label={isZh ? '同步資料' : 'Sync Now'}
           trailing={
             syncDone ? (
               <Check className="w-4 h-4 text-teal-700 dark:text-teal-400" />
@@ -338,11 +338,11 @@ export const AuthButton: React.FC<AuthButtonProps> = ({
           label={
             driveConnected
               ? isZh
-                ? 'Drive 原圖備份已連線'
-                : 'Drive Originals Connected'
+                ? 'Google Drive 已連線'
+                : 'Google Drive Connected'
               : isZh
-              ? '連線 Google Drive 原圖空間'
-              : 'Connect Google Drive Originals'
+              ? '連線 Google Drive'
+              : 'Connect Google Drive'
           }
           trailing={
             driveConnected ? (
@@ -373,7 +373,7 @@ export const AuthButton: React.FC<AuthButtonProps> = ({
           onClick={handleLogout}
           destructive
           icon={<LogOut className="w-4 h-4 text-rose-600 dark:text-rose-400" />}
-          label={isZh ? '登出帳號' : 'Sign Out'}
+          label={isZh ? '登出' : 'Sign Out'}
         />
       </IosInsetGroup>
     </div>

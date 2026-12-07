@@ -374,7 +374,7 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
     if (!w) return null;
 
     if (isInWindow(w, nowMinutes)) {
-      return { kind: 'now' as const, label: isZh ? '正在進行中' : 'Happening Now' };
+      return { kind: 'now' as const, label: isZh ? '進行中' : 'Happening Now' };
     }
     const diff = w.s - nowMinutes;
     if (diff > 0 && diff <= 180) {
@@ -640,23 +640,23 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
   let weatherAdvice = '';
   if (showingDayForecast && dayForecast) {
     if (dayForecast.rainProbability >= 40) {
-      weatherAdvice = isZh ? '該日有較高降雨機率，建議備妥折疊傘或安排雨備' : 'Rain likely that day, pack an umbrella';
+      weatherAdvice = isZh ? '降雨機率高，建議帶傘' : 'Rain likely that day, pack an umbrella';
     } else if (dayForecast.maxTemp - dayForecast.minTemp >= 8) {
-      weatherAdvice = isZh ? '該日早晚溫差較大，建議洋蔥式穿搭' : 'Large temperature swing, dress in layers';
+      weatherAdvice = isZh ? '溫差較大，建議添衣' : 'Large temperature swing, dress in layers';
     } else {
-      weatherAdvice = isZh ? '氣候溫和舒適，適合安排戶外漫步行程' : 'Comfortable travel weather forecast';
+      weatherAdvice = isZh ? '天氣舒適' : 'Comfortable travel weather';
     }
   } else if (weather) {
     if (weather.rainProbability >= 40) {
-      weatherAdvice = isZh ? '今日降雨機率偏高，出門請攜帶折疊傘或雨具' : 'High chance of rain today, carry an umbrella';
+      weatherAdvice = isZh ? '今日易雨，建議帶傘' : 'High chance of rain today, carry an umbrella';
     } else if (weather.maxTemp - weather.minTemp >= 8) {
-      weatherAdvice = isZh ? '早晚溫差較大，建議隨身攜帶薄外套防風' : 'Noticeable day-night gap, pack a light jacket';
+      weatherAdvice = isZh ? '早晚較涼，建議帶外套' : 'Noticeable day-night gap, pack a light jacket';
     } else if (weather.temperature >= 30) {
-      weatherAdvice = isZh ? '氣候炎熱，請多補充水分並做好防曬' : 'Hot weather, stay hydrated and use sunscreen';
+      weatherAdvice = isZh ? '天氣炎熱，注意防曬補水' : 'Hot weather, stay hydrated and use sunscreen';
     } else if (weather.temperature <= 10) {
-      weatherAdvice = isZh ? '氣溫偏低，建議洋蔥式穿著保暖' : 'Cold temperatures, dress in warm layers';
+      weatherAdvice = isZh ? '氣溫較低，注意保暖' : 'Cold temperatures, dress in warm layers';
     } else {
-      weatherAdvice = isZh ? '氣候舒適，適合戶外步行' : 'Mild weather, comfortable for walking';
+      weatherAdvice = isZh ? '天氣舒適' : 'Mild weather';
     }
   }
 
@@ -896,7 +896,7 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
           ) : (
             <div className="py-8 px-4 border-y border-zinc-200/80 dark:border-zinc-800/80 text-center space-y-3">
               <p className="font-medium text-sm text-zinc-700 dark:text-zinc-200">
-                {totalCount === 0 ? (isZh ? '本日尚無排定景點' : 'No spots planned today') : t.doneToday}
+                {totalCount === 0 ? (isZh ? '今日尚無行程' : 'No spots planned today') : t.doneToday}
               </p>
               {canEdit && canPullOtherDays && (
                 <button
@@ -905,7 +905,7 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                   className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-white dark:bg-[#0A0A0B] hover:bg-zinc-50 dark:hover:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 text-xs font-medium text-zinc-700 dark:text-zinc-200 inline-flex items-center gap-1.5 transition cursor-pointer"
                 >
                   <ArrowDownToLine className="w-3.5 h-3.5 text-zinc-500" />
-                  <span>{isZh ? '從其他天或口袋移入景點' : 'Move a spot here'}</span>
+                  <span>{isZh ? '移入景點' : 'Move a spot here'}</span>
                 </button>
               )}
             </div>

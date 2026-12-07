@@ -184,7 +184,7 @@ export const TravelQuickActionModal: React.FC<TravelQuickActionModalProps> = ({
     const catMeta = resolveExpenseCategoryMeta(draft.category, trip);
     const { title: finalTitle, notes: finalNotes } = parseExpenseDescription(
       draft.description,
-      catMeta.label || '旅途支出'
+      catMeta.label || '支出'
     );
     const isSplitMode = !trip.isSoloTrip && Boolean(trip.isSplitEnabled);
     const normalizedDraftDate = normalizeDateKey(draft.date) || draft.date;
@@ -226,7 +226,7 @@ export const TravelQuickActionModal: React.FC<TravelQuickActionModalProps> = ({
     onShowToast?.(summaryMsg);
 
     if (continueAdding) {
-      setSaveStatusToast(`已儲存「${newExpense.title}」(${draft.currency} ${parsedAmount.toLocaleString()})，可繼續記下一筆`);
+      setSaveStatusToast(`已儲存「${newExpense.title}」(${draft.currency} ${parsedAmount.toLocaleString()})`);
       if (saveToastTimerRef.current) window.clearTimeout(saveToastTimerRef.current);
       saveToastTimerRef.current = window.setTimeout(() => setSaveStatusToast(null), 3200);
       setDraft((prev) => ({
@@ -271,12 +271,12 @@ export const TravelQuickActionModal: React.FC<TravelQuickActionModalProps> = ({
         variant="grouped"
         fullHeightOnMobile
         disableBackdropClose={Boolean(previewImage)}
-        ariaLabel="快速記錄"
+        ariaLabel="記一筆"
       >
         {!(activeTab === 'expense' && isSubPickerOpen) && (
           <>
             <IosNavBar
-              title="快速記錄"
+              title="記一筆"
               leftLabel="關閉"
               onLeftClick={handleClose}
               rightLabel={activeTab === 'todos' ? '完成' : undefined}
@@ -381,14 +381,14 @@ export const TravelQuickActionModal: React.FC<TravelQuickActionModalProps> = ({
                 onClick={() => setPreviewImage(null)}
                 className="min-h-[44px] px-4 py-2 rounded-xl bg-white/20 hover:bg-white/30 text-white font-bold text-xs backdrop-blur-md transition active:scale-95 cursor-pointer"
               >
-                關閉大圖
+                關閉
               </button>
               <button
                 type="button"
                 onClick={handleDownloadLightboxImage}
                 className="min-h-[44px] px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs transition active:scale-95 shadow-xs cursor-pointer"
               >
-                下載照片
+                下載
               </button>
             </div>
           </div>

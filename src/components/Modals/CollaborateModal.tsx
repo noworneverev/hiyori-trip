@@ -235,8 +235,8 @@ export const CollaborateModal: React.FC<CollaborateModalProps> = ({
       if (navigator.share) {
         try {
           await navigator.share({
-            title: `共同編輯【${trip.title}】旅遊行程`,
-            text: `嗨！已為您開通【${trip.destination}】旅遊行程共編權限，點開即可一起加入編輯規劃：`,
+            title: `共同編輯「${trip.title}」`,
+            text: `邀請你一起編輯「${trip.title}」行程：`,
             url,
           });
         } catch {
@@ -406,7 +406,7 @@ export const CollaborateModal: React.FC<CollaborateModalProps> = ({
                   />
                   <IosRow
                     icon={<Trash2 className="w-4 h-4 text-rose-600 dark:text-rose-400" />}
-                    label="從行程移除此成員"
+                    label="移除成員"
                     destructive
                     className="pl-11"
                     onClick={() => handleRemoveMember(member.email)}
@@ -449,7 +449,7 @@ export const CollaborateModal: React.FC<CollaborateModalProps> = ({
             <input
               type="text"
               readOnly
-              value={collabUrl || '點擊右側產生共編連結'}
+              value={collabUrl || '尚未建立連結'}
               className="flex-1 min-w-0 bg-transparent text-xs font-mono text-slate-700 dark:text-slate-200 outline-none select-all truncate"
             />
             <button
@@ -463,14 +463,14 @@ export const CollaborateModal: React.FC<CollaborateModalProps> = ({
           </div>
           <IosRow
             icon={<Send className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
-            label="分享共編邀請給旅伴"
+            label="分享邀請"
             onClick={handleNativeShare}
             trailing={<ChevronRight className="w-4 h-4 text-slate-400" />}
           />
           {collabUrl && (
             <IosDisclosureRow
               icon={<QrCode className="w-4 h-4 text-slate-600 dark:text-slate-300" />}
-              label="掃描 QR Code 加入共編"
+              label="QR Code"
               value={showQr ? '顯示中' : '展開'}
               expanded={showQr}
               onToggle={() => setShowQr((v) => !v)}
@@ -492,7 +492,7 @@ export const CollaborateModal: React.FC<CollaborateModalProps> = ({
                   )}
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  本機安全生成 · 掃描 QR Code 立即加入共同編輯
+                  掃描 QR Code 加入共編
                 </p>
               </div>
             </IosDisclosureRow>

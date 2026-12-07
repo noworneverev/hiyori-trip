@@ -418,7 +418,7 @@ export const TravelHubLightbox: React.FC<TravelHubLightboxProps> = ({
                 className="min-h-[40px] px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
               >
                 {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 fill-current" />}
-                <span className="hidden sm:inline">{isPlaying ? '暫停故事' : '播放故事'}</span>
+                <span className="hidden sm:inline">{isPlaying ? '暫停' : '播放'}</span>
               </button>
             )}
             <button
@@ -671,7 +671,7 @@ export const TravelHubLightbox: React.FC<TravelHubLightboxProps> = ({
                   }
                 }}
                 className="min-h-[44px] sm:min-h-[40px] px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap disabled:opacity-50"
-                title="下載未壓縮原始照片"
+                title="下載原圖"
               >
                 {isDownloadingOriginal ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />

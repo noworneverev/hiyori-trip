@@ -20,22 +20,22 @@ const COPY: Record<
   }
 > = {
   zh: {
-    title: '發現日和手帳新版本',
+    title: '有新版本可用',
     badge: 'NEW',
-    desc: '最新功能與體驗最佳化已準備就緒，點擊即可平滑更新。',
-    dismiss: '稍後提醒',
+    desc: '重新載入即可套用最新更新。',
+    dismiss: '稍後',
     later: '稍後',
-    updateNow: '立即更新',
-    applying: '套用中...',
+    updateNow: '更新',
+    applying: '更新中...',
   },
   'zh-CN': {
-    title: '发现日和手帐新版本',
+    title: '有新版本可用',
     badge: 'NEW',
-    desc: '最新功能与体验优化已准备就绪，点击即可平滑更新。',
-    dismiss: '稍后提醒',
+    desc: '重新加载即可应用最新更新。',
+    dismiss: '稍后',
     later: '稍后',
-    updateNow: '立即更新',
-    applying: '应用中...',
+    updateNow: '更新',
+    applying: '更新中...',
   },
   en: {
     title: 'New Hiyori Update Ready',

@@ -100,19 +100,19 @@ export const TripPhaseBanner: React.FC<TripPhaseBannerProps> = ({
               <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
                 {phaseInfo.daysUntil === 1
                   ? isZh
-                    ? '明天就要出發囉！'
-                    : 'Departing tomorrow!'
+                    ? '明天出發'
+                    : 'Departing tomorrow'
                   : isZh
-                  ? `距離出發還有 ${phaseInfo.daysUntil} 天`
+                  ? `距出發還有 ${phaseInfo.daysUntil} 天`
                   : `${phaseInfo.daysUntil} days until departure`}
               </div>
               <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                 {phaseInfo.pendingTodos > 0
                   ? isZh
-                    ? `尚有 ${phaseInfo.pendingTodos} 項待辦未完成`
+                    ? `尚有 ${phaseInfo.pendingTodos} 項待辦`
                     : `${phaseInfo.pendingTodos} prep items left`
                   : isZh
-                  ? '行前待辦已全部完成，隨時準備起飛'
+                  ? '行前待辦已完成'
                   : 'All prep items ready'}
               </div>
             </div>
@@ -134,7 +134,7 @@ export const TripPhaseBanner: React.FC<TripPhaseBannerProps> = ({
                 </span>
               </div>
               <div className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
-                {isZh ? '檢視今日行程與隨行清單' : 'Today’s schedule & companion'}
+                {isZh ? '查看今日行程' : 'Today’s schedule'}
               </div>
             </div>
           </>

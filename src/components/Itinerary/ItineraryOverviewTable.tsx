@@ -152,7 +152,7 @@ export const ItineraryOverviewTable: React.FC<ItineraryOverviewTableProps> = ({
         <div className="flex items-center justify-between border-b-2 border-slate-900 pb-1.5">
           <h2 className="text-sm font-black text-slate-950 uppercase tracking-wider flex items-center gap-1.5">
             <TableProperties className="w-4 h-4 text-teal-800" />
-            <span>行程總覽大表 (Itinerary At-a-Glance)</span>
+            <span>行程總覽</span>
           </h2>
           <span className="text-[10px] font-mono text-slate-500">
             {nightsCount > 0
@@ -173,8 +173,8 @@ export const ItineraryOverviewTable: React.FC<ItineraryOverviewTableProps> = ({
             <thead className="break-inside-avoid">
               <tr className="bg-slate-100 text-slate-800 border-b border-slate-300 font-bold">
                 <th className="py-2 px-2 border-r border-slate-300">日程</th>
-                <th className="py-2 px-2 border-r border-slate-300">主題 / 主要走向</th>
-                <th className="py-2 px-2 border-r border-slate-300">精華景點與重點行程</th>
+                <th className="py-2 px-2 border-r border-slate-300">主題</th>
+                <th className="py-2 px-2 border-r border-slate-300">景點</th>
                 <th className="py-2 px-2 border-r border-slate-300">交通 / 票券</th>
                 <th className="py-2 px-2">當晚住宿</th>
               </tr>
@@ -209,7 +209,7 @@ export const ItineraryOverviewTable: React.FC<ItineraryOverviewTableProps> = ({
                                 {title}
                               </span>
                               {sIdx < spotTitles.length - 1 && (
-                                <span className="text-slate-400 text-[8px] font-mono shrink-0">➔</span>
+                                <span className="text-slate-400 text-[8px] font-mono shrink-0">→</span>
                               )}
                             </React.Fragment>
                           ))}
@@ -248,22 +248,17 @@ export const ItineraryOverviewTable: React.FC<ItineraryOverviewTableProps> = ({
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h2 className="font-bold text-sm sm:text-base text-slate-900 dark:text-white tracking-tight">
-                {isZh ? '行程總覽大表' : 'Itinerary Master Schedule'}
+                {isZh ? '行程總覽' : 'Trip Overview'}
               </h2>
               <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
                 ·{' '}
                 {nightsCount > 0
                   ? `${trip.days.length} ${isZh ? '天' : 'Days'} / ${nightsCount} ${isZh ? '夜' : 'Nights'}`
                   : isZh
-                    ? '1 天當日行程'
-                    : '1 Day Trip'}
+                    ? '1 天'
+                    : '1 Day'}
               </span>
             </div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-              {isZh
-                ? '全程動線與重點景點一覽 · 點選任一日程即可快速切換'
-                : 'At-a-glance trip route & highlights · Tap any day to jump directly'}
-            </p>
           </div>
         </div>
 
@@ -292,7 +287,7 @@ export const ItineraryOverviewTable: React.FC<ItineraryOverviewTableProps> = ({
                 }`}
               >
                 <TableProperties className="w-3.5 h-3.5" />
-                <span>{isZh ? '路線大表' : 'Schedule Table'}</span>
+                <span>{isZh ? '總表' : 'Table'}</span>
               </button>
               <button
                 type="button"
@@ -314,11 +309,9 @@ export const ItineraryOverviewTable: React.FC<ItineraryOverviewTableProps> = ({
             <div className="text-[11px] text-slate-500 dark:text-slate-400">
               {viewMode === 'table'
                 ? isZh
-                  ? '點選日程切換時序 · 點選帶座標的景點可直接在地圖定位'
-                  : 'Tap a day to view schedule · Tap pinned spots to locate on map'
-                : isZh
-                  ? '點擊地圖標記即可快速導航或查看詳情'
-                  : 'Tap any pin to navigate or view details'}
+                  ? '點選日程切換，點選景點定位'
+                  : 'Tap a day to view or a spot to locate'
+                : ''}
             </div>
           </div>
 
@@ -339,8 +332,8 @@ export const ItineraryOverviewTable: React.FC<ItineraryOverviewTableProps> = ({
                   <thead>
                     <tr className="bg-[#FAFAFA] dark:bg-slate-900/80 text-slate-600 dark:text-slate-300 font-bold border-b border-[#E4E4E7] dark:border-slate-800">
                       <th className="py-2.5 px-3 w-28 font-mono">天數 / 日期</th>
-                      <th className="py-2.5 px-3 w-48">主題 / 城市路線</th>
-                      <th className="py-2.5 px-3">景點串聯 (順序亮點)</th>
+                      <th className="py-2.5 px-3 w-48">主題</th>
+                      <th className="py-2.5 px-3">景點</th>
                       <th className="py-2.5 px-3 w-36">交通 / 票券</th>
                       <th className="py-2.5 px-3 w-32">當晚住宿</th>
                       <th className="py-2.5 px-3 w-28 text-right">動作</th>

@@ -83,12 +83,12 @@ export const ExpenseFilterDrawer: React.FC<ExpenseFilterDrawerProps> = ({
         {/* Section 0: Composable Toggle Filters */}
         {(onToggleCashOnly || onToggleWithReceipt) && (
           <IosInsetGroup
-            header={lang === 'zh' ? '附加條件（可與日期與類別同時套用）' : 'Additional Conditions'}
+            header={lang === 'zh' ? '條件' : 'Conditions'}
           >
             {onToggleCashOnly && (
               <IosToggleRow
                 icon={<Coins className="w-4 h-4 text-amber-500" />}
-                label={lang === 'zh' ? '僅看現金支付' : 'Cash Only'}
+                label={lang === 'zh' ? '僅現金' : 'Cash Only'}
                 checked={cashOnly}
                 onChange={onToggleCashOnly}
               />
@@ -96,7 +96,7 @@ export const ExpenseFilterDrawer: React.FC<ExpenseFilterDrawerProps> = ({
             {onToggleWithReceipt && (
               <IosToggleRow
                 icon={<Receipt className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
-                label={lang === 'zh' ? '僅看附發票憑證' : 'With Receipts'}
+                label={lang === 'zh' ? '附收據' : 'With Receipts'}
                 checked={withReceipt}
                 onChange={onToggleWithReceipt}
               />
@@ -114,7 +114,7 @@ export const ExpenseFilterDrawer: React.FC<ExpenseFilterDrawerProps> = ({
           />
           <IosCheckmarkRow
             icon={<Calendar className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
-            label={lang === 'zh' ? '今日花費' : 'Today'}
+            label={lang === 'zh' ? '今日' : 'Today'}
             trailingMeta={
               <span className="text-[11px] font-mono tabular-nums text-slate-400">
                 {todayStr.slice(5).replace('-', '/')}
@@ -126,7 +126,7 @@ export const ExpenseFilterDrawer: React.FC<ExpenseFilterDrawerProps> = ({
           {hasPreTripExpenses && (
             <IosCheckmarkRow
               icon={<Calendar className="w-4 h-4 text-slate-500" />}
-              label={lang === 'zh' ? '行前準備花費' : 'Pre-trip'}
+              label={lang === 'zh' ? '行前' : 'Pre-trip'}
               selected={selectedDateFilter === 'pre'}
               onSelect={() => onSelectDateFilter('pre')}
             />
@@ -134,7 +134,7 @@ export const ExpenseFilterDrawer: React.FC<ExpenseFilterDrawerProps> = ({
           {!onToggleCashOnly && (
             <IosCheckmarkRow
               icon={<Coins className="w-4 h-4 text-amber-500" />}
-              label={lang === 'zh' ? '僅看現金支付' : 'Cash Only'}
+              label={lang === 'zh' ? '僅現金' : 'Cash Only'}
               selected={selectedDateFilter === 'cash_only'}
               onSelect={() => onSelectDateFilter('cash_only')}
             />
@@ -165,7 +165,7 @@ export const ExpenseFilterDrawer: React.FC<ExpenseFilterDrawerProps> = ({
           {!onToggleWithReceipt && (
             <IosCheckmarkRow
               icon={<Receipt className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
-              label={lang === 'zh' ? '僅看附發票憑證' : 'With Receipts'}
+              label={lang === 'zh' ? '附收據' : 'With Receipts'}
               selected={selectedCategoryFilter === 'with_receipt'}
               onSelect={() => onSelectCategoryFilter('with_receipt')}
             />
@@ -201,7 +201,7 @@ export const ExpenseFilterDrawer: React.FC<ExpenseFilterDrawerProps> = ({
               className="w-full min-h-[46px] px-4 py-2.5 flex items-center justify-center gap-1.5 text-xs font-bold text-teal-700 dark:text-teal-400 hover:bg-teal-50/60 dark:hover:bg-teal-950/30 transition cursor-pointer"
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>{lang === 'zh' ? '管理 / 修改支出類別名稱' : 'Manage Categories'}</span>
+              <span>{lang === 'zh' ? '管理類別' : 'Manage Categories'}</span>
             </button>
           )}
         </IosInsetGroup>

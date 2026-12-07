@@ -171,7 +171,7 @@ export const AppMenu: React.FC<AppMenuProps> = ({
               <Sun className="w-4 h-4 text-teal-700" />
             )
           }
-          label={isZh ? '深色夜間模式' : 'Dark Appearance'}
+          label={isZh ? '深色外觀' : 'Dark Appearance'}
           checked={isDark}
           onChange={() => onToggleDarkMode()}
         />
@@ -247,7 +247,7 @@ export const AppMenu: React.FC<AppMenuProps> = ({
               closeMenu();
             }}
             icon={<Users className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
-            label={isZh ? '成員與協作權限' : 'Trip Members & Roles'}
+            label={isZh ? '成員與權限' : 'Members & Roles'}
             trailing={<ChevronRight className="w-4 h-4 text-slate-400" />}
           />
         )}
@@ -259,7 +259,7 @@ export const AppMenu: React.FC<AppMenuProps> = ({
               closeMenu();
             }}
             icon={<Share2 className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
-            label={isZh ? '分享行程給親友' : 'Share Trip with Friends'}
+            label={isZh ? '分享行程' : 'Share Trip'}
             trailing={<ChevronRight className="w-4 h-4 text-slate-400" />}
           />
         )}
@@ -297,8 +297,8 @@ export const AppMenu: React.FC<AppMenuProps> = ({
               closeMenu();
             }}
             icon={<Settings className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
-            label={isZh ? '系統設定與完整備份' : 'System Settings & Backup'}
-            subtitle={isZh ? '全旅程 JSON 備份、手動雲端同步與版本資訊' : 'Full JSON backup, sync & release notes'}
+            label={isZh ? '設定與備份' : 'Settings & Backup'}
+            subtitle={isZh ? 'JSON 備份、同步與版本' : 'JSON backup, sync & version'}
             trailing={<ChevronRight className="w-4 h-4 text-slate-400" />}
           />
         )}
@@ -310,7 +310,7 @@ export const AppMenu: React.FC<AppMenuProps> = ({
               closeMenu();
             }}
             icon={<Smartphone className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
-            label={isZh ? '安裝至手機主畫面' : 'Install PWA App'}
+            label={isZh ? '安裝 App' : 'Install App'}
             trailing={<ChevronRight className="w-4 h-4 text-slate-400" />}
           />
         )}
@@ -395,7 +395,7 @@ export const AppMenu: React.FC<AppMenuProps> = ({
           <div className="p-3.5 space-y-3 text-xs">
             <div className="flex items-center justify-between gap-2">
               <span className="text-slate-500 dark:text-slate-400">
-                {isZh ? '清除本機所有資料（含未同步旅程）' : 'Erase All Local Data'}
+                {isZh ? '清除本機資料' : 'Erase Local Data'}
               </span>
               {showConfirmReset ? (
                 <div className="flex items-center gap-1.5">
@@ -411,7 +411,7 @@ export const AppMenu: React.FC<AppMenuProps> = ({
                     }}
                     className="min-h-[40px] px-3 rounded-xl bg-rose-600 text-white font-bold text-xs cursor-pointer"
                   >
-                    {isZh ? '確認永久清除' : 'Confirm Erase'}
+                    {isZh ? '清除' : 'Erase'}
                   </button>
                   <button
                     type="button"
@@ -427,14 +427,14 @@ export const AppMenu: React.FC<AppMenuProps> = ({
                   onClick={() => setShowConfirmReset(true)}
                   className="min-h-[40px] px-3 rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-bold text-xs cursor-pointer"
                 >
-                  {isZh ? '清除資料' : 'Erase'}
+                  {isZh ? '清除' : 'Erase'}
                 </button>
               )}
             </div>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed pt-2 border-t border-[#E4E4E7]/70 dark:border-slate-800">
               {isZh
-                ? '警告：清除將永久刪除本機所有未同步的行程、記帳與照片；建議操作前先匯出 JSON 完整備份。'
-                : 'Warning: Erasing permanently deletes all unsynced local trips, expenses, and photos.'}
+                ? '將永久刪除本機所有未同步資料，建議先匯出 JSON 備份。'
+                : 'Permanently deletes all unsynced local data.'}
             </p>
           </div>
         </IosDisclosureRow>
@@ -538,19 +538,19 @@ export const AppMenu: React.FC<AppMenuProps> = ({
           ariaLabel={isZh ? '加到 iPhone 主畫面' : 'Add to iPhone Home Screen'}
         >
           <IosNavBar
-            title={isZh ? '加到 iPhone 主畫面' : 'Add to Home Screen'}
-            subtitle={isZh ? '以全螢幕 App 離線啟動日和手帳' : 'Launch Hiyori as a fullscreen offline App'}
+            title={isZh ? '加到主畫面' : 'Add to Home Screen'}
+            subtitle={isZh ? '全螢幕開啟並支援離線' : 'Fullscreen & offline access'}
             leftLabel=""
             rightLabel={isZh ? '完成' : 'Done'}
             onRightClick={() => setShowIOSGuide(false)}
           />
           <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y p-4 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] space-y-4">
             <IosInsetGroup
-              header={isZh ? 'Safari 安裝步驟' : 'Safari Install Steps'}
+              header={isZh ? 'Safari 步驟' : 'Safari Steps'}
               footer={
                 isZh
-                  ? '加入主畫面後即支援無網址列全螢幕顯示、安全區域貼合與離線隨時翻閱。'
-                  : 'Enjoy fullscreen native-like display and instant offline access from your home screen.'
+                  ? '加入主畫面後可全螢幕啟動並離線查看。'
+                  : 'Launch fullscreen with offline access from your home screen.'
               }
             >
               <IosRow
@@ -611,7 +611,7 @@ export const AppMenu: React.FC<AppMenuProps> = ({
                   <span className="text-xs font-medium text-slate-700 dark:text-slate-200 whitespace-normal leading-relaxed">
                     {isZh ? (
                       <>
-                        點擊右上角 <strong>「新增」</strong>，即完成安裝！
+                        點右上角 <strong>「新增」</strong> 完成安裝。
                       </>
                     ) : (
                       <>
