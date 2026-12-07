@@ -78,6 +78,8 @@ export interface ExpenseItem {
   splitWith?: string[]; // names of who splits this expense (e.g. ['我', '小明'])
   isPersonal?: boolean; // if true, treated as private/personal (not split)
   tags?: string[]; // optional user-selected tags for categorizing expenses
+  /** Optional multi-day amortization dates ("YYYY-MM-DD"); when >= 2 dates, evenly split across those days in daily views/stats */
+  spreadDates?: string[];
 }
 
 export interface TripMemoryItem {

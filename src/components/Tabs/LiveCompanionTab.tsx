@@ -343,23 +343,12 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
   const isInWindow = (w: { s: number; e: number; overnight: boolean }, m: number) =>
     w.overnight ? m >= w.s || m <= w.e : m >= w.s && m <= w.e;
 
+  // Keep hero focus pinned to the first uncompleted stop in itinerary order.
+  // Never auto-jump to later stops based on wall-clock time; advance only when checked off.
   const nextItem = useMemo(() => {
     const unchecked = activeDay.items.filter((it) => !it.completed);
-    if (unchecked.length === 0) return null;
-    if (!isViewingToday) return unchecked[0];
-
-    const inProgress = unchecked.find((it) => {
-      const w = getItemWindow(it);
-      return w ? isInWindow(w, nowMinutes) : false;
-    });
-    if (inProgress) return inProgress;
-
-    const upcoming = unchecked
-      .map((it) => ({ it, w: getItemWindow(it) }))
-      .filter((x) => x.w && x.w.s > nowMinutes)
-      .sort((a, b) => a.w!.s - b.w!.s)[0];
-    return upcoming?.it || unchecked[0];
-  }, [activeDay.items, isViewingToday, nowMinutes]);
+    return unchecked[0] || null;
+  }, [activeDay.items]);
 
   // The leg AFTER the hero spot (what comes next once you're done here)
   const followingLeg = useMemo(() => {
@@ -566,10 +555,14 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
     if (requireAuth && !requireAuth(() => handleToggleComplete(itemId), isZh ? '標記已造訪' : 'Check off spot')) {
       return;
     }
-    const updatedDays = trip.days.map((day) => ({
-      ...day,
-      items: day.items.map((it) => (it.id === itemId ? { ...it, completed: !it.completed } : it)),
-    }));
+    const updatedDays = trip.days.map((day) =>
+      day.dayNumber === activeDay.dayNumber
+        ? {
+            ...day,
+            items: day.items.map((it) => (it.id === itemId ? { ...it, completed: !it.completed } : it)),
+          }
+        : day
+    );
     onUpdateTrip({ ...trip, days: updatedDays, updatedAt: Date.now() });
   };
 

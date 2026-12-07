@@ -1,5 +1,5 @@
 import React, { useState, useRef, useMemo, useEffect } from 'react';
-import { createPortal, flushSync } from 'react-dom';
+import { createPortal } from 'react-dom';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { useModalLayer, useHasActiveModalLayer } from '../../hooks/useModalHistory';
 import { Trip, ExpenseItem, SettlementRecord } from '../../types/itinerary';
@@ -80,6 +80,15 @@ import {
   resolveExpenseCategoryMeta,
 } from '../Expenses/expenseMeta';
 import {
+  doesExpenseCoverDate,
+  getExpenseAmountOnDate,
+  getExpenseEffectiveDates,
+  getSpreadSliceMeta,
+  isAmortizedExpense,
+  normalizeExpenseDateKey,
+  normalizeSpreadDates,
+} from '../../utils/expenseAmortization';
+import {
   ResponsiveContainer,
   Tooltip as RechartsTooltip,
   BarChart,
@@ -136,6 +145,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
     tags: [],
     receiptImages: [],
     description: '',
+    spreadDates: [],
   }));
   const [isCompressingReceipts, setIsCompressingReceipts] = useState(false);
   const [receiptError, setReceiptError] = useState<string | null>(null);
@@ -407,9 +417,10 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
 
   const todaySpentInBase = useMemo(() => {
     return roundForBase(
-      trip.expenses
-        .filter((item) => item.date === todayStr)
-        .reduce((sum, item) => sum + getItemConvertedAmount(item), 0)
+      trip.expenses.reduce(
+        (sum, item) => sum + getExpenseAmountOnDate(item, todayStr, getItemConvertedAmount(item)),
+        0
+      )
     );
   }, [trip.expenses, baseCurrency, trip.customExchangeRates, todayStr, ratesVersion]);
 
@@ -530,14 +541,17 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
       .sort((a, b) => b.value - a.value);
   }, [categoryTotals, totalSpentInBase, baseDecimals, trip.customCategoryLabels]);
 
-  // Daily totals for bar chart
+  // Daily totals for bar chart (honors multi-day amortization)
   const dailyChartData = useMemo(() => {
     const map: Record<string, number> = {};
 
     trip.expenses.forEach((item) => {
-      const d = item.date || 'other';
       const val = getItemConvertedAmount(item);
-      map[d] = (map[d] || 0) + val;
+      const dates = getExpenseEffectiveDates(item);
+      const dailyShare = val / dates.length;
+      dates.forEach((d) => {
+        map[d] = (map[d] || 0) + dailyShare;
+      });
     });
 
     const entries = Object.entries(map).sort(([a], [b]) => a.localeCompare(b));
@@ -567,15 +581,24 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
       return trip.expenses.filter((e) => e.category === chartCategoryDetail);
     } else {
       if (!chartDateDetail) return trip.expenses;
-      return trip.expenses.filter((e) => e.date === chartDateDetail);
+      return trip.expenses.filter((e) => getExpenseEffectiveDates(e).includes(chartDateDetail));
     }
   }, [trip.expenses, chartView, chartCategoryDetail, chartDateDetail]);
 
   const chartFilteredTotal = useMemo(() => {
-    return roundForBase(chartFilteredExpenses.reduce((sum, e) => sum + getItemConvertedAmount(e), 0));
-  }, [chartFilteredExpenses, baseCurrency, trip.customExchangeRates, ratesVersion]);
+    return roundForBase(
+      chartFilteredExpenses.reduce((sum, e) => {
+        const full = getItemConvertedAmount(e);
+        if (chartView === 'daily' && chartDateDetail) {
+          const dates = getExpenseEffectiveDates(e);
+          return sum + (dates.includes(chartDateDetail) ? full / dates.length : 0);
+        }
+        return sum + full;
+      }, 0)
+    );
+  }, [chartFilteredExpenses, chartView, chartDateDetail, baseCurrency, trip.customExchangeRates, ratesVersion]);
 
-  // Daily Breakdown Rows for Table (每日記帳統計總覽表)
+  // Daily Breakdown Rows for Table (每日記帳統計總覽表，含多日平攤分攤計算)
   const dailyTableData = useMemo(() => {
     const map: Record<string, {
       date: string;
@@ -612,52 +635,63 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
       }
     });
 
-    // 2. Iterate expenses and populate
+    // 2. Iterate expenses and distribute across effective dates (supports multi-day amortization)
     trip.expenses.forEach((item) => {
-      const d = (item.date || '').slice(0, 10) || 'other';
-      if (!map[d]) {
-        let label = d.length >= 10 ? d.slice(5).replace('-', '/') : d;
-        let dayNum: number | undefined;
-        if (trip.startDate && d < trip.startDate.slice(0, 10)) {
-          label = `行前準備 (${label})`;
-        } else {
-          const dayIdx = trip.days.findIndex((dp) => (dp.date || '').slice(0, 10) === d);
-          if (dayIdx >= 0) {
-            dayNum = dayIdx + 1;
-            label = `Day ${dayIdx + 1} (${label})`;
-          } else if (d === todayStr) {
-            label = `今日 (${label})`;
-          } else {
-            label = `額外 (${label})`;
-          }
-        }
-        map[d] = {
-          date: d,
-          label,
-          dayNumber: dayNum,
-          totalAmount: 0,
-          count: 0,
-          cashCount: 0,
-          cardCount: 0,
-          cashAmount: 0,
-          cardAmount: 0,
-          items: [],
-        };
-      }
+      const dates = getExpenseEffectiveDates(item);
       const val = getItemConvertedAmount(item);
-      map[d].totalAmount += val;
-      map[d].count += 1;
-      map[d].items.push(item);
-      if (item.paymentMethod === 'cash') {
-        map[d].cashCount += 1;
-        map[d].cashAmount += val;
-      } else {
-        map[d].cardCount += 1;
-        map[d].cardAmount += val;
-      }
+      const dailyShare = val / dates.length;
+
+      dates.forEach((d) => {
+        if (!map[d]) {
+          let label = d.length >= 10 ? d.slice(5).replace('-', '/') : d;
+          let dayNum: number | undefined;
+          if (trip.startDate && d !== 'other' && d < trip.startDate.slice(0, 10)) {
+            label = `行前準備 (${label})`;
+          } else {
+            const dayIdx = trip.days.findIndex((dp) => (dp.date || '').slice(0, 10) === d);
+            if (dayIdx >= 0) {
+              dayNum = dayIdx + 1;
+              label = `Day ${dayIdx + 1} (${label})`;
+            } else if (d === todayStr) {
+              label = `今日 (${label})`;
+            } else {
+              label = d === 'other' ? '未指定日期' : `額外 (${label})`;
+            }
+          }
+          map[d] = {
+            date: d,
+            label,
+            dayNumber: dayNum,
+            totalAmount: 0,
+            count: 0,
+            cashCount: 0,
+            cardCount: 0,
+            cashAmount: 0,
+            cardAmount: 0,
+            items: [],
+          };
+        }
+        map[d].totalAmount += dailyShare;
+        map[d].count += 1;
+        map[d].items.push(item);
+        if (item.paymentMethod === 'cash') {
+          map[d].cashCount += 1;
+          map[d].cashAmount += dailyShare;
+        } else {
+          map[d].cardCount += 1;
+          map[d].cardAmount += dailyShare;
+        }
+      });
     });
 
-    return Object.values(map).sort((a, b) => a.date.localeCompare(b.date));
+    return Object.values(map)
+      .map((row) => ({
+        ...row,
+        totalAmount: roundForBase(row.totalAmount),
+        cashAmount: roundForBase(row.cashAmount),
+        cardAmount: roundForBase(row.cardAmount),
+      }))
+      .sort((a, b) => a.date.localeCompare(b.date));
   }, [trip.expenses, trip.days, trip.startDate, baseCurrency, trip.customExchangeRates, todayStr, ratesVersion]);
 
   // Multi-file receipt upload handler (max 5 receipts per expense)
@@ -684,7 +718,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
     try {
       const compressedList: string[] = [];
       for (const file of filesToProcess) {
-        const compressed = await compressImageFile(file);
+        const compressed = await compressImageFile(file, 1440, 0.82);
         const ref = await storeImageAsMediaRef(trip.id, compressed);
         compressedList.push(ref);
       }
@@ -848,27 +882,25 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
       (todayStr >= trip.startDate && todayStr <= trip.endDate ? todayStr : trip.startDate || todayStr);
 
     initialEditReceiptsRef.current = [];
-    // Commit modal synchronously inside click gesture so iOS/Android opens the numeric keypad directly on Amount
-    flushSync(() => {
-      setEditingExpenseId(null);
-      setReceiptError(null);
-      setSaveToast(null);
-      setExpenseDraft({
-        date: defaultDate,
-        amount: '',
-        currency: baseCurrency,
-        category: 'food',
-        paymentMethod: 'cash',
-        paidBy: '我',
-        splitWith: splitMembersList,
-        isPersonal: false,
-        tags: [],
-        receiptImages: [],
-        description: '',
-      });
-      setEditorFocusTrigger((c) => c + 1);
-      setShowAddModal(true);
+    setEditingExpenseId(null);
+    setReceiptError(null);
+    setSaveToast(null);
+    setExpenseDraft({
+      date: defaultDate,
+      amount: '',
+      currency: baseCurrency,
+      category: 'food',
+      paymentMethod: 'cash',
+      paidBy: '我',
+      splitWith: splitMembersList,
+      isPersonal: false,
+      tags: [],
+      receiptImages: [],
+      description: '',
+      spreadDates: [],
     });
+    setEditorFocusTrigger((c) => c + 1);
+    setShowAddModal(true);
   };
 
   // Open Modal to Edit Existing Expense
@@ -899,6 +931,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
       tags: item.tags ? [...item.tags] : [],
       receiptImages: imgs,
       description: formatExpenseDescriptionDraft(item.title, item.notes),
+      spreadDates: normalizeSpreadDates(item.spreadDates),
     });
     setEditorFocusTrigger((c) => c + 1);
     setShowAddModal(true);
@@ -922,6 +955,8 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
     const matchedDay = trip.days.find((d) => d.date === expenseDraft.date);
     const isSplitMode = !trip.isSoloTrip && Boolean(trip.isSplitEnabled);
     const finalTags = expenseDraft.tags.length > 0 ? expenseDraft.tags : undefined;
+    const normalizedSpread = normalizeSpreadDates(expenseDraft.spreadDates);
+    const finalSpreadDates = normalizedSpread.length >= 2 ? normalizedSpread : undefined;
 
     if (editingExpenseId) {
       const updatedExpenses = trip.expenses.map((exp) => {
@@ -937,6 +972,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
             dayNumber: matchedDay ? matchedDay.dayNumber : undefined,
             notes: finalNotes,
             tags: finalTags,
+            spreadDates: finalSpreadDates,
             receiptImages: expenseDraft.receiptImages.length > 0 ? expenseDraft.receiptImages : undefined,
             receiptImage: expenseDraft.receiptImages[0] || undefined,
             convertedAmount: convertAmount(parsedAmount, expenseDraft.currency, baseCurrency, trip.customExchangeRates),
@@ -974,6 +1010,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
         dayNumber: matchedDay ? matchedDay.dayNumber : undefined,
         notes: finalNotes,
         tags: finalTags,
+        spreadDates: finalSpreadDates,
         receiptImages: expenseDraft.receiptImages.length > 0 ? expenseDraft.receiptImages : undefined,
         receiptImage: expenseDraft.receiptImages[0] || undefined,
         convertedAmount: convertAmount(parsedAmount, expenseDraft.currency, baseCurrency, trip.customExchangeRates),
@@ -1005,6 +1042,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
         description: '',
         tags: [],
         receiptImages: [],
+        spreadDates: [],
       }));
       setReceiptError(null);
       setEditorFocusTrigger((c) => c + 1);
@@ -1153,10 +1191,23 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
     setShowRateModal(false);
   };
 
-  // Today's expenses count
+  const roundForCurrency = (val: number, code: string) => {
+    const decimals = CURRENCY_MAP[code]?.decimals ?? 0;
+    return decimals === 0 ? Math.round(val) : Number(val.toFixed(decimals));
+  };
+
+  // Today's expenses count (includes amortized expenses covering today)
   const todayExpensesCount = useMemo(() => {
-    return trip.expenses.filter((e) => e.date === todayStr).length;
+    return trip.expenses.filter((e) => doesExpenseCoverDate(e, todayStr)).length;
   }, [trip.expenses, todayStr]);
+
+  const hasPreTripExpenses = useMemo(() => {
+    const start = normalizeExpenseDateKey(trip.startDate);
+    if (!start) return false;
+    return trip.expenses.some((e) =>
+      getExpenseEffectiveDates(e).some((d) => d !== 'other' && d < start)
+    );
+  }, [trip.expenses, trip.startDate]);
 
   // Filtered expenses list based on date, category, composable flags & search query
   const filteredExpenses = useMemo(() => {
@@ -1186,31 +1237,43 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
         return false;
       }
 
-      // Date filter
-      const itemDateStr = (item.date || '').slice(0, 10).replace(/\//g, '-');
+      // Date filter (honors multi-day amortization)
       if (selectedDateFilter === 'today') {
-        if (itemDateStr !== todayStr) return false;
+        if (!doesExpenseCoverDate(item, todayStr)) return false;
       } else if (selectedDateFilter === 'pre') {
-        const start = (trip.startDate || '').slice(0, 10).replace(/\//g, '-');
-        if (!start || itemDateStr >= start) return false;
+        const start = normalizeExpenseDateKey(trip.startDate);
+        const effDates = getExpenseEffectiveDates(item);
+        if (!start || !effDates.some((d) => d !== 'other' && d < start)) return false;
       } else if (selectedDateFilter === 'cash_only') {
         if (item.paymentMethod !== 'cash') return false;
       } else if (selectedDateFilter !== 'all') {
-        const filterDateStr = selectedDateFilter.slice(0, 10).replace(/\//g, '-');
-        let matches = itemDateStr === filterDateStr;
+        const filterDateStr = normalizeExpenseDateKey(selectedDateFilter);
+        let matches = false;
 
-        if (!matches) {
+        if (filterDateStr) {
+          matches = doesExpenseCoverDate(item, filterDateStr);
+          if (!matches && !isAmortizedExpense(item)) {
+            const matchedDay = (trip.days || []).find(
+              (d) => normalizeExpenseDateKey(d.date) === filterDateStr
+            );
+            if (matchedDay && item.dayNumber === matchedDay.dayNumber) {
+              matches = true;
+            }
+          }
+        } else {
           const matchedDay = (trip.days || []).find(
-            (d) => (d.date || '').slice(0, 10).replace(/\//g, '-') === filterDateStr
+            (d) => selectedDateFilter === `D${d.dayNumber}` || selectedDateFilter === String(d.dayNumber)
           );
           if (matchedDay) {
-            if (item.dayNumber === matchedDay.dayNumber) matches = true;
-            if ((item.date || '').slice(0, 10).replace(/\//g, '-') === (matchedDay.date || '').slice(0, 10).replace(/\//g, '-')) matches = true;
+            const matchedDayDate = normalizeExpenseDateKey(matchedDay.date);
+            if (matchedDayDate && doesExpenseCoverDate(item, matchedDayDate)) {
+              matches = true;
+            } else if (!isAmortizedExpense(item) && item.dayNumber === matchedDay.dayNumber) {
+              matches = true;
+            }
+          } else if (selectedDateFilter === `D${item.dayNumber}` || selectedDateFilter === String(item.dayNumber)) {
+            matches = true;
           }
-        }
-
-        if (!matches && (selectedDateFilter === `D${item.dayNumber}` || selectedDateFilter === String(item.dayNumber))) {
-          matches = true;
         }
 
         if (!matches) return false;
@@ -1225,26 +1288,65 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
     });
   }, [trip.expenses, expenseSearchQuery, selectedDateFilter, selectedCategoryFilter, cashOnlyFilter, withReceiptFilter, todayStr, trip.startDate, trip.days, trip.customCategoryLabels]);
 
-  // Total for currently filtered expenses in base currency
-  const filteredTotalInBase = useMemo(() => {
-    return roundForBase(filteredExpenses.reduce((sum, item) => sum + getItemConvertedAmount(item), 0));
-  }, [filteredExpenses, baseCurrency, trip.customExchangeRates, ratesVersion]);
-
-  // Group filtered expenses by date for Apple Wallet style daily cards
+  // Group filtered expenses by date for editorial daily cards (expands amortized expenses into daily shares)
   const groupedDailyExpenses = useMemo(() => {
+    type ExpenseSlice = {
+      item: ExpenseItem;
+      sliceIndex: number;
+      sliceTotal: number;
+      shareOriginal: number;
+      shareBase: number;
+    };
+
     const groups: {
       date: string;
       label: string;
       dayNumber?: number;
       totalInBase: number;
-      items: ExpenseItem[];
+      items: ExpenseSlice[];
     }[] = [];
 
-    const map = new Map<string, ExpenseItem[]>();
+    const start = normalizeExpenseDateKey(trip.startDate);
+    let targetSpecificDate = '';
+    if (
+      selectedDateFilter !== 'all' &&
+      selectedDateFilter !== 'today' &&
+      selectedDateFilter !== 'pre' &&
+      selectedDateFilter !== 'cash_only'
+    ) {
+      targetSpecificDate = normalizeExpenseDateKey(selectedDateFilter);
+      if (!targetSpecificDate) {
+        const matchedDay = (trip.days || []).find(
+          (d) => selectedDateFilter === `D${d.dayNumber}` || selectedDateFilter === String(d.dayNumber)
+        );
+        if (matchedDay) {
+          targetSpecificDate = normalizeExpenseDateKey(matchedDay.date);
+        }
+      }
+    }
+
+    const map = new Map<string, ExpenseSlice[]>();
     filteredExpenses.forEach((item) => {
-      const d = (item.date || '').slice(0, 10).replace(/\//g, '-') || 'other';
-      if (!map.has(d)) map.set(d, []);
-      map.get(d)!.push(item);
+      const effDates = getExpenseEffectiveDates(item);
+      const sliceTotal = effDates.length;
+      const fullBase = getItemConvertedAmount(item);
+      const shareOriginal = item.amount / sliceTotal;
+      const shareBase = fullBase / sliceTotal;
+
+      effDates.forEach((d, idx) => {
+        if (selectedDateFilter === 'today' && d !== todayStr) return;
+        if (selectedDateFilter === 'pre' && (!start || d === 'other' || d >= start)) return;
+        if (targetSpecificDate && effDates.includes(targetSpecificDate) && d !== targetSpecificDate) return;
+
+        if (!map.has(d)) map.set(d, []);
+        map.get(d)!.push({
+          item,
+          sliceIndex: idx + 1,
+          sliceTotal,
+          shareOriginal,
+          shareBase,
+        });
+      });
     });
 
     // Sort dates descending (most recent date first)
@@ -1252,17 +1354,17 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
 
     sortedDates.forEach((d) => {
       const items = map.get(d)!;
-      const totalInBase = roundForBase(items.reduce((sum, it) => sum + getItemConvertedAmount(it), 0));
+      const totalInBase = roundForBase(items.reduce((sum, entry) => sum + entry.shareBase, 0));
 
       let label = d;
       let dayNumber: number | undefined;
 
       if (d === 'other') {
         label = '其他 / 未定日期';
-      } else if (trip.startDate && d < trip.startDate.slice(0, 10)) {
+      } else if (start && d < start) {
         label = `行前準備 (${d.slice(5).replace('-', '/')})`;
       } else {
-        const dayIdx = trip.days.findIndex((dp) => (dp.date || '').slice(0, 10) === d);
+        const dayIdx = trip.days.findIndex((dp) => normalizeExpenseDateKey(dp.date) === d);
         if (dayIdx >= 0) {
           dayNumber = dayIdx + 1;
           const weekdayNames = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
@@ -1287,7 +1389,17 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
     });
 
     return groups;
-  }, [filteredExpenses, trip.startDate, trip.days, baseCurrency, trip.customExchangeRates, ratesVersion]);
+  }, [filteredExpenses, selectedDateFilter, todayStr, trip.startDate, trip.days, baseCurrency, trip.customExchangeRates, ratesVersion]);
+
+  // Total for currently filtered expenses in base currency (matches visible daily shares)
+  const filteredTotalInBase = useMemo(() => {
+    return roundForBase(
+      groupedDailyExpenses.reduce(
+        (sum, group) => sum + group.items.reduce((s, entry) => s + entry.shareBase, 0),
+        0
+      )
+    );
+  }, [groupedDailyExpenses, baseDecimals]);
 
   // Smart exchange rate badge comparing baseCurrency vs TWD (or tripPrimaryCurrency when base is TWD)
   const displayRateSource = baseCurrency;
@@ -2181,6 +2293,18 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
               ) : (
                 chartFilteredExpenses.map((exp) => {
                   const catMeta = getCategoryMeta(exp.category);
+                  const spreadDates = normalizeSpreadDates(exp.spreadDates);
+                  const isDailySpreadSlice =
+                    chartView === 'daily' && Boolean(chartDateDetail) && spreadDates.length >= 2;
+                  const sliceMeta = isDailySpreadSlice && chartDateDetail
+                    ? getSpreadSliceMeta(exp, chartDateDetail)
+                    : null;
+                  const displayOriginal = isDailySpreadSlice
+                    ? roundForCurrency(exp.amount / spreadDates.length, exp.currency)
+                    : exp.amount;
+                  const displayBase = isDailySpreadSlice
+                    ? roundForBase(getItemConvertedAmount(exp) / spreadDates.length)
+                    : getItemConvertedAmount(exp);
                   return (
                     <div
                       key={exp.id}
@@ -2199,10 +2323,20 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                           <p className="font-bold text-slate-900 dark:text-white truncate group-hover:text-teal-700 dark:group-hover:text-teal-300 transition">
                             {exp.title}
                           </p>
-                          <div className="text-[10px] text-slate-400 flex items-center gap-1.5 font-mono">
+                          <div className="text-[10px] text-slate-400 flex items-center gap-1.5 flex-wrap font-mono">
                             <span>{formatDateSlash(exp.date)}</span>
                             <span>·</span>
                             <span>{PAYMENT_LABELS[exp.paymentMethod || 'cash']?.zh || '現金'}</span>
+                            {spreadDates.length >= 2 && (
+                              <>
+                                <span>·</span>
+                                <span className="text-zinc-500 dark:text-zinc-400 font-sans">
+                                  {sliceMeta
+                                    ? `平攤 ${sliceMeta.index}/${sliceMeta.total}`
+                                    : `${spreadDates.length} 天平攤`}
+                                </span>
+                              </>
+                            )}
                             {exp.paidBy && (
                               <>
                                 <span>·</span>
@@ -2221,13 +2355,20 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                       <div className="flex items-center gap-2 shrink-0">
                         <div className="text-right">
                           <p className="font-black font-mono tabular-nums text-sm text-slate-900 dark:text-white">
-                            {formatCurrencyAmount(exp.amount, exp.currency)}
+                            {formatCurrencyAmount(displayOriginal, exp.currency)}
                           </p>
-                          {exp.currency !== baseCurrency && (
-                            <p className="text-[10px] font-mono tabular-nums text-teal-600 dark:text-teal-400">
-                              ≈ {formatCurrencyAmount(getItemConvertedAmount(exp), baseCurrency)}
+                          {isDailySpreadSlice ? (
+                            <p className="text-[10px] font-mono tabular-nums text-zinc-400 dark:text-zinc-500">
+                              共 {formatCurrencyAmount(exp.amount, exp.currency)}
+                              {exp.currency !== baseCurrency
+                                ? ` · ≈ ${formatCurrencyAmount(displayBase, baseCurrency)}`
+                                : ''}
                             </p>
-                          )}
+                          ) : exp.currency !== baseCurrency ? (
+                            <p className="text-[10px] font-mono tabular-nums text-teal-600 dark:text-teal-400">
+                              ≈ {formatCurrencyAmount(displayBase, baseCurrency)}
+                            </p>
+                          ) : null}
                         </div>
                         {canEdit && (
                           <span
@@ -2429,7 +2570,12 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                                       <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                                         {row.items.map((item) => {
                                           const catMeta = getCategoryMeta(item.category);
-                                          const itemVal = getItemConvertedAmount(item);
+                                          const sliceMeta = getSpreadSliceMeta(item, row.date);
+                                          const divisor = sliceMeta ? sliceMeta.total : 1;
+                                          const displayOriginal = divisor > 1
+                                            ? roundForCurrency(item.amount / divisor, item.currency)
+                                            : item.amount;
+                                          const itemVal = roundForBase(getItemConvertedAmount(item) / divisor);
                                           const isDiffCur = item.currency !== baseCurrency;
                                           const itemAllImages = item.receiptImages && item.receiptImages.length > 0
                                             ? item.receiptImages
@@ -2437,7 +2583,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
 
                                           return (
                                             <div
-                                              key={item.id}
+                                              key={`${item.id}::${row.date}`}
                                               onClick={() => canEdit && handleOpenEditExpense(item)}
                                               className={`p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 flex items-start justify-between gap-2.5 shadow-2xs transition ${
                                                 canEdit ? 'cursor-pointer hover:border-teal-500/60 dark:hover:border-teal-600/60' : ''
@@ -2464,6 +2610,11 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                                                     <span className="text-[10px] text-slate-400">
                                                       {catMeta.label}
                                                     </span>
+                                                    {sliceMeta && (
+                                                      <span className="text-[10px] font-medium text-zinc-500 dark:text-zinc-400">
+                                                        平攤 {sliceMeta.index}/{sliceMeta.total}
+                                                      </span>
+                                                    )}
                                                     {item.tags && item.tags.length > 0 && (
                                                       <span className="text-[10px] text-teal-700 dark:text-teal-300 font-medium">
                                                         {item.tags.map((tg) => `#${tg}`).join(' ')}
@@ -2509,14 +2660,19 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                                               </div>
 
                                               <div className="flex flex-col items-end shrink-0">
-                                                <span className="font-mono font-black text-slate-900 dark:text-white text-xs sm:text-base">
-                                                  {formatCurrencyAmount(item.amount, item.currency)}
+                                                <span className="font-mono font-black text-slate-900 dark:text-white text-xs sm:text-base tabular-nums">
+                                                  {formatCurrencyAmount(displayOriginal, item.currency)}
                                                 </span>
-                                                {isDiffCur && (
-                                                  <span className="text-[10px] text-teal-600 dark:text-teal-400 font-mono">
+                                                {sliceMeta ? (
+                                                  <span className="text-[10px] text-zinc-400 dark:text-zinc-500 font-mono tabular-nums">
+                                                    共 {formatCurrencyAmount(item.amount, item.currency)}
+                                                    {isDiffCur ? ` · ≈ ${formatCurrencyAmount(itemVal, baseCurrency)}` : ''}
+                                                  </span>
+                                                ) : isDiffCur ? (
+                                                  <span className="text-[10px] text-teal-600 dark:text-teal-400 font-mono tabular-nums">
                                                     ≈ {formatCurrencyAmount(itemVal, baseCurrency)}
                                                   </span>
-                                                )}
+                                                ) : null}
 
                                                   {canEdit && (
                                                     <div className="flex items-center gap-1.5 mt-1.5">
@@ -2579,7 +2735,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
           onSelectDateFilter={setSelectedDateFilter}
           todayStr={todayStr}
           lang={lang}
-          hasPreTripExpenses={trip.expenses.some((e) => trip.startDate && e.date < trip.startDate)}
+          hasPreTripExpenses={hasPreTripExpenses}
           ratesVersion={ratesVersion}
         />
 
@@ -2838,7 +2994,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
 
                 {/* Unboxed Hairline-Divided Transaction Rows */}
                 <div className="divide-y divide-zinc-100 dark:divide-zinc-800/80 border-b border-zinc-100 dark:border-zinc-800/80">
-                  {group.items.map((item) => {
+                  {group.items.map(({ item, sliceIndex, sliceTotal, shareOriginal, shareBase }) => {
                     const catMeta = getCategoryMeta(item.category);
                     const payInfo = PAYMENT_LABELS[item.paymentMethod] || PAYMENT_LABELS.card;
                     const allImages = item.receiptImages && item.receiptImages.length > 0
@@ -2846,14 +3002,19 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                       : item.receiptImage
                       ? [item.receiptImage]
                       : [];
-                    const convertedEquivalent = getItemConvertedAmount(item);
+                    const isAmortizedSlice = sliceTotal > 1;
+                    const displayOriginal = isAmortizedSlice
+                      ? roundForCurrency(shareOriginal, item.currency)
+                      : item.amount;
+                    const convertedEquivalent = roundForBase(shareBase);
                     const isDiffCurrency = item.currency !== baseCurrency;
+                    const rowKey = `${item.id}::${group.date}`;
 
                     return (
                       <SwipeableExpenseRow
-                        key={item.id}
-                        id={item.id}
-                        isOpen={openSwipeId === item.id}
+                        key={rowKey}
+                        id={rowKey}
+                        isOpen={openSwipeId === rowKey}
                         canEdit={canEdit}
                         onOpenChange={setOpenSwipeId}
                         onSwipeRevealed={dismissSwipeHint}
@@ -2915,6 +3076,14 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                               <span>{catMeta.label}</span>
                               <span aria-hidden="true">·</span>
                               <span>{payInfo[lang]}</span>
+                              {isAmortizedSlice && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span className="text-zinc-600 dark:text-zinc-300">
+                                    平攤 {sliceIndex}/{sliceTotal}
+                                  </span>
+                                </>
+                              )}
                               {item.paidBy && !trip.isSoloTrip && trip.isSplitEnabled && (
                                 <>
                                   <span aria-hidden="true">·</span>
@@ -2947,13 +3116,18 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
                         <div className="flex items-center gap-3 shrink-0">
                           <div className="text-right font-mono">
                             <div className="font-semibold text-sm text-zinc-950 dark:text-zinc-100 tabular-nums">
-                              {formatCurrencyAmount(item.amount, item.currency)}
+                              {formatCurrencyAmount(displayOriginal, item.currency)}
                             </div>
-                            {isDiffCurrency && (
+                            {isAmortizedSlice ? (
+                              <div className="text-[11px] text-zinc-400 dark:text-zinc-500 tabular-nums">
+                                共 {formatCurrencyAmount(item.amount, item.currency)}
+                                {isDiffCurrency ? ` · ≈ ${formatCurrencyAmount(convertedEquivalent, baseCurrency)}` : ''}
+                              </div>
+                            ) : isDiffCurrency ? (
                               <div className="text-[11px] text-zinc-400 dark:text-zinc-500 tabular-nums">
                                 ≈ {formatCurrencyAmount(convertedEquivalent, baseCurrency)}
                               </div>
-                            )}
+                            ) : null}
                           </div>
 
                           {canEdit && (
@@ -3016,8 +3190,8 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
               }
               leftLabel={lang === 'zh' ? '取消' : 'Cancel'}
               onLeftClick={closeAddExpenseModal}
-              rightLabel={lang === 'zh' ? '儲存' : 'Save'}
-              onRightClick={() => handleSaveExpense(false)}
+              rightLabel={editingExpenseId ? (lang === 'zh' ? '儲存' : 'Save') : undefined}
+              onRightClick={editingExpenseId ? () => handleSaveExpense(false) : undefined}
               rightDisabled={
                 !canEdit ||
                 evaluateExpenseAmount(
@@ -3063,7 +3237,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
             onOpenManageCategoriesModal={() => setShowCategoryManageModal(true)}
             saveStatusToast={saveToast}
             focusTrigger={editorFocusTrigger}
-            hideFooterSaveCancel={true}
+            hideFooterSaveCancel={Boolean(editingExpenseId)}
             onPickerActiveChange={setIsEditorSubPickerOpen}
           />
         </IosModalSheet>
@@ -3500,7 +3674,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
         customCategoryLabels={trip.customCategoryLabels}
         tripDays={trip.days}
         todayStr={todayStr}
-        hasPreTripExpenses={trip.expenses.some((e) => trip.startDate && e.date < trip.startDate)}
+        hasPreTripExpenses={hasPreTripExpenses}
         filteredCount={filteredExpenses.length}
         onResetAll={() => {
           setSelectedDateFilter('all');
@@ -3544,11 +3718,14 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
       {pendingDeleteExpense && (
         <IosActionSheet
           title={lang === 'zh' ? '確定要刪除此筆支出？' : 'Delete this expense?'}
-          message={
-            lang === 'zh'
-              ? `「${pendingDeleteExpense.title}」（${formatCurrencyAmount(pendingDeleteExpense.amount, pendingDeleteExpense.currency)}）刪除後將同步移除且無法復原。`
-              : `"${pendingDeleteExpense.title}" (${formatCurrencyAmount(pendingDeleteExpense.amount, pendingDeleteExpense.currency)}) will be permanently removed.`
-          }
+          message={(() => {
+            const spreadCount = normalizeSpreadDates(pendingDeleteExpense.spreadDates).length;
+            const spreadSuffixZh = spreadCount >= 2 ? `（含 ${spreadCount} 天平攤紀錄）` : '';
+            const spreadSuffixEn = spreadCount >= 2 ? ` (spread across ${spreadCount} days)` : '';
+            return lang === 'zh'
+              ? `「${pendingDeleteExpense.title}」（${formatCurrencyAmount(pendingDeleteExpense.amount, pendingDeleteExpense.currency)}）${spreadSuffixZh}刪除後將同步移除且無法復原。`
+              : `"${pendingDeleteExpense.title}" (${formatCurrencyAmount(pendingDeleteExpense.amount, pendingDeleteExpense.currency)})${spreadSuffixEn} will be permanently removed.`;
+          })()}
           options={[
             {
               label: lang === 'zh' ? '確認刪除' : 'Delete',

@@ -105,12 +105,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   const imageHostLabel =
     imageHostConfig.provider === 'cloudinary'
-      ? 'Cloudinary'
+      ? 'Cloudinary 原圖'
       : imageHostConfig.provider === 'r2'
-      ? 'Cloudflare R2'
+      ? 'Cloudflare R2 原圖'
       : isZh
-      ? '預設輕量 WebP'
-      : 'Default WebP';
+      ? '預設 2K WebP'
+      : 'Default 2K WebP';
 
   useEffect(() => {
     let active = true;
@@ -398,8 +398,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           header={isZh ? '雲端圖床與 AI 進階設定' : 'Image Hosting & AI (Optional)'}
           footer={
             isZh
-              ? '圖片預設以輕量 WebP（~80–150 KB）離線快取並同步；若有大量相簿或公開多人協作，可選接免費 Cloudinary 或 Cloudflare R2。自訂 Gemini Key 僅存於本機，讓純靜態部署（如 GitHub Pages）也能使用 AI 解析。'
-              : 'Photos default to compact WebP (~80–150 KB). Optionally connect Cloudinary or Cloudflare R2, or add your own Gemini API key (stored locally only) for static deployments.'
+              ? '圖片預設以 2K WebP（~300–500 KB）跨裝置同步，並在上傳裝置本機保留原始畫質。若需要跨裝置直接讀取未壓縮原圖，可連線 Google Drive 或選接免費 Cloudflare R2（10 GB 免費、零流量費）/ Cloudinary（原檔直傳）。自訂 Gemini Key 僅存於本機。'
+              : 'Photos sync as 2K WebP (~300–500 KB) while keeping lossless originals locally. Connect Google Drive, Cloudflare R2, or Cloudinary to upload and view untouched originals across devices.'
           }
         >
           <IosDisclosureRow
@@ -414,7 +414,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="grid grid-cols-3 p-1 rounded-xl bg-[#F4F4F5] dark:bg-slate-800 gap-1">
                 {(
                   [
-                    { id: 'default' as CloudImageProvider, label: isZh ? '預設 WebP' : 'Default' },
+                    { id: 'default' as CloudImageProvider, label: isZh ? '預設 2K' : 'Default 2K' },
                     { id: 'cloudinary' as CloudImageProvider, label: 'Cloudinary' },
                     { id: 'r2' as CloudImageProvider, label: 'CF R2' },
                   ] as const

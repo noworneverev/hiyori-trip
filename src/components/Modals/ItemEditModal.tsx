@@ -6,7 +6,7 @@ import {
   looksLikeGoogleMapsUrl,
   resolveGoogleMapsLink,
 } from '../../utils/geo';
-import { compressImageFile, storeImageAsMediaRef, extractMediaId, isMediaRef } from '../../utils/image';
+import { compressImageFile, storePhotoWithOriginal, extractMediaId, isMediaRef } from '../../utils/image';
 import { idbDeleteMedia } from '../../utils/indexedDb';
 import { sanitizeExternalUrl } from '../../utils/url';
 import { canUploadImages } from '../../utils/userPermissions';
@@ -295,7 +295,7 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
       const countToProcess = Math.min(files.length, remainingSlots);
       for (let i = 0; i < countToProcess; i++) {
         const url = await compressImageFile(files[i]);
-        const mediaRef = await storeImageAsMediaRef(tripId || 'local', url);
+        const mediaRef = await storePhotoWithOriginal(tripId || 'local', files[i], url);
         compressedRefs.push(mediaRef);
       }
       setMemoryPhotos((prev) => [...prev, ...compressedRefs].slice(0, 3));

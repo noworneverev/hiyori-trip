@@ -703,20 +703,33 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
       return;
     }
     triggerHaptic(8);
-    const updatedDays = trip.days.map((day) => ({
-      ...day,
-      items: day.items.map((it) => (it.id === itemId ? { ...it, completed: !it.completed } : it)),
-    }));
+    const updatedDays = trip.days.map((day) =>
+      day.dayNumber === activeDay.dayNumber
+        ? {
+            ...day,
+            items: day.items.map((it) => (it.id === itemId ? { ...it, completed: !it.completed } : it)),
+          }
+        : day
+    );
     onUpdateTrip({ ...trip, days: updatedDays, updatedAt: Date.now() });
   };
 
   const executeDeleteItem = (itemId: string) => {
     if (!canEdit) return;
     const now = Date.now();
-    const removedMemIds = (trip.memories || []).filter((m) => m.spotId === itemId).map((m) => m.id);
+    // Guard against legacy duplicate IDs across days: only tombstone & strip linked memories
+    // when no other day or wishlist still owns an item with the same ID.
+    const existsElsewhere =
+      trip.days.some(
+        (day) => day.dayNumber !== activeDay.dayNumber && day.items.some((it) => it.id === itemId)
+      ) || (trip.wishlist || []).some((w) => w.id === itemId);
+
+    const removedMemIds = existsElsewhere
+      ? []
+      : (trip.memories || []).filter((m) => m.spotId === itemId).map((m) => m.id);
     const deletedItemIds: Record<string, number> = {
       ...(trip.deletedItemIds || {}),
-      [itemId]: now,
+      ...(!existsElsewhere ? { [itemId]: now } : {}),
     };
     removedMemIds.forEach((id) => {
       deletedItemIds[id] = now;
@@ -728,12 +741,14 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
         items: day.items.filter((it) => it.id !== itemId),
       };
     });
-    const updatedMemories = (trip.memories || []).filter((m) => m.spotId !== itemId);
+    const updatedMemories = existsElsewhere
+      ? trip.memories || []
+      : (trip.memories || []).filter((m) => m.spotId !== itemId);
     const updatedTrip: Trip = {
       ...trip,
       days: updatedDays,
       memories: updatedMemories,
-      deletedItemIds,
+      deletedItemIds: Object.keys(deletedItemIds).length > 0 ? deletedItemIds : undefined,
       updatedAt: now,
     };
     onUpdateTrip(updatedTrip);

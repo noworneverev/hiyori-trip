@@ -1,28 +1,34 @@
 import { Trip } from '../types/itinerary';
-import { tryUploadToExternalImageHost } from './cloudImageHost';
+import { tryUploadFileToExternalImageHost, tryUploadToExternalImageHost } from './cloudImageHost';
 import {
   MediaRecord,
   getMemoryCachedMedia,
   idbDeleteMediaBatch,
+  idbDeleteOriginalsBatch,
   idbGetAllMediaIds,
+  idbGetAllOriginalIds,
   idbGetAllTrips,
   idbGetMedia,
+  idbGetOriginalBlob,
+  idbGetOriginalObjectUrl,
   idbSaveMedia,
+  idbSaveOriginalBlob,
   setMemoryCachedMedia,
 } from './indexedDb';
 
 /**
- * Client-side image utility for receipts, booking vouchers, spot photos, and attachments.
- * Supports single-decode EXIF orientation handling, white-canvas alpha fill, WebP-first
- * adaptive compression (< 200KB Base64 for 6,000-10,000+ photos inside Firestore 1GiB free tier),
- * optional Cloudflare R2 / Cloudinary CDN upload, content-deduplicated media:// offloading,
+ * Client-side image utility for travel photos, receipts, booking vouchers, and attachments.
+ * Supports single-decode EXIF orientation handling, white-canvas alpha fill, 2K high-detail
+ * WebP adaptive encoding (safely under Firestore 880KB sync guard), local lossless original
+ * Blob retention in IndexedDB, direct original File upload to Cloudflare R2 / Cloudinary,
  * and authoritative IndexedDB GC.
  */
 
 export const MEDIA_PREFIX = 'media://';
 const MAX_IMAGE_FILE_BYTES = 25 * 1024 * 1024; // 25MB raw upload guard
 const ALLOWED_IMAGE_EXT_REGEX = /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/i;
-const TARGET_BASE64_CHARS = 210000; // ~155 KB binary (~55% smaller than previous 350KB cap)
+const PHOTO_TARGET_BASE64_CHARS = 680000; // ~510 KB binary 2K WebP (safely under Firestore 880KB guard)
+const COMPACT_TARGET_BASE64_CHARS = 380000; // ~285 KB binary for receipts / vouchers
 
 let cachedWebpSupport: boolean | null = null;
 function supportsCanvasWebp(): boolean {
@@ -102,12 +108,13 @@ export interface CompressedImageResult {
   originalHeight: number;
 }
 
-function renderSourceToJpeg(
+function renderSourceToEncodedImage(
   source: ImageBitmap | HTMLImageElement,
   srcWidth: number,
   srcHeight: number,
   maxDimension: number,
-  initialQuality: number
+  initialQuality: number,
+  targetBase64Chars: number
 ): CompressedImageResult {
   let width = Math.max(1, srcWidth);
   let height = Math.max(1, srcHeight);
@@ -122,15 +129,17 @@ function renderSourceToJpeg(
     }
   }
 
+  const minDimension = Math.min(maxDimension, maxDimension <= 1440 ? 960 : 1440);
+  const minQuality = maxDimension <= 1440 ? 0.65 : 0.76;
+
   const canvas = document.createElement('canvas');
   let q = initialQuality;
   let dataUrl = '';
   const preferWebp = supportsCanvasWebp();
 
   try {
-    // Iterative adaptive compression ensures every photo stays crisp (~80-150KB WebP)
-    // and safely fits Firestore free-tier quotas & IndexedDB cleanly
-    for (let attempt = 0; attempt < 4; attempt++) {
+    // Gentle adaptive encoding keeps 2K photos crisp while staying safely inside Firestore's 880KB guard
+    for (let attempt = 0; attempt < 5; attempt++) {
       canvas.width = Math.max(1, width);
       canvas.height = Math.max(1, height);
       const ctx = canvas.getContext('2d');
@@ -145,18 +154,29 @@ function renderSourceToJpeg(
 
       if (preferWebp) {
         const webpUrl = canvas.toDataURL('image/webp', q);
-        const jpegUrl = webpUrl.length > TARGET_BASE64_CHARS ? canvas.toDataURL('image/jpeg', q) : '';
+        const jpegUrl = webpUrl.length > targetBase64Chars ? canvas.toDataURL('image/jpeg', q) : '';
         dataUrl = jpegUrl && jpegUrl.length < webpUrl.length ? jpegUrl : webpUrl;
       } else {
         dataUrl = canvas.toDataURL('image/jpeg', q);
       }
 
-      if (dataUrl.length <= TARGET_BASE64_CHARS || (width <= 640 && height <= 640)) {
+      if (dataUrl.length <= targetBase64Chars) {
         break;
       }
-      width = Math.max(480, Math.round(width * 0.8));
-      height = Math.max(480, Math.round(height * 0.8));
-      q = Math.max(0.55, q - 0.08);
+      if (q > minQuality) {
+        q = Math.max(minQuality, Number((q - 0.04).toFixed(2)));
+      }
+      if (Math.max(width, height) > minDimension) {
+        const nextScale = 0.88;
+        width = Math.max(minDimension, Math.round(width * nextScale));
+        height = Math.max(minDimension, Math.round(height * nextScale));
+      } else if (q <= minQuality) {
+        // Hard safety fallback so an ultra-noisy image never exceeds Firestore's 880KB limit
+        if (dataUrl.length <= 840000) break;
+        width = Math.max(960, Math.round(width * 0.85));
+        height = Math.max(960, Math.round(height * 0.85));
+        q = Math.max(0.66, Number((q - 0.05).toFixed(2)));
+      }
     }
   } finally {
     canvas.width = 0;
@@ -173,18 +193,26 @@ function renderSourceToJpeg(
 }
 
 /**
- * Single-decode image compression returning both the JPEG data URL and original dimensions
+ * Single-decode image compression returning both the WebP/JPEG data URL and original dimensions
  * (prevents double 48MP bitmap RAM spikes on iOS Safari).
  */
 export async function compressImageFileWithMeta(
   file: File,
-  maxWidth = 1200,
-  quality = 0.76
+  maxWidth = 2048,
+  quality = 0.88,
+  targetBase64Chars?: number
 ): Promise<CompressedImageResult> {
   const validationError = validateImageFile(file);
   if (validationError) {
     throw new Error(validationError);
   }
+
+  const effectiveTarget =
+    typeof targetBase64Chars === 'number' && targetBase64Chars > 0
+      ? targetBase64Chars
+      : maxWidth <= 1440
+      ? COMPACT_TARGET_BASE64_CHARS
+      : PHOTO_TARGET_BASE64_CHARS;
 
   if (typeof window !== 'undefined' && 'createImageBitmap' in window) {
     let bitmap: ImageBitmap | null = null;
@@ -194,7 +222,14 @@ export async function compressImageFileWithMeta(
       } catch {
         bitmap = await createImageBitmap(file);
       }
-      const result = renderSourceToJpeg(bitmap, bitmap.width, bitmap.height, maxWidth, quality);
+      const result = renderSourceToEncodedImage(
+        bitmap,
+        bitmap.width,
+        bitmap.height,
+        maxWidth,
+        quality,
+        effectiveTarget
+      );
       if (result.dataUrl) {
         return result;
       }
@@ -229,7 +264,14 @@ export async function compressImageFileWithMeta(
       URL.revokeObjectURL(objectUrl);
       const naturalW = img.naturalWidth || img.width;
       const naturalH = img.naturalHeight || img.height;
-      const result = renderSourceToJpeg(img, naturalW, naturalH, maxWidth, quality);
+      const result = renderSourceToEncodedImage(
+        img,
+        naturalW,
+        naturalH,
+        maxWidth,
+        quality,
+        effectiveTarget
+      );
       img.src = '';
       if (!result.dataUrl) {
         reject(new Error(`圖片「${file.name}」處理失敗，請改選其他照片。`));
@@ -244,8 +286,8 @@ export async function compressImageFileWithMeta(
 
 export const compressImageFile = async (
   file: File,
-  maxWidth = 1200,
-  quality = 0.76
+  maxWidth = 2048,
+  quality = 0.88
 ): Promise<string> => {
   const result = await compressImageFileWithMeta(file, maxWidth, quality);
   return result.dataUrl;
@@ -315,6 +357,109 @@ export async function storeImageAsMediaRef(tripId: string, dataUrl: string): Pro
   };
   await idbSaveMedia(record);
   return `${MEDIA_PREFIX}${id}`;
+}
+
+/**
+ * Stores a travel photo while preserving original quality:
+ * 1. If Cloudflare R2 or Cloudinary is configured, uploads the untouched raw File directly.
+ * 2. Otherwise saves the crisp 2K WebP for cloud sync AND retains the raw File Blob in
+ *    IndexedDB `media_originals` so opening the photo on this device renders lossless original quality.
+ */
+export async function storePhotoWithOriginal(
+  tripId: string,
+  file: File,
+  compressedDataUrl: string
+): Promise<string> {
+  if (file) {
+    const hostedOriginalUrl = await tryUploadFileToExternalImageHost(tripId, file);
+    if (hostedOriginalUrl) {
+      return hostedOriginalUrl;
+    }
+  }
+
+  if (!isInlineDataImage(compressedDataUrl)) return compressedDataUrl;
+
+  const id = createMediaId();
+  const mimeMatch = compressedDataUrl.match(/^data:([^;]+);/);
+  const mimeType = mimeMatch ? mimeMatch[1] : 'image/webp';
+  const now = Date.now();
+  const safeTripId = tripId || 'global';
+
+  await idbSaveMedia({
+    id,
+    tripId: safeTripId,
+    dataUrl: compressedDataUrl,
+    mimeType,
+    byteSize: compressedDataUrl.length,
+    createdAt: now,
+  });
+
+  if (file && file.size > 0 && file.size <= MAX_IMAGE_FILE_BYTES) {
+    try {
+      await idbSaveOriginalBlob({
+        id,
+        tripId: safeTripId,
+        blob: file,
+        mimeType: file.type || 'image/jpeg',
+        byteSize: file.size,
+        createdAt: now,
+      });
+    } catch (err) {
+      // Never block photo saving if device IndexedDB quota is tight
+      console.warn('[Media] Local original Blob save skipped:', err);
+    }
+  }
+
+  return `${MEDIA_PREFIX}${id}`;
+}
+
+export interface LocalOriginalMediaInfo {
+  url: string;
+  mimeType: string;
+  byteSize: number;
+  canDisplayInImg: boolean;
+}
+
+export async function resolveOriginalMediaObjectUrl(
+  src?: string | null
+): Promise<LocalOriginalMediaInfo | null> {
+  if (!src || !isMediaRef(src)) return null;
+  const mediaId = extractMediaId(src);
+  if (!mediaId) return null;
+  const entry = await idbGetOriginalObjectUrl(mediaId);
+  if (!entry?.url) return null;
+  const isHeic = /heic|heif/i.test(entry.mimeType);
+  return {
+    ...entry,
+    canDisplayInImg: !isHeic,
+  };
+}
+
+export async function downloadLocalOriginalMedia(
+  src: string,
+  filename: string
+): Promise<boolean> {
+  if (!src || !isMediaRef(src) || typeof document === 'undefined') return false;
+  const mediaId = extractMediaId(src);
+  const rec = await idbGetOriginalBlob(mediaId);
+  if (!rec?.blob) return false;
+
+  const blobUrl = URL.createObjectURL(rec.blob);
+  try {
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    return true;
+  } finally {
+    window.setTimeout(() => {
+      try {
+        URL.revokeObjectURL(blobUrl);
+      } catch {}
+    }, 3000);
+  }
 }
 
 export async function resolveMediaSrc(
@@ -577,8 +722,11 @@ export async function garbageCollectOrphanedMedia(
   excludeIds?: Iterable<string>
 ): Promise<number> {
   try {
-    const allIds = await idbGetAllMediaIds();
-    if (allIds.length === 0) return 0;
+    const [allIds, allOriginalIds] = await Promise.all([
+      idbGetAllMediaIds(),
+      idbGetAllOriginalIds(),
+    ]);
+    if (allIds.length === 0 && allOriginalIds.length === 0) return 0;
 
     // Combine authoritative IDB trips + caller trips (caller wins per ID) so no trip is ever missed
     const mergedById = new Map<string, Trip>();
@@ -603,7 +751,13 @@ export async function garbageCollectOrphanedMedia(
     if (orphans.length > 0) {
       await idbDeleteMediaBatch(orphans);
     }
-    return orphans.length;
+    const orphanOriginals = allOriginalIds.filter(
+      (id) => !referenced.has(id) && !orphans.includes(id)
+    );
+    if (orphanOriginals.length > 0) {
+      await idbDeleteOriginalsBatch(orphanOriginals);
+    }
+    return orphans.length + orphanOriginals.length;
   } catch (err) {
     console.warn('[Media GC] Cleanup skipped:', err);
     return 0;
@@ -624,6 +778,17 @@ export async function rebindTripMediaIds(trip: Trip, newTripId: string): Promise
       return src;
     }
     const freshRef = await storeImageAsMediaRef(newTripId, dataUrl);
+    if (isMediaRef(freshRef)) {
+      const origRec = await idbGetOriginalBlob(extractMediaId(src)).catch(() => null);
+      if (origRec?.blob) {
+        await idbSaveOriginalBlob({
+          ...origRec,
+          id: extractMediaId(freshRef),
+          tripId: newTripId,
+          createdAt: Date.now(),
+        }).catch(() => {});
+      }
+    }
     refMap.set(src, freshRef);
     return freshRef;
   };

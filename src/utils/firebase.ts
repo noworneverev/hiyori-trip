@@ -51,6 +51,7 @@ import {
 } from './image';
 import { clearAccountTripsOnLogout } from './storage';
 import { clearDriveClientCaches } from './googleDrive';
+import { ensureUniqueDayItemIds } from './itineraryOps';
 
 export function sanitizeForFirestore<T>(data: T): T {
   return JSON.parse(JSON.stringify(data));
@@ -709,7 +710,7 @@ function normalizeTripData(
   options?: { preserveLastSyncedAt?: boolean }
 ): Trip {
   const shouldStampSyncedAt = options?.preserveLastSyncedAt !== false;
-  return {
+  return ensureUniqueDayItemIds({
     id,
     ownerId: data.ownerId || fallbackOwnerId,
     ownerEmail: data.ownerEmail || undefined,
@@ -757,7 +758,7 @@ function normalizeTripData(
     lastSyncedAt: shouldStampSyncedAt ? data.lastSyncedAt || Date.now() : data.lastSyncedAt || undefined,
     createdAt: data.createdAt || Date.now(),
     updatedAt: data.updatedAt || Date.now(),
-  };
+  });
 }
 
 // 6. User Tombstones Helpers
@@ -1432,14 +1433,17 @@ export function subscribeCollaborativeTrip(
   );
 }
 
-// Smart ID-level merger with sub-item deletion tombstones
+// Smart ID-level merger with sub-item deletion tombstones and move/swap awareness
 export function mergeTrips(local: Trip, remote: Trip): Trip {
-  if (!remote) return local;
-  if (!local) return remote;
+  if (!remote) return ensureUniqueDayItemIds(local);
+  if (!local) return ensureUniqueDayItemIds(remote);
 
-  const isRemoteNewer = (remote.updatedAt || 0) > (local.updatedAt || 0);
-  const newer = isRemoteNewer ? remote : local;
-  const older = isRemoteNewer ? local : remote;
+  const cleanLocal = ensureUniqueDayItemIds(local);
+  const cleanRemote = ensureUniqueDayItemIds(remote);
+
+  const isRemoteNewer = (cleanRemote.updatedAt || 0) > (cleanLocal.updatedAt || 0);
+  const newer = isRemoteNewer ? cleanRemote : cleanLocal;
+  const older = isRemoteNewer ? cleanLocal : cleanRemote;
 
   // Combine deletion tombstones (keep latest deletion timestamp per ID, bounded to 400)
   const combinedDeleted: Record<string, number> = {
@@ -1455,38 +1459,46 @@ export function mergeTrips(local: Trip, remote: Trip): Trip {
   const deletedMap = Object.fromEntries(boundedDeletedEntries);
   const isDeleted = (id: string) => Boolean(deletedMap[id]);
 
-  // Merge days & day items by ID first (falling back to dayNumber), honoring tombstones
+  // Global index of every itinerary/wishlist item ID placed anywhere in `newer`.
+  // Prevents day swaps, cross-day moves, and wishlist stashes from resurrecting duplicates on their old day!
+  const newerPlacedIds = new Set<string>();
+  (newer.days || []).forEach((d) => {
+    (d.items || []).forEach((it) => {
+      if (it?.id && !isDeleted(it.id)) newerPlacedIds.add(it.id);
+    });
+  });
+  (newer.wishlist || []).forEach((w) => {
+    if (w?.id && !isDeleted(w.id)) newerPlacedIds.add(w.id);
+  });
+
+  // Track globally claimed IDs during assembly so no item ID can ever appear twice across days or wishlist
+  const claimedItemIds = new Set<string>();
+
+  // Merge days & day items by ID first (falling back to dayNumber), honoring tombstones and moves/swaps
   const mergedDays = (newer.days || []).map((newerDay) => {
     const olderDay =
       (older.days || []).find((d) => d.id && newerDay.id && d.id === newerDay.id) ||
       (older.days || []).find((d) => d.dayNumber === newerDay.dayNumber);
-    if (!olderDay) {
-      return {
-        ...newerDay,
-        items: (newerDay.items || []).filter((it) => !isDeleted(it.id)),
-      };
+
+    const mergedItems: typeof newerDay.items = [];
+    for (const item of newerDay.items || []) {
+      if (!item?.id || isDeleted(item.id) || claimedItemIds.has(item.id)) continue;
+      claimedItemIds.add(item.id);
+      mergedItems.push(item);
     }
 
-    const olderItemMap = new Map((olderDay.items || []).map((item) => [item.id, item]));
-    const mergedItems = (newerDay.items || []).filter((it) => !isDeleted(it.id));
-
-    for (const [id, olderItem] of olderItemMap.entries()) {
-      if (isDeleted(id)) continue;
-      const idx = mergedItems.findIndex((it) => it.id === id);
-      if (idx >= 0) {
-        const newerItem = mergedItems[idx];
-        // Respect newerItem.memoryPhotos directly so explicitly removed spot photos do not resurrect
-        mergedItems[idx] = {
-          ...olderItem,
-          ...newerItem,
-        };
-      } else {
+    if (olderDay) {
+      for (const olderItem of olderDay.items || []) {
+        if (!olderItem?.id) continue;
+        if (isDeleted(olderItem.id)) continue;
+        // If `newer` placed this item on ANY day or in wishlist (swap/move/stash), do not resurrect it here!
+        if (newerPlacedIds.has(olderItem.id) || claimedItemIds.has(olderItem.id)) continue;
+        claimedItemIds.add(olderItem.id);
         mergedItems.push(olderItem);
       }
     }
 
     return {
-      ...olderDay,
       ...newerDay,
       items: mergedItems,
     };
@@ -1542,14 +1554,18 @@ export function mergeTrips(local: Trip, remote: Trip): Trip {
   });
   const mergedMemories = Array.from(memoryMap.values());
 
-  // Merge wishlist items by ID honoring tombstones
-  const wishlistMap = new Map(
-    (older.wishlist || []).filter((w) => !isDeleted(w.id)).map((w) => [w.id, w])
-  );
-  (newer.wishlist || []).forEach((w) => {
-    if (!isDeleted(w.id)) wishlistMap.set(w.id, w);
-  });
-  const mergedWishlist = Array.from(wishlistMap.values());
+  // Merge wishlist items by ID honoring tombstones and day promotions (never duplicate an item already scheduled on a day)
+  const mergedWishlist: NonNullable<Trip['wishlist']> = [];
+  for (const w of newer.wishlist || []) {
+    if (!w?.id || isDeleted(w.id) || claimedItemIds.has(w.id)) continue;
+    claimedItemIds.add(w.id);
+    mergedWishlist.push(w);
+  }
+  for (const w of older.wishlist || []) {
+    if (!w?.id || isDeleted(w.id) || newerPlacedIds.has(w.id) || claimedItemIds.has(w.id)) continue;
+    claimedItemIds.add(w.id);
+    mergedWishlist.push(w);
+  }
 
   // Merge bookings by ID honoring tombstones
   const bookingMap = new Map(

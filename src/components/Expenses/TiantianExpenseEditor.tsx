@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useLayoutEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import {
   Calendar,
   ChevronLeft,
@@ -41,6 +41,13 @@ import {
   getAccountLabel,
   resolveExpenseCategoryMeta,
 } from './expenseMeta';
+import {
+  formatSpreadSummary,
+  generateConsecutiveDates,
+  generateDateRange,
+  normalizeExpenseDateKey,
+  normalizeSpreadDates,
+} from '../../utils/expenseAmortization';
 
 export interface TiantianExpenseDraft {
   date: string;
@@ -54,6 +61,7 @@ export interface TiantianExpenseDraft {
   tags: string[];
   receiptImages: string[];
   description: string;
+  spreadDates?: string[];
 }
 
 export const formatExpenseDescriptionDraft = (title?: string, notes?: string): string => {
@@ -216,7 +224,7 @@ interface TiantianExpenseEditorProps {
   onPickerActiveChange?: (isSubPickerOpen: boolean) => void;
 }
 
-type PickerPanel = 'none' | 'date' | 'currency' | 'category' | 'account' | 'member' | 'tags';
+type PickerPanel = 'none' | 'date' | 'spread' | 'currency' | 'category' | 'account' | 'member' | 'tags';
 
 export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
   trip,
@@ -268,7 +276,11 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
     };
   }, [activePicker, onPickerActiveChange]);
 
-  useLayoutEffect(() => {
+  const prevFocusTriggerRef = useRef(focusTrigger);
+  useEffect(() => {
+    const isSubsequentEntry = prevFocusTriggerRef.current !== focusTrigger;
+    prevFocusTriggerRef.current = focusTrigger;
+
     setActivePicker('none');
     setConfirmingDelete(false);
     setShowNewCatInput(false);
@@ -278,6 +290,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
     setDeletingCatKey(null);
     setNewTagInput('');
     setNewMemberName('');
+
     const focusAmount = () => {
       const el = amountInputRef.current;
       if (!el) return;
@@ -291,13 +304,22 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
         } catch {}
       }
     };
-    // Synchronous focus inside commit preserves iOS Safari user-gesture keyboard activation
-    focusAmount();
-    const raf = window.requestAnimationFrame(focusAmount);
-    const t = window.setTimeout(focusAmount, 80);
+
+    // Only auto-focus on desktop fine-pointer devices or after the sheet is already open ("再記一筆").
+    // Avoids triggering the mobile software keyboard mid-slide animation (which causes visualViewport jank).
+    const isFinePointer =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
+
+    if (isSubsequentEntry) {
+      focusAmount();
+      return;
+    }
+    if (!isFinePointer) return;
+
+    const timer = window.setTimeout(focusAmount, 190);
     return () => {
-      window.cancelAnimationFrame(raf);
-      window.clearTimeout(t);
+      window.clearTimeout(timer);
     };
   }, [focusTrigger]);
 
@@ -572,6 +594,60 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
     return (trip.days || []).find((d) => (d.date || '').slice(0, 10) === target);
   }, [trip.days, draft.date]);
 
+  const normalizedSpreadDates = useMemo(
+    () => normalizeSpreadDates(draft.spreadDates),
+    [draft.spreadDates]
+  );
+  const spreadSummaryText = useMemo(
+    () => formatSpreadSummary(normalizedSpreadDates, trip.days),
+    [normalizedSpreadDates, trip.days]
+  );
+  const spreadDailyOriginal =
+    normalizedSpreadDates.length >= 2 && parsedAmount > 0
+      ? Math.round((parsedAmount / normalizedSpreadDates.length) * Math.pow(10, currencyDecimals)) /
+        Math.pow(10, currencyDecimals)
+      : 0;
+
+  const tripDayDates = useMemo(
+    () =>
+      (trip.days || [])
+        .map((d) => normalizeExpenseDateKey(d.date))
+        .filter((d): d is string => Boolean(d)),
+    [trip.days]
+  );
+
+  const handleToggleSpreadEnabled = (nextEnabled: boolean) => {
+    if (!nextEnabled) {
+      onChangeDraft((prev) => ({ ...prev, spreadDates: [] }));
+      return;
+    }
+    const anchor = normalizeExpenseDateKey(draft.date) || tripDayDates[0] || todayStr;
+    const defaultDates =
+      tripDayDates.length >= 2 && tripDayDates.includes(anchor)
+        ? tripDayDates.slice(
+            tripDayDates.indexOf(anchor),
+            Math.min(tripDayDates.length, tripDayDates.indexOf(anchor) + 2)
+          )
+        : generateConsecutiveDates(anchor, 2);
+    const resolved = defaultDates.length >= 2 ? defaultDates : generateConsecutiveDates(anchor, 2);
+    onChangeDraft((prev) => ({ ...prev, spreadDates: resolved }));
+  };
+
+  const handleToggleSpreadDay = (dateStr: string) => {
+    const norm = normalizeExpenseDateKey(dateStr);
+    if (!norm) return;
+    onChangeDraft((prev) => {
+      const current = Array.from(
+        new Set((prev.spreadDates || []).map(normalizeExpenseDateKey).filter(Boolean))
+      );
+      const exists = current.includes(norm);
+      const next = exists
+        ? current.filter((d) => d !== norm)
+        : [...current, norm].sort((a, b) => a.localeCompare(b));
+      return { ...prev, spreadDates: next };
+    });
+  };
+
   const memberSummaryText = useMemo(() => {
     if (!isSplitMode) return '個人獨旅';
     if (draft.isPersonal) return '個人私用 · 不分攤';
@@ -650,6 +726,191 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                     }}
                   />
                 ))}
+              </IosInsetGroup>
+            </div>
+          </>
+        )}
+
+        {activePicker === 'spread' && (
+          <>
+            <IosNavBar
+              title="天數平攤"
+              subtitle={
+                normalizedSpreadDates.length >= 2
+                  ? `已選 ${normalizedSpreadDates.length} 天`
+                  : '單日計入'
+              }
+              leftLabel="返回"
+              leftIcon={<ChevronLeft className="w-4 h-4" />}
+              onLeftClick={() => setActivePicker('none')}
+              rightLabel="完成"
+              onRightClick={() => setActivePicker('none')}
+            />
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y p-4 space-y-5 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))]">
+              <IosInsetGroup
+                footer={
+                  normalizedSpreadDates.length >= 2 && parsedAmount > 0
+                    ? `總額 ${formatCurrencyAmount(parsedAmount, draft.currency)} ÷ ${normalizedSpreadDates.length} 天 ＝ 日均 ${formatCurrencyAmount(spreadDailyOriginal, draft.currency)}（總花費、現金餘額與分帳仍計為一筆）`
+                    : '適用住宿、多日交通周遊券、網卡或租車等跨日費用，於每日統計與日曆平均分攤。'
+                }
+              >
+                <IosToggleRow
+                  label="啟用多日平攤"
+                  subtitle="按選定天數平均分攤至每日花費"
+                  checked={(draft.spreadDates || []).length >= 2}
+                  onChange={handleToggleSpreadEnabled}
+                />
+              </IosInsetGroup>
+
+              <IosInsetGroup header="快速套用">
+                <div className="px-4 py-3 flex flex-wrap items-center gap-2">
+                  {tripDayDates.length >= 2 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onChangeDraft((prev) => ({ ...prev, spreadDates: [...tripDayDates] }))
+                      }
+                      className={`min-h-[34px] px-3 py-1 rounded-lg border text-xs font-medium transition cursor-pointer ${
+                        normalizedSpreadDates.length === tripDayDates.length &&
+                        tripDayDates.every((d) => normalizedSpreadDates.includes(d))
+                          ? 'bg-zinc-900 dark:bg-zinc-100 border-zinc-900 dark:border-zinc-100 text-white dark:text-zinc-950 font-semibold'
+                          : 'bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 hover:border-zinc-400'
+                      }`}
+                    >
+                      全行程 ({tripDayDates.length} 天)
+                    </button>
+                  )}
+                  {[2, 3, 4, 5, 7].map((n) => {
+                    const anchor = normalizeExpenseDateKey(draft.date) || tripDayDates[0] || todayStr;
+                    const preset = generateConsecutiveDates(anchor, n);
+                    const isActive =
+                      normalizedSpreadDates.length === preset.length &&
+                      preset.every((d, i) => normalizedSpreadDates[i] === d);
+                    return (
+                      <button
+                        key={n}
+                        type="button"
+                        onClick={() =>
+                          onChangeDraft((prev) => ({ ...prev, spreadDates: preset }))
+                        }
+                        className={`min-h-[34px] px-3 py-1 rounded-lg border text-xs font-mono tabular-nums transition cursor-pointer ${
+                          isActive
+                            ? 'bg-zinc-900 dark:bg-zinc-100 border-zinc-900 dark:border-zinc-100 text-white dark:text-zinc-950 font-semibold'
+                            : 'bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 hover:border-zinc-400'
+                        }`}
+                      >
+                        連 {n} 天
+                      </button>
+                    );
+                  })}
+                  {(draft.spreadDates || []).length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => onChangeDraft((prev) => ({ ...prev, spreadDates: [] }))}
+                      className="min-h-[34px] px-2.5 py-1 rounded-lg text-xs text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 transition cursor-pointer"
+                    >
+                      恢復單日
+                    </button>
+                  )}
+                </div>
+              </IosInsetGroup>
+
+              {trip.days && trip.days.length > 0 && (
+                <IosInsetGroup
+                  header="點選行程天數（可複選任意天）"
+                  headerRight={
+                    tripDayDates.length >= 2 ? (() => {
+                      const isAllTripDaysSelected =
+                        normalizedSpreadDates.length === tripDayDates.length &&
+                        tripDayDates.every((d) => normalizedSpreadDates.includes(d));
+                      return (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onChangeDraft((prev) => ({
+                              ...prev,
+                              spreadDates: isAllTripDaysSelected ? [] : [...tripDayDates],
+                            }))
+                          }
+                          className="text-zinc-700 dark:text-zinc-300 text-[11px] font-semibold hover:underline cursor-pointer"
+                        >
+                          {isAllTripDaysSelected ? '清除' : '全選'}
+                        </button>
+                      );
+                    })() : undefined
+                  }
+                >
+                  {trip.days.map((d) => {
+                    const normDate = normalizeExpenseDateKey(d.date);
+                    const isSelected = Boolean(
+                      normDate && (draft.spreadDates || []).includes(normDate)
+                    );
+                    return (
+                      <IosCheckmarkRow
+                        key={d.id || `day-${d.dayNumber}`}
+                        label={`Day ${d.dayNumber}`}
+                        subtitle={d.theme}
+                        trailingMeta={
+                          <span className="text-[11px] font-mono tabular-nums text-slate-400">
+                            {(d.date || '').slice(5).replace('-', '/')}
+                          </span>
+                        }
+                        selected={isSelected}
+                        onSelect={() => handleToggleSpreadDay(d.date)}
+                      />
+                    );
+                  })}
+                </IosInsetGroup>
+              )}
+
+              <IosInsetGroup header="自訂連續區間">
+                {(() => {
+                  const rangeStart =
+                    normalizedSpreadDates[0] || normalizeExpenseDateKey(draft.date) || todayStr;
+                  const rangeEnd =
+                    normalizedSpreadDates[normalizedSpreadDates.length - 1] || rangeStart;
+                  return (
+                    <>
+                      <div className="px-4 py-2.5 flex items-center justify-between gap-3 min-h-[48px]">
+                        <span className="text-sm sm:text-xs font-semibold text-slate-700 dark:text-slate-300">
+                          起始日
+                        </span>
+                        <input
+                          type="date"
+                          value={rangeStart}
+                          onChange={(e) => {
+                            const nextStart = e.target.value;
+                            if (!nextStart) return;
+                            const endCandidate = rangeEnd >= nextStart ? rangeEnd : nextStart;
+                            const nextDates =
+                              endCandidate > nextStart
+                                ? generateDateRange(nextStart, endCandidate)
+                                : generateConsecutiveDates(nextStart, 2);
+                            onChangeDraft((prev) => ({ ...prev, spreadDates: nextDates }));
+                          }}
+                          className="bg-transparent text-right text-[16px] sm:text-xs font-mono tabular-nums font-semibold text-slate-900 dark:text-white outline-none"
+                        />
+                      </div>
+                      <div className="px-4 py-2.5 flex items-center justify-between gap-3 min-h-[48px]">
+                        <span className="text-sm sm:text-xs font-semibold text-slate-700 dark:text-slate-300">
+                          結束日
+                        </span>
+                        <input
+                          type="date"
+                          value={rangeEnd}
+                          min={rangeStart}
+                          onChange={(e) => {
+                            const nextEnd = e.target.value;
+                            if (!nextEnd) return;
+                            const nextDates = generateDateRange(rangeStart, nextEnd);
+                            onChangeDraft((prev) => ({ ...prev, spreadDates: nextDates }));
+                          }}
+                          className="bg-transparent text-right text-[16px] sm:text-xs font-mono tabular-nums font-semibold text-slate-900 dark:text-white outline-none"
+                        />
+                      </div>
+                    </>
+                  );
+                })()}
               </IosInsetGroup>
             </div>
           </>
@@ -1294,7 +1555,6 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                 type="text"
                 inputMode="decimal"
                 enterKeyHint="done"
-                autoFocus
                 autoComplete="off"
                 autoCorrect="off"
                 spellCheck={false}
@@ -1429,6 +1689,34 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                 · 今天
               </span>
             ) : null}
+          </div>
+          <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+        </button>
+
+        {/* 2.5 天數平攤（多日交通券 / 住宿 / 網卡等跨日費用） */}
+        <button
+          type="button"
+          onClick={() => setActivePicker('spread')}
+          className="w-full min-h-[50px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 hover:bg-[#FAFAFA] dark:hover:bg-slate-800/40 transition text-left cursor-pointer"
+        >
+          <span className="w-20 shrink-0 text-xs font-semibold text-slate-500 dark:text-slate-400">
+            天數平攤
+          </span>
+          <div className="flex-1 min-w-0 flex items-center justify-end gap-1.5 text-right">
+            {normalizedSpreadDates.length >= 2 ? (
+              <div className="min-w-0">
+                <span className="text-xs sm:text-sm font-semibold text-zinc-950 dark:text-white block truncate">
+                  {spreadSummaryText}
+                </span>
+                {spreadDailyOriginal > 0 && (
+                  <span className="text-[11px] font-mono tabular-nums text-zinc-500 dark:text-zinc-400 block">
+                    日均 {formatCurrencyAmount(spreadDailyOriginal, draft.currency)}
+                  </span>
+                )}
+              </div>
+            ) : (
+              <span className="text-xs text-slate-400 dark:text-slate-500">單日計入</span>
+            )}
           </div>
           <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
         </button>
@@ -1656,7 +1944,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
               )}
             </>
           ) : (
-            <div className="w-full flex items-center gap-2.5">
+            <div className="w-full grid grid-cols-2 gap-2.5">
               <button
                 type="button"
                 disabled={!canEdit || parsedAmount <= 0}
@@ -1664,21 +1952,19 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                   onSave(true);
                   amountInputRef.current?.focus({ preventScroll: true });
                 }}
-                className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl border border-teal-700 dark:border-teal-500 text-teal-800 dark:text-teal-300 bg-white dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/40 disabled:opacity-40 text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer transition active:scale-98"
+                className="min-h-[46px] px-3.5 py-2.5 rounded-xl border border-zinc-300 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800 disabled:opacity-40 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition active:scale-98"
               >
                 <Plus className="w-4 h-4" />
-                <span>儲存並再記一筆</span>
+                <span>{lang === 'zh' || lang === 'zh-CN' ? '再記一筆' : 'Save & Add'}</span>
               </button>
-              {!hideFooterSaveCancel && (
-                <button
-                  type="submit"
-                  disabled={!canEdit || parsedAmount <= 0}
-                  className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white disabled:opacity-40 text-white dark:text-zinc-950 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition active:scale-98"
-                >
-                  <Check className="w-4 h-4" />
-                  <span>儲存</span>
-                </button>
-              )}
+              <button
+                type="submit"
+                disabled={!canEdit || parsedAmount <= 0}
+                className="min-h-[46px] px-3.5 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white disabled:opacity-40 text-white dark:text-zinc-950 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition active:scale-98"
+              >
+                <Check className="w-4 h-4" />
+                <span>{lang === 'zh' || lang === 'zh-CN' ? '直接儲存' : 'Save'}</span>
+              </button>
             </div>
           )}
         </div>

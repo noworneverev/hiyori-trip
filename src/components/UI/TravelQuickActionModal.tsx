@@ -9,6 +9,7 @@ import { MediaImage } from './MediaImage';
 import { IosModalSheet, IosNavBar } from './IosPrimitives';
 import { useModalLayer } from '../../hooks/useModalHistory';
 import { convertAmount, CURRENCY_MAP, detectTripCurrency } from '../../utils/currency';
+import { normalizeSpreadDates } from '../../utils/expenseAmortization';
 import {
   TiantianExpenseEditor,
   TiantianExpenseDraft,
@@ -62,6 +63,7 @@ export const TravelQuickActionModal: React.FC<TravelQuickActionModalProps> = ({
     tags: [],
     receiptImages: [],
     description: '',
+    spreadDates: [],
   }));
 
   const [isCompressingReceipts, setIsCompressingReceipts] = useState(false);
@@ -190,6 +192,8 @@ export const TravelQuickActionModal: React.FC<TravelQuickActionModalProps> = ({
 
     draft.receiptImages.forEach((ref) => persistedReceiptsRef.current.add(ref));
 
+    const normalizedSpread = normalizeSpreadDates(draft.spreadDates);
+
     const newExpense: ExpenseItem = {
       id: `exp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       title: finalTitle,
@@ -202,6 +206,7 @@ export const TravelQuickActionModal: React.FC<TravelQuickActionModalProps> = ({
       convertedAmount: convertAmount(parsedAmount, draft.currency, trip.currency || defaultTripCurrency, trip.customExchangeRates),
       notes: finalNotes,
       tags: draft.tags.length > 0 ? draft.tags : undefined,
+      spreadDates: normalizedSpread.length >= 2 ? normalizedSpread : undefined,
       receiptImages: draft.receiptImages.length > 0 ? draft.receiptImages : undefined,
       receiptImage: draft.receiptImages.length > 0 ? draft.receiptImages[0] : undefined,
       paidBy: isSplitMode ? (draft.paidBy || splitMembersList[0] || '我') : undefined,
@@ -230,6 +235,7 @@ export const TravelQuickActionModal: React.FC<TravelQuickActionModalProps> = ({
         description: '',
         receiptImages: [],
         tags: [],
+        spreadDates: [],
       }));
       setFocusTrigger((v) => v + 1);
     } else {

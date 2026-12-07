@@ -193,25 +193,102 @@ export function stashSpotToWishlist(
 }
 
 /**
+ * Deterministically repairs any corrupted duplicate ItineraryItem IDs across days/wishlist
+ * (e.g. from older swap/sync bugs) without dropping user spots.
+ * Returns the original `trip` reference unchanged when all IDs are already unique.
+ */
+export function ensureUniqueDayItemIds(trip: Trip): Trip {
+  if (!trip || !Array.isArray(trip.days)) return trip;
+
+  const seenIds = new Set<string>();
+  let hasDuplicate = false;
+
+  for (const day of trip.days) {
+    for (const item of day.items || []) {
+      if (!item?.id) {
+        hasDuplicate = true;
+        continue;
+      }
+      if (seenIds.has(item.id)) {
+        hasDuplicate = true;
+      } else {
+        seenIds.add(item.id);
+      }
+    }
+  }
+  for (const w of trip.wishlist || []) {
+    if (!w?.id || seenIds.has(w.id)) {
+      hasDuplicate = true;
+    } else {
+      seenIds.add(w.id);
+    }
+  }
+
+  if (!hasDuplicate) return trip;
+
+  const claimed = new Set<string>();
+  const allocUniqueId = (baseId: string, scopeTag: string): string => {
+    const cleanBase = baseId || `item-${scopeTag}`;
+    if (!claimed.has(cleanBase)) {
+      claimed.add(cleanBase);
+      return cleanBase;
+    }
+    let candidate = `${cleanBase}__${scopeTag}`;
+    let counter = 2;
+    while (claimed.has(candidate)) {
+      candidate = `${cleanBase}__${scopeTag}_${counter}`;
+      counter++;
+    }
+    claimed.add(candidate);
+    return candidate;
+  };
+
+  const nextDays = trip.days.map((day, dIdx) => ({
+    ...day,
+    items: (day.items || []).map((item, iIdx) => {
+      const nextId = allocUniqueId(item.id, `d${day.dayNumber || dIdx + 1}_${iIdx}`);
+      return nextId === item.id ? item : { ...item, id: nextId };
+    }),
+  }));
+
+  const nextWishlist = Array.isArray(trip.wishlist)
+    ? trip.wishlist.map((item, wIdx) => {
+        const nextId = allocUniqueId(item.id, `w${wIdx}`);
+        return nextId === item.id ? item : { ...item, id: nextId };
+      })
+    : trip.wishlist;
+
+  return {
+    ...trip,
+    days: nextDays,
+    ...(nextWishlist !== undefined ? { wishlist: nextWishlist } : {}),
+  };
+}
+
+/**
  * Swaps the entire schedule (`theme`, `notes`, `items`) between two days while keeping
  * each day's own calendar `date`, `dayNumber`, and `id` intact, and keeping linked memories aligned.
  */
 export function swapTripDays(trip: Trip, dayNumA: number, dayNumB: number): Trip | null {
   if (dayNumA === dayNumB) return null;
-  const dayA = trip.days.find((d) => d.dayNumber === dayNumA);
-  const dayB = trip.days.find((d) => d.dayNumber === dayNumB);
+  const sanitized = ensureUniqueDayItemIds(trip);
+  const dayA = sanitized.days.find((d) => d.dayNumber === dayNumA);
+  const dayB = sanitized.days.find((d) => d.dayNumber === dayNumB);
   if (!dayA || !dayB) return null;
 
   const spotIdsA = new Set(dayA.items.map((it) => it.id));
   const spotIdsB = new Set(dayB.items.map((it) => it.id));
 
-  const updatedDays = trip.days.map((d) => {
+  const clonedItemsA = dayA.items.map((it) => ({ ...it }));
+  const clonedItemsB = dayB.items.map((it) => ({ ...it }));
+
+  const updatedDays = sanitized.days.map((d) => {
     if (d.dayNumber === dayNumA) {
       return {
         ...d,
         theme: dayB.theme,
         notes: dayB.notes,
-        items: dayB.items,
+        items: clonedItemsB,
       };
     }
     if (d.dayNumber === dayNumB) {
@@ -219,13 +296,13 @@ export function swapTripDays(trip: Trip, dayNumA: number, dayNumB: number): Trip
         ...d,
         theme: dayA.theme,
         notes: dayA.notes,
-        items: dayA.items,
+        items: clonedItemsA,
       };
     }
     return d;
   });
 
-  const updatedMemories = (trip.memories || []).map((m) => {
+  const updatedMemories = (sanitized.memories || []).map((m) => {
     if (m.spotId && spotIdsA.has(m.spotId)) {
       return { ...m, dayNumber: dayNumB, date: dayB.date };
     }
@@ -236,7 +313,7 @@ export function swapTripDays(trip: Trip, dayNumA: number, dayNumB: number): Trip
   });
 
   return {
-    ...trip,
+    ...sanitized,
     days: updatedDays,
     memories: updatedMemories,
     updatedAt: Date.now(),

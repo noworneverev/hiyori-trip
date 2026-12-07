@@ -41,12 +41,27 @@ export function useVisualViewport(enabled: boolean = true): VisualViewportMetric
         // vv.offsetTop increases to match the keyboard height while the keyboard is STILL open!
         const occludedHeight = Math.max(0, Math.round(layoutHeight - vv.height * scale));
         const isKeyboardOpen = occludedHeight > 110;
-        setMetrics({
-          height: visibleHeight,
-          offsetTop,
-          keyboardInset: isKeyboardOpen ? occludedHeight : 0,
-          isKeyboardOpen,
-        });
+        const next: VisualViewportMetrics = isKeyboardOpen
+          ? {
+              height: visibleHeight,
+              offsetTop,
+              keyboardInset: occludedHeight,
+              isKeyboardOpen: true,
+            }
+          : {
+              height: null,
+              offsetTop: 0,
+              keyboardInset: 0,
+              isKeyboardOpen: false,
+            };
+        setMetrics((prev) =>
+          prev.isKeyboardOpen === next.isKeyboardOpen &&
+          prev.height === next.height &&
+          prev.offsetTop === next.offsetTop &&
+          prev.keyboardInset === next.keyboardInset
+            ? prev
+            : next
+        );
       });
     };
 

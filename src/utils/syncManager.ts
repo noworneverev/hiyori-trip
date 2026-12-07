@@ -592,6 +592,10 @@ export function mergeTrips(
         tripsToUpload.push(mergedTrip);
       } else if (cloudUpdated > localUpdated) {
         mergedMap.set(lTrip.id, existing);
+      } else if (lastSynced > 0 && cloudUpdated <= lastSynced) {
+        // Cloud has not changed since our last sync; local is a strict fast-forward (preserves swaps/moves cleanly)
+        mergedMap.set(lTrip.id, lTrip);
+        tripsToUpload.push(lTrip);
       } else {
         const mergedTrip = mergeSingleTrip(lTrip, existing);
         mergedMap.set(lTrip.id, mergedTrip);

@@ -105,6 +105,96 @@ function dataUrlToBlob(dataUrl: string): Blob {
 }
 
 /**
+ * Returns a fast grid-optimized URL for photo wall thumbnails when hosted on Cloudinary,
+ * while preserving full untouched resolution for Lightbox viewing and all other hosts.
+ */
+export function getPhotoWallSrc(src?: string): string {
+  if (!src) return '';
+  if (src.includes('res.cloudinary.com/') && src.includes('/upload/f_auto,q_auto:best/')) {
+    return src.replace('/upload/f_auto,q_auto:best/', '/upload/f_auto,q_auto:good,w_1200,c_limit/');
+  }
+  return src;
+}
+
+/**
+ * Attempts to upload the untouched original File directly to the configured external cloud host
+ * (Cloudinary or Cloudflare R2 Worker) with ZERO client-side downscaling or recompression.
+ * Returns a public full-resolution HTTPS URL on success, or null if unconfigured / offline / failed.
+ */
+export async function tryUploadFileToExternalImageHost(
+  tripId: string,
+  file: File
+): Promise<string | null> {
+  if (!file) return null;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return null;
+  }
+  const config = getCloudImageHostConfig();
+  if (!isExternalCloudImageHostReady(config)) {
+    return null;
+  }
+
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 45000);
+
+  try {
+    if (config.provider === 'cloudinary') {
+      const formData = new FormData();
+      formData.append('file', file, file.name || `hiyori_${Date.now()}.jpg`);
+      formData.append('upload_preset', config.cloudinaryUploadPreset);
+      formData.append('folder', `hiyori-trip/${(tripId || 'local').replace(/[^a-zA-Z0-9_-]/g, '')}`);
+
+      const endpoint = `https://api.cloudinary.com/v1_1/${encodeURIComponent(config.cloudinaryCloudName)}/image/upload`;
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        body: formData,
+        signal: controller.signal,
+      });
+      if (!res.ok) return null;
+      const payload = await res.json();
+      if (typeof payload?.secure_url === 'string' && payload.secure_url.startsWith('https://')) {
+        // Keep full original dimensions; let Cloudinary serve optimal lossless/high-quality format
+        return payload.secure_url.replace('/upload/', '/upload/f_auto,q_auto:best/');
+      }
+      return null;
+    }
+
+    if (config.provider === 'r2') {
+      const safeName = file.name || `hiyori_${Date.now()}.jpg`;
+      const formData = new FormData();
+      formData.append('file', file, safeName);
+      formData.append('tripId', tripId || 'local');
+
+      const headers: Record<string, string> = {};
+      if (config.r2AuthToken) {
+        headers['Authorization'] = `Bearer ${config.r2AuthToken}`;
+      }
+
+      const res = await fetch(config.r2UploadEndpoint, {
+        method: 'POST',
+        headers,
+        body: formData,
+        signal: controller.signal,
+      });
+      if (!res.ok) return null;
+      const payload = await res.json().catch(() => null);
+      const url = payload?.url || payload?.publicUrl || payload?.secure_url;
+      if (typeof url === 'string' && /^https?:\/\//i.test(url)) {
+        return url;
+      }
+      return null;
+    }
+
+    return null;
+  } catch (err) {
+    console.warn('[CloudImageHost] Original file upload failed, falling back to local media ref:', err);
+    return null;
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+/**
  * Attempts to upload a compressed image dataUrl to the configured external cloud host
  * (Cloudinary or Cloudflare R2 Worker). Returns a public HTTPS URL on success,
  * or null if unconfigured / offline / upload fails (allowing seamless local+Firestore fallback).
@@ -140,8 +230,7 @@ export async function tryUploadToExternalImageHost(
       if (!res.ok) return null;
       const payload = await res.json();
       if (typeof payload?.secure_url === 'string' && payload.secure_url.startsWith('https://')) {
-        // Inject Cloudinary automatic format & quality optimization for fast mobile loading
-        return payload.secure_url.replace('/upload/', '/upload/f_auto,q_auto,w_1440,c_limit/');
+        return payload.secure_url.replace('/upload/', '/upload/f_auto,q_auto:good/');
       }
       return null;
     }

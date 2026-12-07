@@ -124,7 +124,7 @@ export const IosModalSheet: React.FC<IosModalSheetProps> = ({
   const content = (
     <div
       style={dynamicContainerStyle}
-      className={`fixed inset-0 ${zIndexClass} flex items-end sm:items-center justify-center bg-slate-950/55 backdrop-blur-[3px] px-0 sm:px-4 pt-[max(0.75rem,env(safe-area-inset-top,0px))] pb-0 sm:pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] touch-none overscroll-none overflow-hidden animate-in fade-in duration-150`}
+      className={`fixed inset-0 ${zIndexClass} flex items-end sm:items-center justify-center bg-black/45 dark:bg-black/65 px-0 sm:px-4 pt-[max(0.75rem,env(safe-area-inset-top,0px))] pb-0 sm:pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] touch-none overscroll-none overflow-hidden animate-in fade-in duration-150`}
       onClick={() => {
         if (!disableBackdropClose) onClose();
       }}
@@ -135,12 +135,12 @@ export const IosModalSheet: React.FC<IosModalSheetProps> = ({
       <div
         ref={sheetRef}
         style={dynamicSheetStyle}
-        className={`w-full ${maxWidthClass} ${bgSurfaceClass} rounded-t-[28px] sm:rounded-3xl shadow-2xl border-t sm:border border-[#E4E4E7] dark:border-slate-800 text-slate-800 dark:text-slate-100 flex flex-col ${
+        className={`w-full ${maxWidthClass} ${bgSurfaceClass} rounded-t-[24px] sm:rounded-2xl shadow-xl border-t sm:border border-[#E4E4E7] dark:border-slate-800 text-slate-800 dark:text-slate-100 flex flex-col will-change-transform [contain:layout_style] ${
           fullHeightOnMobile ? 'h-[92dvh] sm:h-[90dvh]' : 'max-h-[92dvh] sm:max-h-[90dvh]'
         } overflow-hidden ${
           isDraggingSheet
             ? ''
-            : 'animate-in slide-in-from-bottom sm:fade-in sm:zoom-in-95 duration-250'
+            : 'animate-in slide-in-from-bottom sm:slide-in-from-bottom-2 sm:fade-in sm:zoom-in-95 duration-200'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
@@ -207,7 +207,7 @@ export const IosNavBar: React.FC<IosNavBarProps> = ({
       : 'text-teal-700 dark:text-teal-400 font-bold';
 
   return (
-    <div className="sticky top-0 z-20 px-2.5 sm:px-4 min-h-[52px] py-1.5 border-b border-[#E4E4E7]/90 dark:border-slate-800 bg-[#FAFAFA]/95 dark:bg-[#161618]/95 backdrop-blur-xl grid grid-cols-[minmax(76px,1fr)_auto_minmax(76px,1fr)] items-center gap-1.5 shrink-0 ios-chrome">
+    <div className="sticky top-0 z-20 px-2.5 sm:px-4 min-h-[52px] py-1.5 border-b border-[#E4E4E7]/90 dark:border-slate-800 bg-[#FAFAFA] dark:bg-[#161618] grid grid-cols-[minmax(76px,1fr)_auto_minmax(76px,1fr)] items-center gap-1.5 shrink-0 ios-chrome">
       {/* Left Action */}
       <div className="flex items-center justify-start min-w-0">
         {onLeftClick ? (
@@ -626,18 +626,18 @@ export const IosActionSheet: React.FC<IosActionSheetProps> = ({
 
   const sheet = (
     <div
-      className={`fixed inset-0 ${zIndexClass} flex items-end sm:items-center justify-center bg-slate-950/55 backdrop-blur-[3px] px-3 sm:px-4 pt-[max(1rem,env(safe-area-inset-top,0px))] pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] touch-none overscroll-none animate-in fade-in duration-150`}
+      className={`fixed inset-0 ${zIndexClass} flex items-end sm:items-center justify-center bg-black/45 dark:bg-black/65 px-3 sm:px-4 pt-[max(1rem,env(safe-area-inset-top,0px))] pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] touch-none overscroll-none animate-in fade-in duration-150`}
       onClick={onClose}
       role="alertdialog"
       aria-modal="true"
       aria-labelledby={title ? titleId : undefined}
     >
       <div
-        className="w-full max-w-sm space-y-2 animate-in slide-in-from-bottom sm:fade-in sm:zoom-in-95 duration-200 ios-chrome"
+        className="w-full max-w-sm space-y-2 will-change-transform animate-in slide-in-from-bottom sm:slide-in-from-bottom-2 sm:fade-in sm:zoom-in-95 duration-200 ios-chrome"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Main Grouped Options Card */}
-        <div className="rounded-2xl bg-white/95 dark:bg-[#161618]/95 backdrop-blur-xl border border-[#E4E4E7] dark:border-slate-800 shadow-2xl overflow-y-auto overscroll-contain touch-pan-y max-h-[68dvh] divide-y divide-[#E4E4E7]/80 dark:divide-slate-800">
+        <div className="rounded-2xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 shadow-xl overflow-y-auto overscroll-contain touch-pan-y max-h-[68dvh] divide-y divide-[#E4E4E7]/80 dark:divide-slate-800">
           {(title || message) && (
             <div className="px-5 py-4 text-center space-y-1.5">
               {title && (

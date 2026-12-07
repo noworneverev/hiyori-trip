@@ -15,6 +15,12 @@ import {
   getCachedDriveOriginalObjectUrl,
 } from '../../utils/googleDrive';
 import { sanitizeExternalUrl } from '../../utils/url';
+import {
+  downloadLocalOriginalMedia,
+  isMediaRef,
+  LocalOriginalMediaInfo,
+  resolveOriginalMediaObjectUrl,
+} from '../../utils/image';
 import { MediaImage } from '../UI/MediaImage';
 import { GalleryPhotoItem } from './travelHubTypes';
 import {
@@ -64,6 +70,8 @@ export const TravelHubLightbox: React.FC<TravelHubLightboxProps> = ({
   );
   const [isPlaying, setIsPlaying] = useState(initialAutoPlay && photos.length > 1);
   const [driveConnected, setDriveConnected] = useState<boolean>(() => hasDriveAccessToken());
+  const [localOriginalInfo, setLocalOriginalInfo] = useState<LocalOriginalMediaInfo | null>(null);
+  const [localOriginalFailed, setLocalOriginalFailed] = useState(false);
   const [driveOriginalUrl, setDriveOriginalUrl] = useState<string | null>(() =>
     getCachedDriveOriginalObjectUrl(photos[initialIndex]?.driveFileId)
   );
@@ -106,36 +114,57 @@ export const TravelHubLightbox: React.FC<TravelHubLightboxProps> = ({
 
   useEffect(() => {
     setDriveLoadError(null);
-    const fileId = currentPhoto?.driveFileId;
-    if (!fileId) {
-      setDriveOriginalUrl(null);
-      setIsLoadingOriginal(false);
-      return;
-    }
-
-    const cached = getCachedDriveOriginalObjectUrl(fileId);
-    if (cached) {
-      setDriveOriginalUrl(cached);
-      setIsLoadingOriginal(false);
-      return;
-    }
-
-    setDriveOriginalUrl(null);
-    const token = getDriveAccessToken();
-    if (!token) {
-      setIsLoadingOriginal(false);
-      return;
-    }
-
+    setLocalOriginalFailed(false);
     let cancelled = false;
-    setIsLoadingOriginal(true);
-    fetchDriveOriginalObjectUrl(fileId, token)
-      .then((url) => {
+
+    const imgUrl = currentPhoto?.url;
+    const fileId = currentPhoto?.driveFileId;
+
+    (async () => {
+      let localInfo: LocalOriginalMediaInfo | null = null;
+      if (imgUrl && isMediaRef(imgUrl)) {
+        try {
+          localInfo = await resolveOriginalMediaObjectUrl(imgUrl);
+        } catch {
+          localInfo = null;
+        }
+      }
+      if (cancelled) return;
+      setLocalOriginalInfo(localInfo);
+
+      if (localInfo?.canDisplayInImg) {
+        setDriveOriginalUrl(null);
+        setIsLoadingOriginal(false);
+        return;
+      }
+
+      if (!fileId) {
+        setDriveOriginalUrl(null);
+        setIsLoadingOriginal(false);
+        return;
+      }
+
+      const cached = getCachedDriveOriginalObjectUrl(fileId);
+      if (cached) {
+        setDriveOriginalUrl(cached);
+        setIsLoadingOriginal(false);
+        return;
+      }
+
+      setDriveOriginalUrl(null);
+      const token = getDriveAccessToken();
+      if (!token) {
+        setIsLoadingOriginal(false);
+        return;
+      }
+
+      setIsLoadingOriginal(true);
+      try {
+        const url = await fetchDriveOriginalObjectUrl(fileId, token);
         if (!cancelled) {
           setDriveOriginalUrl(url);
         }
-      })
-      .catch((err) => {
+      } catch (err) {
         if (!cancelled) {
           if (err instanceof DriveAuthExpiredError) {
             setDriveConnected(false);
@@ -143,17 +172,17 @@ export const TravelHubLightbox: React.FC<TravelHubLightboxProps> = ({
             setDriveLoadError(err instanceof Error ? err.message : '原圖載入失敗');
           }
         }
-      })
-      .finally(() => {
+      } finally {
         if (!cancelled) {
           setIsLoadingOriginal(false);
         }
-      });
+      }
+    })();
 
     return () => {
       cancelled = true;
     };
-  }, [currentPhoto?.driveFileId, driveConnected]);
+  }, [currentPhoto?.url, currentPhoto?.driveFileId, driveConnected]);
 
   const handleNext = useCallback(() => {
     setCurrentIndex((prev) => (prev + 1) % photos.length);
@@ -431,14 +460,32 @@ export const TravelHubLightbox: React.FC<TravelHubLightboxProps> = ({
             transition: isDraggingDismiss || pinchStartRef.current || panStartRef.current ? 'none' : 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)',
           }}
         >
-          <MediaImage
-            src={driveOriginalUrl || currentPhoto.url}
-            tripId={currentPhoto.tripId}
-            ownerId={currentPhoto.ownerId}
-            collabId={currentPhoto.collabId}
-            alt={currentPhoto.spotTitle || '旅行回憶'}
-            className="max-w-full max-h-[68dvh] object-contain rounded-2xl shadow-2xl border border-white/10 pointer-events-none"
-          />
+          {driveOriginalUrl ? (
+            <MediaImage
+              src={driveOriginalUrl}
+              tripId={currentPhoto.tripId}
+              ownerId={currentPhoto.ownerId}
+              collabId={currentPhoto.collabId}
+              alt={currentPhoto.spotTitle || '旅行相片'}
+              className="max-w-full max-h-[68dvh] object-contain rounded-2xl shadow-2xl border border-white/10 pointer-events-none"
+            />
+          ) : localOriginalInfo?.canDisplayInImg && !localOriginalFailed ? (
+            <img
+              src={localOriginalInfo.url}
+              alt={currentPhoto.spotTitle || '旅行相片'}
+              onError={() => setLocalOriginalFailed(true)}
+              className="max-w-full max-h-[68dvh] object-contain rounded-2xl shadow-2xl border border-white/10 pointer-events-none"
+            />
+          ) : (
+            <MediaImage
+              src={currentPhoto.url}
+              tripId={currentPhoto.tripId}
+              ownerId={currentPhoto.ownerId}
+              collabId={currentPhoto.collabId}
+              alt={currentPhoto.spotTitle || '旅行相片'}
+              className="max-w-full max-h-[68dvh] object-contain rounded-2xl shadow-2xl border border-white/10 pointer-events-none"
+            />
+          )}
         </div>
 
         {photos.length > 1 && zoomScale <= 1.05 && (
@@ -480,35 +527,62 @@ export const TravelHubLightbox: React.FC<TravelHubLightboxProps> = ({
                 {currentPhoto.caption}
               </p>
             )}
-            {currentPhoto.driveFileId && (
-              <div className="text-[11px] font-mono tabular-nums text-slate-300 flex items-center gap-1.5 flex-wrap pt-0.5">
-                <HardDrive className="w-3 h-3 text-teal-400 shrink-0" />
-                {currentPhoto.originalWidth && currentPhoto.originalHeight && (
-                  <span>
-                    {currentPhoto.originalWidth} × {currentPhoto.originalHeight}
-                  </span>
-                )}
-                {currentPhoto.originalBytes && (
-                  <>
+            {(() => {
+              const isExternalDirectHost =
+                Boolean(currentPhoto.url) &&
+                !isMediaRef(currentPhoto.url) &&
+                /^https?:\/\//i.test(currentPhoto.url);
+              const hasQualityRow = Boolean(
+                currentPhoto.driveFileId ||
+                  localOriginalInfo ||
+                  isExternalDirectHost ||
+                  (currentPhoto.originalWidth && currentPhoto.originalHeight)
+              );
+              if (!hasQualityRow) return null;
+
+              const effectiveBytes = currentPhoto.originalBytes || localOriginalInfo?.byteSize;
+              const qualityLabel = isLoadingOriginal
+                ? null
+                : driveOriginalUrl
+                ? 'Drive 原畫質'
+                : localOriginalInfo?.canDisplayInImg && !localOriginalFailed
+                ? '本機原畫質'
+                : isExternalDirectHost
+                ? '雲端原畫質'
+                : '2K 預覽';
+
+              return (
+                <div className="text-[11px] font-mono tabular-nums text-slate-300 flex items-center gap-1.5 flex-wrap pt-0.5">
+                  <HardDrive className="w-3 h-3 text-zinc-400 shrink-0" />
+                  {currentPhoto.originalWidth && currentPhoto.originalHeight && (
+                    <span>
+                      {currentPhoto.originalWidth} × {currentPhoto.originalHeight}
+                    </span>
+                  )}
+                  {effectiveBytes && (
+                    <>
+                      {currentPhoto.originalWidth && currentPhoto.originalHeight && (
+                        <span aria-hidden="true">·</span>
+                      )}
+                      <span>{formatBytesLabel(effectiveBytes)}</span>
+                    </>
+                  )}
+                  {(currentPhoto.originalWidth || effectiveBytes) && (
                     <span aria-hidden="true">·</span>
-                    <span>{formatBytesLabel(currentPhoto.originalBytes)}</span>
-                  </>
-                )}
-                <span aria-hidden="true">·</span>
-                {isLoadingOriginal ? (
-                  <span className="font-sans text-teal-300 inline-flex items-center gap-1">
-                    <Loader2 className="w-3 h-3 animate-spin" />
-                    <span>載入 Drive 原圖中...</span>
-                  </span>
-                ) : driveOriginalUrl ? (
-                  <span className="font-sans text-teal-300">Drive 原圖畫質</span>
-                ) : driveLoadError ? (
-                  <span className="font-sans text-amber-300">{driveLoadError}</span>
-                ) : (
-                  <span className="font-sans text-slate-400">1440px 高清預覽</span>
-                )}
-              </div>
-            )}
+                  )}
+                  {isLoadingOriginal ? (
+                    <span className="font-sans text-zinc-300 inline-flex items-center gap-1">
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                      <span>載入 Drive 原圖中...</span>
+                    </span>
+                  ) : driveLoadError ? (
+                    <span className="font-sans text-amber-300">{driveLoadError}</span>
+                  ) : (
+                    <span className="font-sans text-zinc-300">{qualityLabel}</span>
+                  )}
+                </div>
+              );
+            })()}
           </div>
 
           <div className="flex items-center gap-2 shrink-0 flex-wrap">
@@ -533,7 +607,7 @@ export const TravelHubLightbox: React.FC<TravelHubLightboxProps> = ({
               </div>
             )}
 
-            {currentPhoto.driveFileId && !driveOriginalUrl && !isLoadingOriginal && !driveConnected && (
+            {currentPhoto.driveFileId && !driveOriginalUrl && !localOriginalInfo?.canDisplayInImg && !isLoadingOriginal && !driveConnected && (
               <button
                 type="button"
                 disabled={isConnectingDrive}
@@ -551,19 +625,33 @@ export const TravelHubLightbox: React.FC<TravelHubLightboxProps> = ({
                     setIsConnectingDrive(false);
                   }
                 }}
-                className="min-h-[44px] sm:min-h-[40px] px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-teal-300 text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap disabled:opacity-50"
+                className="min-h-[44px] sm:min-h-[40px] px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-zinc-200 text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap disabled:opacity-50"
               >
                 <HardDrive className="w-3.5 h-3.5" />
                 <span>{isConnectingDrive ? '授權中...' : '載入 Drive 原圖'}</span>
               </button>
             )}
 
-            {currentPhoto.driveFileId && (
+            {(currentPhoto.driveFileId || localOriginalInfo) && (
               <button
                 type="button"
                 disabled={isDownloadingOriginal}
                 onClick={async () => {
                   setDriveLoadError(null);
+                  const ext = getDownloadExtFromMime(
+                    currentPhoto.originalMimeType || localOriginalInfo?.mimeType
+                  );
+                  const safeName = `${currentPhoto.date || 'hiyori'}_${currentPhoto.spotTitle || 'photo'}.${ext}`.replace(
+                    /[\\/:*?"<>|]/g,
+                    '_'
+                  );
+
+                  if (localOriginalInfo && currentPhoto.url) {
+                    const ok = await downloadLocalOriginalMedia(currentPhoto.url, safeName);
+                    if (ok) return;
+                  }
+
+                  if (!currentPhoto.driveFileId) return;
                   let token = getDriveAccessToken();
                   if (!token) {
                     token = await connectGoogleDrive();
@@ -573,14 +661,8 @@ export const TravelHubLightbox: React.FC<TravelHubLightboxProps> = ({
                       return;
                     }
                   }
-                  if (!currentPhoto.driveFileId) return;
                   setIsDownloadingOriginal(true);
                   try {
-                    const ext = getDownloadExtFromMime(currentPhoto.originalMimeType);
-                    const safeName = `${currentPhoto.date || 'hiyori'}_${currentPhoto.spotTitle || 'photo'}.${ext}`.replace(
-                      /[\\/:*?"<>|]/g,
-                      '_'
-                    );
                     await downloadDriveOriginalFile(currentPhoto.driveFileId, safeName, token);
                   } catch (err) {
                     setDriveLoadError(err instanceof Error ? err.message : '下載失敗');
@@ -589,12 +671,12 @@ export const TravelHubLightbox: React.FC<TravelHubLightboxProps> = ({
                   }
                 }}
                 className="min-h-[44px] sm:min-h-[40px] px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap disabled:opacity-50"
-                title="從 Google Drive 下載未壓縮原始照片"
+                title="下載未壓縮原始照片"
               >
                 {isDownloadingOriginal ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 ) : (
-                  <Download className="w-3.5 h-3.5 text-teal-300" />
+                  <Download className="w-3.5 h-3.5" />
                 )}
                 <span>下載原圖</span>
               </button>

@@ -19,6 +19,7 @@ import {
   SUPPORTED_CURRENCIES,
 } from '../../utils/currency';
 import { copyTextToClipboard } from '../../utils/clipboard';
+import { getExpenseEffectiveDates } from '../../utils/expenseAmortization';
 import { MediaImage } from '../UI/MediaImage';
 import {
   CATEGORY_HEX,
@@ -151,22 +152,27 @@ export const TravelHubAnalyticsView: React.FC<TravelHubAnalyticsViewProps> = ({
       (tr.expenses || []).forEach((exp) => {
         const amt = Number(exp.amount) || 0;
         if (amt <= 0) return;
-        const expDate = exp.date || tr.startDate || '';
-        const [y, m] = expDate.split('-');
-        if (reviewYear !== 'all' && y && y !== reviewYear) return;
-
         const converted = convertAmount(
           amt,
           exp.currency || fallbackCur,
           displayCurrency,
           tr.customExchangeRates
         );
-        tripYearTotal += converted;
-        totalConvertedExpense += converted;
-        const mIdx = parseInt(m, 10) - 1;
-        if (mIdx >= 0 && mIdx < 12) {
-          months[mIdx].expenseTotal += converted;
-        }
+        const effectiveDates = getExpenseEffectiveDates(exp);
+        const dailyShare = converted / effectiveDates.length;
+
+        effectiveDates.forEach((d) => {
+          const expDate = d !== 'other' ? d : tr.startDate || '';
+          const [y, m] = expDate.split('-');
+          if (reviewYear !== 'all' && y && y !== reviewYear) return;
+
+          tripYearTotal += dailyShare;
+          totalConvertedExpense += dailyShare;
+          const mIdx = parseInt(m, 10) - 1;
+          if (mIdx >= 0 && mIdx < 12) {
+            months[mIdx].expenseTotal += dailyShare;
+          }
+        });
       });
       tripExpenseMap.set(tr.id, tripYearTotal);
 

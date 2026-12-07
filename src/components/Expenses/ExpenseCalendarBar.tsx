@@ -2,6 +2,7 @@ import React, { useMemo, useState, useEffect } from 'react';
 import { Calendar, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, RotateCcw } from 'lucide-react';
 import { DayPlan, ExpenseItem, Trip } from '../../types/itinerary';
 import { convertAmount, CURRENCY_MAP, formatCurrencyAmount } from '../../utils/currency';
+import { getExpenseEffectiveDates } from '../../utils/expenseAmortization';
 import { Language } from '../../utils/i18n';
 
 interface ExpenseCalendarBarProps {
@@ -42,7 +43,7 @@ function formatShortCalendarTotal(amount: number, currency: string): string {
   return `${sym}${rounded.toLocaleString()}`;
 }
 
-export const ExpenseCalendarBar: React.FC<ExpenseCalendarBarProps> = ({
+const ExpenseCalendarBarInner: React.FC<ExpenseCalendarBarProps> = ({
   trip,
   baseCurrency,
   selectedDateFilter,
@@ -85,18 +86,21 @@ export const ExpenseCalendarBar: React.FC<ExpenseCalendarBarProps> = ({
     }
   }, [selectedDateFilter, todayStr]);
 
-  // Aggregate daily totals & counts across all expenses in baseCurrency
+  // Aggregate daily totals & counts across all expenses in baseCurrency (honoring multi-day amortization)
   const dailySummaryMap = useMemo(() => {
     const map: Record<string, { total: number; count: number }> = {};
     (trip.expenses || []).forEach((item: ExpenseItem) => {
-      const d = (item.date || '').slice(0, 10).replace(/\//g, '-');
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
       const converted = convertAmount(item.amount, item.currency, baseCurrency, trip.customExchangeRates);
-      if (!map[d]) {
-        map[d] = { total: 0, count: 0 };
-      }
-      map[d].total += converted;
-      map[d].count += 1;
+      const effectiveDates = getExpenseEffectiveDates(item).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d));
+      if (effectiveDates.length === 0) return;
+      const dailyShare = converted / effectiveDates.length;
+      effectiveDates.forEach((d) => {
+        if (!map[d]) {
+          map[d] = { total: 0, count: 0 };
+        }
+        map[d].total += dailyShare;
+        map[d].count += 1;
+      });
     });
     return map;
   }, [trip.expenses, baseCurrency, trip.customExchangeRates, ratesVersion]);
@@ -442,3 +446,5 @@ export const ExpenseCalendarBar: React.FC<ExpenseCalendarBarProps> = ({
     </div>
   );
 };
+
+export const ExpenseCalendarBar = React.memo(ExpenseCalendarBarInner);

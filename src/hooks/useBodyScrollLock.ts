@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useLayoutEffect } from 'react';
 
 /**
  * Bulletproof mobile & desktop body scroll locking hook.
@@ -36,7 +36,7 @@ export function resetSavedScrollPosition(nextScrollY: number = 0) {
 }
 
 export function useBodyScrollLock(isLocked: boolean = true) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!isLocked) return;
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
 

@@ -1,14 +1,16 @@
 import { Trip } from '../types/itinerary';
 
 const DB_NAME = 'hiyori_db_v1';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 const STORE_TRIPS = 'trips';
 const STORE_MEDIA = 'media';
+const STORE_MEDIA_ORIGINALS = 'media_originals';
 const STORE_SYNC_QUEUE = 'sync_queue';
 const STORE_META = 'meta';
 
 const MAX_MEDIA_CACHE_ENTRIES = 64;
+const MAX_ORIGINAL_URL_CACHE_ENTRIES = 16;
 const WARM_MEDIA_LIMIT = 12;
 
 export interface MediaRecord {
@@ -20,12 +22,70 @@ export interface MediaRecord {
   createdAt: number;
 }
 
+export interface MediaOriginalRecord {
+  id: string;
+  tripId: string;
+  blob: Blob;
+  mimeType: string;
+  byteSize: number;
+  createdAt: number;
+}
+
+export interface CachedOriginalUrlEntry {
+  url: string;
+  mimeType: string;
+  byteSize: number;
+}
+
 export interface TombstoneMap {
   [id: string]: number;
 }
 
 // Bounded LRU RAM cache so resolved media:// images render instantly without risking iOS Safari OOM crashes
 const memoryMediaCache = new Map<string, string>();
+const memoryOriginalUrlCache = new Map<string, CachedOriginalUrlEntry>();
+
+function revokeObjectUrlSafe(url?: string): void {
+  if (url && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+    try {
+      URL.revokeObjectURL(url);
+    } catch {}
+  }
+}
+
+export function getMemoryCachedOriginalUrl(mediaId: string): CachedOriginalUrlEntry | undefined {
+  const hit = memoryOriginalUrlCache.get(mediaId);
+  if (hit !== undefined) {
+    memoryOriginalUrlCache.delete(mediaId);
+    memoryOriginalUrlCache.set(mediaId, hit);
+  }
+  return hit;
+}
+
+function setMemoryCachedOriginalUrl(mediaId: string, entry: CachedOriginalUrlEntry): void {
+  if (!mediaId || !entry.url) return;
+  const existing = memoryOriginalUrlCache.get(mediaId);
+  if (existing) {
+    if (existing.url !== entry.url) revokeObjectUrlSafe(existing.url);
+    memoryOriginalUrlCache.delete(mediaId);
+  } else if (memoryOriginalUrlCache.size >= MAX_ORIGINAL_URL_CACHE_ENTRIES) {
+    const oldestKey = memoryOriginalUrlCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      const oldest = memoryOriginalUrlCache.get(oldestKey);
+      revokeObjectUrlSafe(oldest?.url);
+      memoryOriginalUrlCache.delete(oldestKey);
+    }
+  }
+  memoryOriginalUrlCache.set(mediaId, entry);
+}
+
+function deleteMemoryCachedOriginalUrl(mediaId: string): void {
+  const existing = memoryOriginalUrlCache.get(mediaId);
+  if (existing) {
+    revokeObjectUrlSafe(existing.url);
+    memoryOriginalUrlCache.delete(mediaId);
+  }
+}
 
 export function getMemoryCachedMedia(mediaId: string): string | undefined {
   const hit = memoryMediaCache.get(mediaId);
@@ -52,6 +112,8 @@ export function setMemoryCachedMedia(mediaId: string, dataUrl: string): void {
 
 export function clearMemoryMediaCache(): void {
   memoryMediaCache.clear();
+  memoryOriginalUrlCache.forEach((entry) => revokeObjectUrlSafe(entry.url));
+  memoryOriginalUrlCache.clear();
 }
 
 let dbPromise: Promise<IDBDatabase | null> | null = null;
@@ -78,6 +140,11 @@ function openDatabase(): Promise<IDBDatabase | null> {
         if (!db.objectStoreNames.contains(STORE_MEDIA)) {
           const mediaStore = db.createObjectStore(STORE_MEDIA, { keyPath: 'id' });
           mediaStore.createIndex('tripId', 'tripId', { unique: false });
+        }
+
+        if (!db.objectStoreNames.contains(STORE_MEDIA_ORIGINALS)) {
+          const origStore = db.createObjectStore(STORE_MEDIA_ORIGINALS, { keyPath: 'id' });
+          origStore.createIndex('tripId', 'tripId', { unique: false });
         }
 
         if (!db.objectStoreNames.contains(STORE_SYNC_QUEUE)) {
@@ -284,30 +351,32 @@ export async function idbGetMediaByTrip(tripId: string): Promise<MediaRecord[]> 
 export async function idbDeleteMedia(mediaId: string): Promise<void> {
   if (!mediaId) return;
   memoryMediaCache.delete(mediaId);
+  deleteMemoryCachedOriginalUrl(mediaId);
   await runTx(STORE_MEDIA, 'readwrite', (store) => store.delete(mediaId));
+  await idbDeleteOriginal(mediaId);
 }
 
 export async function idbDeleteMediaByTrip(tripId: string): Promise<void> {
   const records = await idbGetMediaByTrip(tripId);
-  if (records.length === 0) return;
   const db = await openDatabase();
-  if (!db) return;
-
-  return new Promise((resolve) => {
-    try {
-      const tx = db.transaction(STORE_MEDIA, 'readwrite');
-      const store = tx.objectStore(STORE_MEDIA);
-      for (const rec of records) {
-        memoryMediaCache.delete(rec.id);
-        store.delete(rec.id);
+  if (db && records.length > 0) {
+    await new Promise<void>((resolve) => {
+      try {
+        const tx = db.transaction(STORE_MEDIA, 'readwrite');
+        const store = tx.objectStore(STORE_MEDIA);
+        for (const rec of records) {
+          memoryMediaCache.delete(rec.id);
+          store.delete(rec.id);
+        }
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+        tx.onabort = () => resolve();
+      } catch {
+        resolve();
       }
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => resolve();
-      tx.onabort = () => resolve();
-    } catch {
-      resolve();
-    }
-  });
+    });
+  }
+  await idbDeleteOriginalsByTrip(tripId);
 }
 
 export async function idbGetAllMediaIds(): Promise<string[]> {
@@ -321,15 +390,123 @@ export async function idbDeleteMediaBatch(mediaIds: string[]): Promise<void> {
   const db = await openDatabase();
   if (!db) return;
 
+  const hasOriginals = db.objectStoreNames.contains(STORE_MEDIA_ORIGINALS);
+  const stores = hasOriginals ? [STORE_MEDIA, STORE_MEDIA_ORIGINALS] : [STORE_MEDIA];
+
   return new Promise((resolve) => {
     try {
-      const tx = db.transaction(STORE_MEDIA, 'readwrite');
-      const store = tx.objectStore(STORE_MEDIA);
+      const tx = db.transaction(stores, 'readwrite');
+      const mediaStore = tx.objectStore(STORE_MEDIA);
+      const origStore = hasOriginals ? tx.objectStore(STORE_MEDIA_ORIGINALS) : null;
       for (const id of mediaIds) {
         if (!id) continue;
         memoryMediaCache.delete(id);
+        deleteMemoryCachedOriginalUrl(id);
+        mediaStore.delete(id);
+        origStore?.delete(id);
+      }
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+      tx.onabort = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+}
+
+// ---------- Original Quality Blob Store (Local Lossless Originals) ----------
+
+export async function idbSaveOriginalBlob(record: MediaOriginalRecord): Promise<boolean> {
+  if (!record || !record.id || !record.blob) return false;
+  deleteMemoryCachedOriginalUrl(record.id);
+  const db = await openDatabase();
+  if (!db || !db.objectStoreNames.contains(STORE_MEDIA_ORIGINALS)) return false;
+  const res = await runTx(STORE_MEDIA_ORIGINALS, 'readwrite', (store) => store.put(record));
+  return res !== null;
+}
+
+export async function idbGetOriginalBlob(mediaId: string): Promise<MediaOriginalRecord | null> {
+  if (!mediaId) return null;
+  const db = await openDatabase();
+  if (!db || !db.objectStoreNames.contains(STORE_MEDIA_ORIGINALS)) return null;
+  return runTx<MediaOriginalRecord>(STORE_MEDIA_ORIGINALS, 'readonly', (store) => store.get(mediaId));
+}
+
+export async function idbGetOriginalObjectUrl(mediaId: string): Promise<CachedOriginalUrlEntry | null> {
+  if (!mediaId || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return null;
+  const cached = getMemoryCachedOriginalUrl(mediaId);
+  if (cached) return cached;
+
+  const rec = await idbGetOriginalBlob(mediaId);
+  if (!rec?.blob) return null;
+  const url = URL.createObjectURL(rec.blob);
+  const entry: CachedOriginalUrlEntry = {
+    url,
+    mimeType: rec.mimeType || rec.blob.type || 'image/jpeg',
+    byteSize: rec.byteSize || rec.blob.size || 0,
+  };
+  setMemoryCachedOriginalUrl(mediaId, entry);
+  return entry;
+}
+
+export async function idbDeleteOriginal(mediaId: string): Promise<void> {
+  if (!mediaId) return;
+  deleteMemoryCachedOriginalUrl(mediaId);
+  const db = await openDatabase();
+  if (!db || !db.objectStoreNames.contains(STORE_MEDIA_ORIGINALS)) return;
+  await runTx(STORE_MEDIA_ORIGINALS, 'readwrite', (store) => store.delete(mediaId));
+}
+
+export async function idbGetAllOriginalIds(): Promise<string[]> {
+  const db = await openDatabase();
+  if (!db || !db.objectStoreNames.contains(STORE_MEDIA_ORIGINALS)) return [];
+  const keys = await runTx<IDBValidKey[]>(STORE_MEDIA_ORIGINALS, 'readonly', (store) => store.getAllKeys());
+  if (!Array.isArray(keys)) return [];
+  return keys.map((k) => String(k)).filter(Boolean);
+}
+
+export async function idbDeleteOriginalsBatch(mediaIds: string[]): Promise<void> {
+  if (!mediaIds || mediaIds.length === 0) return;
+  const db = await openDatabase();
+  if (!db || !db.objectStoreNames.contains(STORE_MEDIA_ORIGINALS)) return;
+
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_MEDIA_ORIGINALS, 'readwrite');
+      const store = tx.objectStore(STORE_MEDIA_ORIGINALS);
+      for (const id of mediaIds) {
+        if (!id) continue;
+        deleteMemoryCachedOriginalUrl(id);
         store.delete(id);
       }
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+      tx.onabort = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+}
+
+export async function idbDeleteOriginalsByTrip(tripId: string): Promise<void> {
+  if (!tripId) return;
+  const db = await openDatabase();
+  if (!db || !db.objectStoreNames.contains(STORE_MEDIA_ORIGINALS)) return;
+
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_MEDIA_ORIGINALS, 'readwrite');
+      const store = tx.objectStore(STORE_MEDIA_ORIGINALS);
+      const index = store.index('tripId');
+      const req = index.openKeyCursor(IDBKeyRange.only(tripId));
+      req.onsuccess = () => {
+        const cursor = req.result;
+        if (!cursor) return;
+        const id = String(cursor.primaryKey);
+        deleteMemoryCachedOriginalUrl(id);
+        store.delete(cursor.primaryKey);
+        cursor.continue();
+      };
       tx.oncomplete = () => resolve();
       tx.onerror = () => resolve();
       tx.onabort = () => resolve();
@@ -416,8 +593,34 @@ export async function idbGetStorageStats(): Promise<{
     }
   });
 
+  const originalsBytes = db.objectStoreNames.contains(STORE_MEDIA_ORIGINALS)
+    ? await new Promise<number>((resolve) => {
+        try {
+          const tx = db.transaction(STORE_MEDIA_ORIGINALS, 'readonly');
+          const store = tx.objectStore(STORE_MEDIA_ORIGINALS);
+          const req = store.openCursor();
+          let bytes = 0;
+
+          req.onsuccess = () => {
+            const cursor = req.result;
+            if (!cursor) {
+              resolve(bytes);
+              return;
+            }
+            const rec = cursor.value as MediaOriginalRecord;
+            bytes += rec?.byteSize || rec?.blob?.size || 0;
+            cursor.continue();
+          };
+          req.onerror = () => resolve(0);
+          tx.onabort = () => resolve(0);
+        } catch {
+          resolve(0);
+        }
+      })
+    : 0;
+
   return {
-    totalBytes: tripsBytes + mediaStats.bytes,
+    totalBytes: tripsBytes + mediaStats.bytes + originalsBytes,
     mediaCount: mediaStats.count,
     tripsCount: trips.length,
   };
@@ -477,7 +680,13 @@ export async function idbClearAll(): Promise<void> {
   const db = await openDatabase();
   if (!db) return;
 
-  const stores = [STORE_TRIPS, STORE_MEDIA, STORE_SYNC_QUEUE, STORE_META];
+  const stores = [
+    STORE_TRIPS,
+    STORE_MEDIA,
+    ...(db.objectStoreNames.contains(STORE_MEDIA_ORIGINALS) ? [STORE_MEDIA_ORIGINALS] : []),
+    STORE_SYNC_QUEUE,
+    STORE_META,
+  ];
   return new Promise((resolve) => {
     try {
       const tx = db.transaction(stores, 'readwrite');

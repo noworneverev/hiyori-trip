@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { formatDateSlash } from '../../utils/date';
+import { getPhotoWallSrc } from '../../utils/cloudImageHost';
 import { MediaImage } from '../UI/MediaImage';
 import { GalleryPhotoItem } from './travelHubTypes';
 import {
@@ -68,10 +69,10 @@ export const TravelHubGalleryView: React.FC<TravelHubGalleryViewProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200/80 dark:border-slate-800">
         <div className="space-y-0.5">
           <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight">
-            旅途攝影精選牆
+            跨旅程相片牆
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
-            {visiblePhotos.length} 張珍藏瞬間 · 橫跨 {distinctTripsCount} 趟旅程
+            {visiblePhotos.length} 張相片 · {distinctTripsCount} 趟旅程
           </p>
         </div>
 
@@ -143,7 +144,7 @@ export const TravelHubGalleryView: React.FC<TravelHubGalleryViewProps> = ({
           >
             <div className="relative overflow-hidden bg-slate-100 dark:bg-slate-800">
               <MediaImage
-                src={photo.url}
+                src={getPhotoWallSrc(photo.url)}
                 tripId={photo.tripId}
                 ownerId={photo.ownerId}
                 collabId={photo.collabId}

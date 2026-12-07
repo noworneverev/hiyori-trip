@@ -9,7 +9,15 @@ import { processPhotoWithExif } from '../../utils/exif';
 import { searchLocationOSM } from '../../utils/geo';
 import { canUploadImages } from '../../utils/userPermissions';
 import { sanitizeExternalUrl } from '../../utils/url';
-import { extractMediaId, garbageCollectOrphanedMedia, isMediaRef } from '../../utils/image';
+import {
+  downloadLocalOriginalMedia,
+  extractMediaId,
+  garbageCollectOrphanedMedia,
+  isMediaRef,
+  LocalOriginalMediaInfo,
+  resolveOriginalMediaObjectUrl,
+} from '../../utils/image';
+import { getPhotoWallSrc } from '../../utils/cloudImageHost';
 import { idbDeleteMedia } from '../../utils/indexedDb';
 import { getStoredTrips } from '../../utils/storage';
 import { enqueueTripSave, getPendingQueue } from '../../utils/syncManager';
@@ -151,7 +159,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
   const [selectedDayFilter, setSelectedDayFilter] = useState<number | 'all' | 'custom'>('all');
   const [lightboxMemory, setLightboxMemory] = useState<TripMemoryItem | null>(null);
   const [saveSuccessToast, setSaveSuccessToast] = useState(false);
-  const [toastMessage, setToastMessage] = useState('📸 回憶照片已成功同步至雲端資料庫！');
+  const [toastMessage, setToastMessage] = useState('相片已同步至雲端');
   const [isSavingMemory, setIsSavingMemory] = useState(false);
   const [currentUser, setCurrentUser] = useState<User | null>(auth.currentUser);
   const [isGlobalSyncing, setIsGlobalSyncing] = useState<boolean>(false);
@@ -244,8 +252,8 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       setToastMessage(
         lang === 'zh'
-          ? '📴 目前處於離線狀態，照片已安全保留於本機，連網後將自動同步'
-          : 'Offline: photo safely stored locally and queued for sync'
+          ? '目前處於離線狀態，照片已保留於本機，連網後將自動同步'
+          : 'Offline: photo stored locally and queued for sync'
       );
       setSaveSuccessToast(true);
       setTimeout(() => setSaveSuccessToast(false), 3200);
@@ -284,8 +292,8 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
       );
       setToastMessage(
         lang === 'zh'
-          ? `✅ 已成功同步【${mem.spotTitle || mem.caption || '回憶照片'}】至雲端資料庫！`
-          : 'Successfully synced photo to cloud!'
+          ? `已同步「${mem.spotTitle || mem.caption || '相片'}」至雲端`
+          : 'Synced photo to cloud'
       );
       setSaveSuccessToast(true);
       setTimeout(() => setSaveSuccessToast(false), 3000);
@@ -295,7 +303,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
       setHasPendingSyncForTrip(true);
       setToastMessage(
         lang === 'zh'
-          ? '⚠️ 雲端同步失敗，已加入離線待傳佇列'
+          ? '雲端同步失敗，已加入待傳佇列'
           : 'Sync failed, enqueued for retry'
       );
       setSaveSuccessToast(true);
@@ -627,10 +635,12 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
     }
   };
 
-  // Lightbox inline edit states & high-res Drive streaming
+  // Lightbox inline edit states, local lossless original & high-res Drive streaming
   const [isEditingLightboxUrl, setIsEditingLightboxUrl] = useState(false);
   const [lightboxEditUrl, setLightboxEditUrl] = useState('');
   const [lightboxHighResFailed, setLightboxHighResFailed] = useState(false);
+  const [localOriginalInfo, setLocalOriginalInfo] = useState<LocalOriginalMediaInfo | null>(null);
+  const [localOriginalFailed, setLocalOriginalFailed] = useState(false);
   const [driveOriginalUrl, setDriveOriginalUrl] = useState<string | null>(null);
   const [isLoadingDriveOriginal, setIsLoadingDriveOriginal] = useState(false);
   const [isDownloadingDriveOriginal, setIsDownloadingDriveOriginal] = useState(false);
@@ -657,38 +667,60 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
     setIsEditingLightboxUrl(false);
     setLightboxEditUrl(lightboxMemory?.googlePhotosUrl || '');
     setLightboxHighResFailed(false);
+    setLocalOriginalFailed(false);
     setDriveOriginalError(null);
 
-    const fileId = lightboxMemory?.driveFileId;
-    if (!fileId) {
-      setDriveOriginalUrl(null);
-      setIsLoadingDriveOriginal(false);
-      return;
-    }
-
-    const cached = getCachedDriveOriginalObjectUrl(fileId);
-    if (cached) {
-      setDriveOriginalUrl(cached);
-      setIsLoadingDriveOriginal(false);
-      return;
-    }
-
-    setDriveOriginalUrl(null);
-    const token = getDriveAccessToken();
-    if (!token) {
-      setIsLoadingDriveOriginal(false);
-      return;
-    }
-
     let cancelled = false;
-    setIsLoadingDriveOriginal(true);
-    fetchDriveOriginalObjectUrl(fileId, token)
-      .then((url) => {
+    const imgSrc = lightboxMemory?.imageUrl;
+    const fileId = lightboxMemory?.driveFileId;
+
+    (async () => {
+      // 1) Resolve local lossless original Blob first (0ms on uploading device; avoids redundant Drive download)
+      let localInfo: LocalOriginalMediaInfo | null = null;
+      if (imgSrc && isMediaRef(imgSrc)) {
+        try {
+          localInfo = await resolveOriginalMediaObjectUrl(imgSrc);
+        } catch {
+          localInfo = null;
+        }
+      }
+      if (cancelled) return;
+      setLocalOriginalInfo(localInfo);
+
+      if (localInfo?.canDisplayInImg) {
+        setDriveOriginalUrl(null);
+        setIsLoadingDriveOriginal(false);
+        return;
+      }
+
+      // 2) Resolve Google Drive original when not present locally (e.g. another synced device)
+      if (!fileId) {
+        setDriveOriginalUrl(null);
+        setIsLoadingDriveOriginal(false);
+        return;
+      }
+
+      const cached = getCachedDriveOriginalObjectUrl(fileId);
+      if (cached) {
+        setDriveOriginalUrl(cached);
+        setIsLoadingDriveOriginal(false);
+        return;
+      }
+
+      setDriveOriginalUrl(null);
+      const token = getDriveAccessToken();
+      if (!token) {
+        setIsLoadingDriveOriginal(false);
+        return;
+      }
+
+      setIsLoadingDriveOriginal(true);
+      try {
+        const url = await fetchDriveOriginalObjectUrl(fileId, token);
         if (!cancelled) {
           setDriveOriginalUrl(url);
         }
-      })
-      .catch((err) => {
+      } catch (err) {
         if (!cancelled) {
           if (err instanceof DriveAuthExpiredError) {
             setDriveConnected(false);
@@ -696,17 +728,17 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
             setDriveOriginalError(err instanceof Error ? err.message : '原圖載入失敗');
           }
         }
-      })
-      .finally(() => {
+      } finally {
         if (!cancelled) {
           setIsLoadingDriveOriginal(false);
         }
-      });
+      }
+    })();
 
     return () => {
       cancelled = true;
     };
-  }, [lightboxMemory?.id, lightboxMemory?.driveFileId, driveConnected]);
+  }, [lightboxMemory?.id, lightboxMemory?.imageUrl, lightboxMemory?.driveFileId, driveConnected]);
 
   const handleOpenEditMemory = (mem: TripMemoryItem, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
@@ -771,7 +803,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
       setLightboxMemory({ ...lightboxMemory, ...updatedFields });
     }
     setEditingMemory(null);
-    setToastMessage('✅ 已更新回憶文字與標籤資訊');
+    setToastMessage('已更新相片資訊');
     setSaveSuccessToast(true);
     setTimeout(() => setSaveSuccessToast(false), 2400);
   };
@@ -827,7 +859,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
     });
 
     setIsEditingLightboxUrl(false);
-    setToastMessage('✅ 已儲存原圖連結');
+    setToastMessage('已儲存原圖連結');
     setSaveSuccessToast(true);
     setTimeout(() => setSaveSuccessToast(false), 2500);
   };
@@ -992,14 +1024,14 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
           destinationLng: best.lng,
           updatedAt: Date.now(),
         });
-        setToastMessage(`📍 已為【${trip.destination || trip.title}】標記城市座標，世界足跡地圖已點亮！`);
+        setToastMessage(`已為「${trip.destination || trip.title}」標記城市座標`);
       } else {
-        setToastMessage('⚠️ 找不到對應城市座標，可至「編輯旅程」手動搜尋較完整的城市英文或中文名稱');
+        setToastMessage('找不到對應城市座標，可至「編輯旅程」手動搜尋');
       }
       setSaveSuccessToast(true);
       setTimeout(() => setSaveSuccessToast(false), 3500);
     } catch {
-      setToastMessage('⚠️ 城市座標查詢失敗，請稍後再試');
+      setToastMessage('城市座標查詢失敗，請稍後再試');
       setSaveSuccessToast(true);
       setTimeout(() => setSaveSuccessToast(false), 3000);
     } finally {
@@ -1326,22 +1358,22 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
 
       if (driveAttemptedCount > 0 && driveFailedCount > 0) {
         setToastMessage(
-          `📸 相片已儲存！Google Drive 原圖完成 ${driveUploadedCount}/${driveAttemptedCount} 張（${driveFailedCount} 張待重試）`
+          `相片已儲存，Google Drive 原圖完成 ${driveUploadedCount}/${driveAttemptedCount} 張（${driveFailedCount} 張待重試）`
         );
       } else if (driveAttemptedCount > 0 && driveUploadedCount === driveAttemptedCount) {
-        setToastMessage('📸 回憶照片與 Google Drive 原圖皆已備份完成！');
+        setToastMessage('相片與 Google Drive 原圖已備份完成');
       } else if (auth.currentUser && isOnline) {
-        setToastMessage('📸 回憶照片已成功儲存並排入雲端同步！');
+        setToastMessage('相片已儲存（本機保留原圖）並排入雲端同步');
       } else if (auth.currentUser && !isOnline) {
-        setToastMessage('📴 離線模式：照片已安全儲存在本機，連網後將自動同步');
+        setToastMessage('離線模式：相片已儲存於本機，連網後自動同步');
       } else {
-        setToastMessage('💾 照片已儲存至本機！登入 Google 帳號可跨裝置雲端備份');
+        setToastMessage('相片已儲存至本機（含原畫質），登入帳號可跨裝置同步');
       }
       setSaveSuccessToast(true);
       setTimeout(() => setSaveSuccessToast(false), 3800);
     } catch (err) {
       console.error('Failed to save memory:', err);
-      setToastMessage('⚠️ 儲存過程中發生異常，請確認後重試');
+      setToastMessage('儲存失敗，請確認後重試');
       setSaveSuccessToast(true);
       setTimeout(() => setSaveSuccessToast(false), 3500);
     } finally {
@@ -1758,7 +1790,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                         tripId={trip.id}
                         ownerId={trip.ownerId}
                         collabId={trip.collabId}
-                        src={m.imageUrl}
+                        src={getPhotoWallSrc(m.imageUrl)}
                         alt={m.caption}
                         className="w-16 h-16 rounded-xl object-cover cursor-pointer transition-transform group-hover:scale-105"
                         onClick={() => setLightboxMemory(m)}
@@ -1880,7 +1912,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                               tripId={trip.id}
                               ownerId={trip.ownerId}
                               collabId={trip.collabId}
-                              src={firstPhoto.imageUrl}
+                              src={getPhotoWallSrc(firstPhoto.imageUrl)}
                               alt={spot.title}
                               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                             />
@@ -1927,7 +1959,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                                       tripId={trip.id}
                                       ownerId={trip.ownerId}
                                       collabId={trip.collabId}
-                                      src={pm.imageUrl}
+                                      src={getPhotoWallSrc(pm.imageUrl)}
                                       alt=""
                                       className="w-full h-full object-cover group-hover/thumb:scale-110 transition"
                                     />
@@ -2100,8 +2132,9 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                               {spot.title}
                             </h5>
                             {spot.locationName && (
-                              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                                📍 {spot.locationName}
+                              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate flex items-center gap-1">
+                                <MapPin className="w-3 h-3 shrink-0 opacity-70" />
+                                <span className="truncate">{spot.locationName}</span>
                               </p>
                             )}
                           </div>
@@ -2142,8 +2175,9 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                             {spot.title}
                           </h5>
                           {spot.locationName && (
-                            <p className="text-[11px] text-slate-400 truncate">
-                              📍 {spot.locationName}
+                            <p className="text-[11px] text-slate-400 truncate flex items-center gap-1">
+                              <MapPin className="w-3 h-3 shrink-0 opacity-70" />
+                              <span className="truncate">{spot.locationName}</span>
                             </p>
                           )}
                         </div>
@@ -2205,7 +2239,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                             tripId={trip.id}
                             ownerId={trip.ownerId}
                             collabId={trip.collabId}
-                            src={m.imageUrl}
+                            src={getPhotoWallSrc(m.imageUrl)}
                             alt={m.caption}
                             className="w-16 h-16 rounded-xl object-cover shrink-0 cursor-pointer"
                             onClick={() => setLightboxMemory(m)}
@@ -2286,7 +2320,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                   tripId={trip.id}
                   ownerId={trip.ownerId}
                   collabId={trip.collabId}
-                  src={mem.imageUrl}
+                  src={getPhotoWallSrc(mem.imageUrl)}
                   alt={mem.caption}
                   className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                   loading="lazy"
@@ -2607,7 +2641,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                         setDriveConnected(ok);
                         if (!ok) {
                           setUploadLimitWarning(
-                            'Google Drive 授權未完成或被瀏覽器阻擋，若跳過授權仍可先以 1440px 高清縮圖儲存在本機與雲端。'
+                            'Google Drive 授權未完成或被瀏覽器阻擋，仍會以 2K 畫質同步並在目前裝置保留本機原圖。'
                           );
                         }
                       } finally {
@@ -3219,7 +3253,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                 </button>
               )}
 
-              {/* Display Drive Original -> Google Photos URL -> 1440px HD Thumbnail */}
+              {/* Display Drive Original -> Local Lossless Original -> Google Photos URL -> 2K WebP / External Full-Res */}
               {driveOriginalUrl ? (
                 <div className="relative flex items-center justify-center max-h-[65vh]">
                   <MediaImage
@@ -3228,6 +3262,15 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                     collabId={trip.collabId}
                     src={driveOriginalUrl}
                     alt={lightboxMemory.caption}
+                    className="max-h-[65vh] w-auto max-w-full object-contain pointer-events-none"
+                  />
+                </div>
+              ) : localOriginalInfo?.canDisplayInImg && !localOriginalFailed ? (
+                <div className="relative flex items-center justify-center max-h-[65vh]">
+                  <img
+                    src={localOriginalInfo.url}
+                    alt={lightboxMemory.caption}
+                    onError={() => setLocalOriginalFailed(true)}
                     className="max-h-[65vh] w-auto max-w-full object-contain pointer-events-none"
                   />
                 </div>
@@ -3316,39 +3359,66 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                     「{lightboxMemory.caption}」
                   </p>
                 )}
-                {lightboxMemory.driveFileId && (
-                  <div className="text-[11px] font-mono tabular-nums text-slate-300 flex items-center gap-1.5 flex-wrap pt-0.5">
-                    <HardDrive className="w-3 h-3 text-teal-400 shrink-0" />
-                    {lightboxMemory.originalWidth && lightboxMemory.originalHeight && (
-                      <span>
-                        {lightboxMemory.originalWidth} × {lightboxMemory.originalHeight}
-                      </span>
-                    )}
-                    {lightboxMemory.originalBytes && (
-                      <>
+                {(() => {
+                  const isExternalDirectHost =
+                    Boolean(lightboxMemory.imageUrl) &&
+                    !isMediaRef(lightboxMemory.imageUrl) &&
+                    /^https?:\/\//i.test(lightboxMemory.imageUrl);
+                  const hasQualityRow = Boolean(
+                    lightboxMemory.driveFileId ||
+                      localOriginalInfo ||
+                      isExternalDirectHost ||
+                      (lightboxMemory.originalWidth && lightboxMemory.originalHeight)
+                  );
+                  if (!hasQualityRow) return null;
+
+                  const effectiveBytes = lightboxMemory.originalBytes || localOriginalInfo?.byteSize;
+                  const qualityLabel = isLoadingDriveOriginal
+                    ? null
+                    : driveOriginalUrl
+                    ? 'Drive 原畫質'
+                    : localOriginalInfo?.canDisplayInImg && !localOriginalFailed
+                    ? '本機原畫質'
+                    : isExternalDirectHost
+                    ? '雲端原畫質'
+                    : '2K 預覽';
+
+                  return (
+                    <div className="text-[11px] font-mono tabular-nums text-slate-300 flex items-center gap-1.5 flex-wrap pt-0.5">
+                      <HardDrive className="w-3 h-3 text-zinc-400 shrink-0" />
+                      {lightboxMemory.originalWidth && lightboxMemory.originalHeight && (
+                        <span>
+                          {lightboxMemory.originalWidth} × {lightboxMemory.originalHeight}
+                        </span>
+                      )}
+                      {effectiveBytes && (
+                        <>
+                          {lightboxMemory.originalWidth && lightboxMemory.originalHeight && (
+                            <span aria-hidden="true">·</span>
+                          )}
+                          <span>{formatBytesLabel(effectiveBytes)}</span>
+                        </>
+                      )}
+                      {(lightboxMemory.originalWidth || effectiveBytes) && (
                         <span aria-hidden="true">·</span>
-                        <span>{formatBytesLabel(lightboxMemory.originalBytes)}</span>
-                      </>
-                    )}
-                    <span aria-hidden="true">·</span>
-                    {isLoadingDriveOriginal ? (
-                      <span className="font-sans text-teal-300 inline-flex items-center gap-1">
-                        <Loader2 className="w-3 h-3 animate-spin" />
-                        <span>載入 Drive 原圖中...</span>
-                      </span>
-                    ) : driveOriginalUrl ? (
-                      <span className="font-sans text-teal-300">Drive 原圖畫質</span>
-                    ) : driveOriginalError ? (
-                      <span className="font-sans text-amber-300">{driveOriginalError}</span>
-                    ) : (
-                      <span className="font-sans text-slate-400">1440px 高清預覽</span>
-                    )}
-                  </div>
-                )}
+                      )}
+                      {isLoadingDriveOriginal ? (
+                        <span className="font-sans text-zinc-300 inline-flex items-center gap-1">
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                          <span>載入 Drive 原圖中...</span>
+                        </span>
+                      ) : driveOriginalError ? (
+                        <span className="font-sans text-amber-300">{driveOriginalError}</span>
+                      ) : (
+                        <span className="font-sans text-zinc-300">{qualityLabel}</span>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
 
               <div className="flex items-center gap-2 shrink-0 flex-wrap">
-                {lightboxMemory.driveFileId && !driveOriginalUrl && !isLoadingDriveOriginal && !driveConnected && (
+                {lightboxMemory.driveFileId && !driveOriginalUrl && !localOriginalInfo?.canDisplayInImg && !isLoadingDriveOriginal && !driveConnected && (
                   <button
                     type="button"
                     disabled={isConnectingDrive}
@@ -3365,18 +3435,44 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                         setIsConnectingDrive(false);
                       }
                     }}
-                    className="min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-teal-300 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
+                    className="min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-zinc-200 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
                   >
                     <HardDrive className="w-3.5 h-3.5" />
                     <span>{isConnectingDrive ? '授權中...' : '載入 Drive 原圖'}</span>
                   </button>
                 )}
 
-                {lightboxMemory.driveFileId && (
+                {(lightboxMemory.driveFileId || localOriginalInfo) && (
                   <button
                     type="button"
                     disabled={isDownloadingDriveOriginal}
                     onClick={async () => {
+                      const mime = (
+                        lightboxMemory.originalMimeType ||
+                        localOriginalInfo?.mimeType ||
+                        ''
+                      ).toLowerCase();
+                      const ext = mime.includes('png')
+                        ? 'png'
+                        : mime.includes('webp')
+                        ? 'webp'
+                        : mime.includes('heic') || mime.includes('heif')
+                        ? 'heic'
+                        : mime.includes('gif')
+                        ? 'gif'
+                        : 'jpg';
+                      const safeName = `${lightboxMemory.date || 'hiyori'}_${lightboxMemory.spotTitle || 'photo'}.${ext}`.replace(
+                        /[\\/:*?"<>|]/g,
+                        '_'
+                      );
+
+                      // Prefer zero-latency local lossless original when present on this device
+                      if (localOriginalInfo && lightboxMemory.imageUrl) {
+                        const ok = await downloadLocalOriginalMedia(lightboxMemory.imageUrl, safeName);
+                        if (ok) return;
+                      }
+
+                      if (!lightboxMemory.driveFileId) return;
                       let token = getDriveAccessToken();
                       if (!token) {
                         token = await connectGoogleDrive();
@@ -3386,23 +3482,8 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                         setDriveOriginalError('需要 Google Drive 授權才能下載未壓縮原圖');
                         return;
                       }
-                      if (!lightboxMemory.driveFileId) return;
                       setIsDownloadingDriveOriginal(true);
                       try {
-                        const mime = (lightboxMemory.originalMimeType || '').toLowerCase();
-                        const ext = mime.includes('png')
-                          ? 'png'
-                          : mime.includes('webp')
-                          ? 'webp'
-                          : mime.includes('heic') || mime.includes('heif')
-                          ? 'heic'
-                          : mime.includes('gif')
-                          ? 'gif'
-                          : 'jpg';
-                        const safeName = `${lightboxMemory.date || 'hiyori'}_${lightboxMemory.spotTitle || 'photo'}.${ext}`.replace(
-                          /[\\/:*?"<>|]/g,
-                          '_'
-                        );
                         await downloadDriveOriginalFile(lightboxMemory.driveFileId, safeName, token);
                       } catch (err) {
                         setDriveOriginalError(err instanceof Error ? err.message : '下載原圖失敗');
@@ -3410,7 +3491,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                         setIsDownloadingDriveOriginal(false);
                       }
                     }}
-                    className="min-h-[40px] px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold flex items-center gap-1.5 transition active:scale-95 cursor-pointer disabled:opacity-50"
+                    className="min-h-[40px] px-3 py-1.5 rounded-xl bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-semibold flex items-center gap-1.5 transition active:scale-95 cursor-pointer disabled:opacity-50"
                     title="下載未壓縮原始畫質照片"
                   >
                     {isDownloadingDriveOriginal ? (
@@ -3656,7 +3737,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                         const ok = Boolean(token) || hasDriveAccessToken();
                         setDriveConnected(ok);
                         if (!ok) {
-                          setToastMessage('⚠️ Google Drive 授權未完成或被瀏覽器阻擋，請允許彈出視窗後重試');
+                          setToastMessage('Google Drive 授權未完成或被瀏覽器阻擋，請允許彈出視窗後重試');
                           setSaveSuccessToast(true);
                           setTimeout(() => setSaveSuccessToast(false), 3500);
                         }

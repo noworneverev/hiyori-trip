@@ -54,7 +54,7 @@ function describeDonutArc(
  * High-DPI interactive SVG Donut Chart.
  * Immune to Recharts 3 <Cell> / ResponsiveContainer zero-width regressions on mobile PWA & tabs.
  */
-export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({
+export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = React.memo(({
   data,
   totalValue,
   baseCurrency,
@@ -185,4 +185,4 @@ export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({
       </div>
     </div>
   );
-};
+});

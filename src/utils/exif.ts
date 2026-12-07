@@ -1,4 +1,4 @@
-import { compressImageFileWithMeta, storeImageAsMediaRef } from './image';
+import { compressImageFileWithMeta, storePhotoWithOriginal } from './image';
 
 export interface PhotoExifMetadata {
   takenDate: string; // YYYY-MM-DD in photo's captured calendar day
@@ -134,7 +134,7 @@ export async function processPhotoWithExif(
     extractPhotoExifMetadata(file),
     compressImageFileWithMeta(file),
   ]);
-  const mediaRef = await storeImageAsMediaRef(tripId, compressed.dataUrl);
+  const mediaRef = await storePhotoWithOriginal(tripId, file, compressed.dataUrl);
 
   return {
     id: `photo-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,

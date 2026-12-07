@@ -10,6 +10,7 @@ import {
   idbWarmMediaCache,
 } from './indexedDb';
 import { extractInlineImagesToMediaRefs, hydrateTripMediaForExport } from './image';
+import { ensureUniqueDayItemIds } from './itineraryOps';
 
 const STORAGE_KEY_TRIPS = 'hiyori_trips_data_v1';
 const LEGACY_STORAGE_KEY_TRIPS = 'wayfarer_trips_data_v1';
@@ -80,7 +81,7 @@ function normalizeAndCleanTrips(rawTrips: Trip[]): Trip[] {
   try {
     localStorage.setItem(STORAGE_KEY_PRESET_SEEDED, '1');
   } catch {}
-  return cleaned;
+  return cleaned.map((t) => ensureUniqueDayItemIds(t));
 }
 
 export function getStoredTrips(): Trip[] {
