@@ -15,6 +15,8 @@ import {
 import { rebindTripMediaIds, garbageCollectOrphanedMedia } from './utils/image';
 import { idbDeleteMediaByTrip } from './utils/indexedDb';
 import { formatDateSlash, getTodayLocal, findInsertionPosition } from './utils/date';
+import { isValidCoordinate } from './utils/geo';
+import type { ItemEditDraft } from './components/Modals/ItemEditModal';
 import { Language, TRANSLATIONS, getStoredLanguage, setStoredLanguage } from './utils/i18n';
 import { useDarkMode } from './hooks/useDarkMode';
 import { useScrollDirection } from './hooks/useScrollDirection';
@@ -133,11 +135,6 @@ const ConflictResolutionModal = React.lazy(() =>
 const AuthPromptModal = React.lazy(() =>
   import('./components/Modals/AuthPromptModal').then((m) => ({ default: m.AuthPromptModal }))
 );
-const TravelQuickActionModal = React.lazy(() =>
-  import('./components/UI/TravelQuickActionModal').then((m) => ({
-    default: m.TravelQuickActionModal,
-  }))
-);
 
 type TabType = 'timeline' | 'live' | 'expenses' | 'prep' | 'memories';
 
@@ -215,6 +212,7 @@ export default function App() {
     item?: ItineraryItem;
     dayNumber: number;
     initialStartTime?: string;
+    initialSearchQuery?: string;
   } | null>(null);
 
   const [showImportExportModal, setShowImportExportModal] = useState(false);
@@ -225,9 +223,6 @@ export default function App() {
   const [showDeleteTripModal, setShowDeleteTripModal] = useState(false);
   const [deleteTargetTripId, setDeleteTargetTripId] = useState<string | null>(null);
   const [showGlobalHubModal, setShowGlobalHubModal] = useState(false);
-  const [showQuickActionModal, setShowQuickActionModal] = useState(false);
-  const [quickActionTab, setQuickActionTab] = useState<'expense' | 'todos'>('expense');
-  const [quickActionDate, setQuickActionDate] = useState<string | undefined>(undefined);
   const [sharedBannerTrip, setSharedBannerTrip] = useState<Trip | null>(null);
   const [collabBannerTrip, setCollabBannerTrip] = useState<Trip | null>(null);
   const [isHeroExpanded, setIsHeroExpanded] = useState(false);
@@ -263,8 +258,7 @@ export default function App() {
     showCollabModal ||
     showConflictModal ||
     showAuthModal ||
-    showGlobalHubModal ||
-    showQuickActionModal;
+    showGlobalHubModal;
 
   const { isNavHidden, resetNavVisibility } = useScrollDirection({ paused: isAnyOverlayOpen });
 
@@ -311,7 +305,8 @@ export default function App() {
   // Map Pick Coordinate Mode (properly hides ItemEditModal while picking on map, then restores it)
   const [isPickMode, setIsPickMode] = useState(false);
   const [pickedCoords, setPickedCoords] = useState<{ lat: number; lng: number } | null>(null);
-  const [itemDraftBackup, setItemDraftBackup] = useState<Partial<ItineraryItem> | null>(null);
+  const [itemDraftBackup, setItemDraftBackup] = useState<ItemEditDraft | null>(null);
+  const [itemInitialPhotosBackup, setItemInitialPhotosBackup] = useState<string[] | undefined>(undefined);
 
   // Desktop Trip Switcher click-outside & Escape
   useEffect(() => {
@@ -1396,13 +1391,14 @@ export default function App() {
   const handleSaveTripModal = (data: Partial<Trip> | Trip) => {
     const user = currentUserRef.current;
     if (tripModalData) {
-      const perm = checkUserTripPermission(tripModalData, user);
-      if (tripModalData.isCollaborative && !perm.canEdit) {
+      const latestBase = tripsRef.current.find((tr) => tr.id === tripModalData.id) || tripModalData;
+      const perm = checkUserTripPermission(latestBase, user);
+      if (latestBase.isCollaborative && !perm.canEdit) {
         showToast(isZh ? '目前為僅檢視權限，無法編輯' : 'View-only permission');
         return;
       }
       const updated: Trip = {
-        ...tripModalData,
+        ...latestBase,
         ...data,
         updatedAt: Date.now(),
       } as Trip;
@@ -1425,8 +1421,7 @@ export default function App() {
           startDate: data.startDate || getTodayLocal(),
           endDate: data.endDate || getTodayLocal(),
           currency: data.currency || 'JPY',
-          budgetTotal: data.budgetTotal || 50000,
-          coverGradient: data.coverGradient || 'from-emerald-600 via-teal-600 to-cyan-700',
+          budgetTotal: typeof data.budgetTotal === 'number' ? data.budgetTotal : 0,
           notes: data.notes || '',
           days: data.days || [],
           todos: [
@@ -1637,16 +1632,27 @@ export default function App() {
         existingId && currentWishlist.some((w) => w.id === existingId)
           ? currentWishlist.map((w) => (w.id === existingId ? stashedItem : w))
           : [stashedItem, ...currentWishlist.filter((w) => w.id !== stashedItem.id)];
+      // Detach dayNumber from any memories linked to a spot moved into the unscheduled wishlist
+      const nextMemories =
+        existingId && latestTrip.memories && latestTrip.memories.length > 0
+          ? latestTrip.memories.map((m) =>
+              m.spotId === existingId
+                ? { ...m, dayNumber: undefined, spotTitle: stashedItem.title }
+                : m
+            )
+          : latestTrip.memories;
       const prevTripSnapshot = latestTrip;
       handleUpdateTrip({
         ...latestTrip,
         days: updatedDays,
         wishlist: nextWishlist,
+        ...(nextMemories !== undefined ? { memories: nextMemories } : {}),
         updatedAt: Date.now(),
       });
       setShowItemModal(false);
       setEditingItemData(null);
       setItemDraftBackup(null);
+      setItemInitialPhotosBackup(undefined);
       setIsPickMode(false);
       setPickedCoords(null);
       showToast(
@@ -1794,6 +1800,7 @@ export default function App() {
     setShowItemModal(false);
     setEditingItemData(null);
     setItemDraftBackup(null);
+    setItemInitialPhotosBackup(undefined);
     setIsPickMode(false);
     setPickedCoords(null);
 
@@ -1817,9 +1824,12 @@ export default function App() {
   };
 
   // Properly close ItemEditModal, switch to Timeline, and enter map-pick mode (preserving unsaved form draft)
-  const handleStartMapPick = (currentDraft?: Partial<ItineraryItem>) => {
+  const handleStartMapPick = (currentDraft?: ItemEditDraft, initialPhotos?: string[]) => {
     if (currentDraft) {
       setItemDraftBackup(currentDraft);
+    }
+    if (initialPhotos !== undefined) {
+      setItemInitialPhotosBackup(initialPhotos);
     }
     setShowItemModal(false);
     if (activeTab !== 'timeline') {
@@ -1837,16 +1847,49 @@ export default function App() {
 
   const handleCancelMapPick = useCallback(() => {
     setIsPickMode(false);
+    setPickedCoords(null);
     if (editingItemData) {
       setShowItemModal(true);
     }
   }, [editingItemData]);
 
-  const mergedEditingItem = useMemo<ItineraryItem | undefined>(() => {
+  const mergedEditingItem = useMemo<ItemEditDraft | undefined>(() => {
     if (!editingItemData) return undefined;
     if (!itemDraftBackup) return editingItemData.item;
-    return { ...(editingItemData.item || {}), ...itemDraftBackup } as ItineraryItem;
+    return { ...(editingItemData.item || {}), ...itemDraftBackup };
   }, [editingItemData, itemDraftBackup]);
+
+  const itemSearchBiasCoords = useMemo<{ lat: number; lng: number } | null>(() => {
+    const targetDayNum =
+      typeof itemDraftBackup?.targetDayNumber === 'number'
+        ? itemDraftBackup.targetDayNumber
+        : editingItemData?.dayNumber;
+    if (targetDayNum && targetDayNum > 0) {
+      const targetDay = (currentTrip.days || []).find((d) => d.dayNumber === targetDayNum);
+      if (targetDay) {
+        for (let i = targetDay.items.length - 1; i >= 0; i--) {
+          const it = targetDay.items[i];
+          if (isValidCoordinate(it.lat, it.lng)) {
+            return { lat: it.lat!, lng: it.lng! };
+          }
+        }
+      }
+    }
+    if (isValidCoordinate(currentTrip.destinationLat, currentTrip.destinationLng)) {
+      return { lat: currentTrip.destinationLat!, lng: currentTrip.destinationLng! };
+    }
+    for (const d of currentTrip.days || []) {
+      const geo = (d.items || []).find((it) => isValidCoordinate(it.lat, it.lng));
+      if (geo) return { lat: geo.lat!, lng: geo.lng! };
+    }
+    return null;
+  }, [
+    currentTrip.days,
+    currentTrip.destinationLat,
+    currentTrip.destinationLng,
+    editingItemData?.dayNumber,
+    itemDraftBackup?.targetDayNumber,
+  ]);
 
   const handleImportTrip = async (imported: Trip) => {
     const exists = tripsRef.current.some((tr) => tr.id === imported.id);
@@ -1989,8 +2032,8 @@ export default function App() {
                       key={tr.id}
                       className={`px-3.5 py-2.5 min-h-[54px] sm:min-h-[48px] transition text-xs flex items-center justify-between gap-2 ${
                         isActive
-                          ? 'bg-teal-50/75 dark:bg-teal-950/35 text-teal-900 dark:text-teal-100'
-                          : 'hover:bg-[#FAFAFA] dark:hover:bg-slate-800/60 text-slate-700 dark:text-slate-300'
+                          ? 'bg-zinc-100 dark:bg-zinc-800/80 text-zinc-950 dark:text-white'
+                          : 'hover:bg-zinc-50 dark:hover:bg-zinc-800/50 text-zinc-700 dark:text-zinc-300'
                       }`}
                     >
                       <button
@@ -2003,7 +2046,7 @@ export default function App() {
                       >
                         <span className="w-4 h-4 flex items-center justify-center shrink-0">
                           {isActive && (
-                            <Check className="w-4 h-4 text-teal-700 dark:text-teal-400 stroke-[2.5]" />
+                            <Check className="w-4 h-4 text-zinc-950 dark:text-white stroke-[2.5]" />
                           )}
                         </span>
                         <div className="min-w-0 flex-1">
@@ -2302,17 +2345,17 @@ export default function App() {
         </div>
         {/* Collaborative Trip Connected Alert */}
         {collabBannerTrip && (
-          <div className="bg-emerald-950/90 text-white px-3.5 py-2.5 rounded-2xl shadow-sm flex items-center justify-between gap-2.5 border border-emerald-800/80 animate-in fade-in duration-150">
+          <div className="bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-2.5 border border-zinc-800 dark:border-zinc-200 animate-in fade-in duration-150">
             <div className="flex items-center gap-2.5 min-w-0">
-              <Radio className="w-4 h-4 text-emerald-400 shrink-0" />
-              <p className="text-xs font-semibold text-white truncate">
+              <Radio className="w-4 h-4 text-zinc-300 dark:text-zinc-600 shrink-0" />
+              <p className="text-xs font-medium truncate">
                 {isZh ? `共編中：${collabBannerTrip.title}` : `Collaborating: ${collabBannerTrip.title}`}
               </p>
             </div>
             <button
               type="button"
               onClick={() => setCollabBannerTrip(null)}
-              className="min-h-[40px] sm:min-h-[34px] px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition active:scale-95 shrink-0 cursor-pointer"
+              className="min-h-[36px] sm:min-h-[32px] px-3 rounded-lg bg-white/15 hover:bg-white/25 dark:bg-black/10 dark:hover:bg-black/15 text-xs font-semibold transition active:scale-95 shrink-0 cursor-pointer"
             >
               {isZh ? '確定' : 'OK'}
             </button>
@@ -2321,10 +2364,10 @@ export default function App() {
 
         {/* Shared Trip Banner Alert */}
         {sharedBannerTrip && (
-          <div className="bg-slate-900 text-white px-3.5 py-2.5 rounded-2xl shadow-sm flex flex-wrap items-center justify-between gap-2.5 border border-slate-800 animate-in fade-in duration-150">
+          <div className="bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 px-3.5 py-2.5 rounded-xl flex flex-wrap items-center justify-between gap-2.5 border border-zinc-800 dark:border-zinc-200 animate-in fade-in duration-150">
             <div className="flex items-center gap-2.5 min-w-0">
-              <Users className="w-4 h-4 text-teal-300 shrink-0" />
-              <p className="font-semibold text-xs text-white truncate">
+              <Users className="w-4 h-4 text-zinc-300 dark:text-zinc-600 shrink-0" />
+              <p className="font-medium text-xs truncate">
                 {isZh ? `親友分享：${sharedBannerTrip.title}` : `Shared: ${sharedBannerTrip.title}`}
               </p>
             </div>
@@ -2359,7 +2402,7 @@ export default function App() {
                   setSharedBannerTrip(null);
                   showToast(isZh ? '已存為副本' : 'Saved copy');
                 }}
-                className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-xs transition active:scale-95 flex items-center gap-1 cursor-pointer"
+                className="min-h-[38px] sm:min-h-[32px] px-3 py-1 rounded-lg bg-white hover:bg-zinc-100 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-zinc-950 dark:text-white font-semibold text-xs transition active:scale-95 flex items-center gap-1 cursor-pointer"
               >
                 <Check className="w-3.5 h-3.5" />
                 <span>{isZh ? '存為副本' : 'Save Copy'}</span>
@@ -2367,7 +2410,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setSharedBannerTrip(null)}
-                className="min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition cursor-pointer"
+                className="min-w-[38px] min-h-[38px] sm:min-w-[32px] sm:min-h-[32px] rounded-lg bg-white/10 hover:bg-white/20 dark:bg-black/10 dark:hover:bg-black/15 flex items-center justify-center transition cursor-pointer"
                 aria-label={isZh ? '關閉' : 'Close'}
               >
                 <X className="w-4 h-4" />
@@ -2552,14 +2595,15 @@ export default function App() {
               requestedDay={requestedTimelineDay}
               onUpdateTrip={handleUpdateTrip}
               onShowToast={showToast}
-              onOpenAddItem={(dayNumber, suggestedStartTime) => {
+              onOpenAddItem={(dayNumber, suggestedStartTime, initialSearchQuery) => {
                 if (currentTrip.isCollaborative && !permission.canEdit) {
                   showToast(isZh ? '目前為僅檢視權限' : 'View-only mode');
                   return;
                 }
                 setPickedCoords(null);
                 setItemDraftBackup(null);
-                setEditingItemData({ dayNumber, initialStartTime: suggestedStartTime });
+                setItemInitialPhotosBackup(undefined);
+                setEditingItemData({ dayNumber, initialStartTime: suggestedStartTime, initialSearchQuery });
                 setShowItemModal(true);
               }}
               onOpenEditItem={(item, dayNumber) => {
@@ -2569,6 +2613,7 @@ export default function App() {
                 }
                 setPickedCoords(null);
                 setItemDraftBackup(null);
+                setItemInitialPhotosBackup(undefined);
                 setEditingItemData({ item, dayNumber });
                 setShowItemModal(true);
               }}
@@ -2659,6 +2704,7 @@ export default function App() {
               onSelectTrip={handleSelectTrip}
               onOpenGlobalHub={() => setShowGlobalHubModal(true)}
               initialSpotId={memoriesSpotId}
+              onConsumeInitialSpot={() => setMemoriesSpotId(undefined)}
               requireAuth={requireAuth}
             />
           )}
@@ -2776,7 +2822,11 @@ export default function App() {
             }
             availableDays={currentTrip.days}
             currency={currentTrip.currency}
+            lang={lang}
             tripId={currentTrip.id}
+            tripDestination={currentTrip.destination}
+            searchBiasCoords={itemSearchBiasCoords}
+            initialSearchQuery={editingItemData.initialSearchQuery}
             ownerId={currentTrip.ownerId}
             collabId={currentTrip.collabId}
             canEdit={permission.canEdit}
@@ -2791,11 +2841,13 @@ export default function App() {
               setShowItemModal(false);
               setEditingItemData(null);
               setItemDraftBackup(null);
+              setItemInitialPhotosBackup(undefined);
               setIsPickMode(false);
               setPickedCoords(null);
             }}
             onStartMapPick={handleStartMapPick}
             pickedCoords={pickedCoords}
+            preservedInitialPhotos={itemInitialPhotosBackup}
           />
         )}
 
@@ -2813,6 +2865,7 @@ export default function App() {
           <SettingsModal
             trips={trips}
             lang={lang}
+            onManualBidirectionalSync={handleManualBidirectionalSync}
             onResetData={async () => {
               await resetAllLocalData();
               window.location.reload();
@@ -2892,22 +2945,6 @@ export default function App() {
               );
             }}
             onClose={() => setShowConflictModal(false)}
-          />
-        )}
-
-        {showQuickActionModal && (
-          <TravelQuickActionModal
-            trip={currentTrip}
-            lang={lang}
-            canEdit={permission.canEdit}
-            initialTab={quickActionTab}
-            defaultDate={quickActionDate}
-            onUpdateTrip={handleUpdateTrip}
-            onClose={() => {
-              setShowQuickActionModal(false);
-              setQuickActionDate(undefined);
-            }}
-            onShowToast={showToast}
           />
         )}
 

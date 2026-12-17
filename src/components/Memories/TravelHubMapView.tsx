@@ -414,8 +414,8 @@ export const TravelHubMapView: React.FC<TravelHubMapViewProps> = ({
               onClick={() => handleCityFocus(hs)}
               className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition cursor-pointer flex items-center gap-1.5 ${
                 selectedCity === hs.city
-                  ? 'bg-teal-600 text-white'
-                  : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-teal-500'
+                  ? 'bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950'
+                  : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-zinc-400'
               }`}
             >
               <span>{hs.city}</span>
@@ -449,7 +449,7 @@ export const TravelHubMapView: React.FC<TravelHubMapViewProps> = ({
       </div>
 
       {/* Main Map Stage + Spot Preview Card */}
-      <div className="relative rounded-3xl overflow-hidden border border-slate-200/90 dark:border-slate-800 bg-slate-100 dark:bg-slate-900">
+      <div className="relative rounded-2xl overflow-hidden border border-slate-200/90 dark:border-slate-800 bg-slate-100 dark:bg-slate-900">
         <div
           ref={mapContainerRef}
           className="w-full h-[380px] sm:h-[460px] lg:h-[520px]"
@@ -564,7 +564,7 @@ export const TravelHubMapView: React.FC<TravelHubMapViewProps> = ({
                   onSelectTrip(selectedSpot.tripId, selectedSpot.spotId);
                   onCloseHub();
                 }}
-                className="flex-1 min-h-[40px] px-3 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
+                className="flex-1 min-h-[40px] px-3 py-2 rounded-xl bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
               >
                 <span>前往該日行程</span>
                 <ArrowRight className="w-3.5 h-3.5" />

@@ -200,7 +200,7 @@ export const PDFExportModal: React.FC<PDFExportModalProps> = ({ trip, lang, onCl
               type="button"
               onClick={handleDownloadPDF}
               disabled={isExportingPdf}
-              className="min-h-[40px] px-3 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+              className="min-h-[40px] px-3 rounded-xl bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white disabled:opacity-50 text-white dark:text-zinc-950 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
               title="直接產生並下載 A4 PDF 檔案"
             >
               {isExportingPdf ? (

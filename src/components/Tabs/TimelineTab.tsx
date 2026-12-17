@@ -9,20 +9,10 @@ const ItineraryOverviewTable = lazy(() =>
   import('../Itinerary/ItineraryOverviewTable').then((m) => ({ default: m.ItineraryOverviewTable }))
 );
 
-const CATEGORY_COLORS: Record<string, string> = {
-  spot: '#0d9488',
-  food: '#ea580c',
-  transport: '#0284c7',
-  hotel: '#7c3aed',
-  shopping: '#db2777',
-  activity: '#e11d48',
-  other: '#475569',
-};
-
 const LazyPanelFallback: React.FC<{ height?: number }> = ({ height = 220 }) => (
   <div
     style={{ height }}
-    className="w-full rounded-2xl bg-[#FAFAFA] dark:bg-slate-900/60 border border-[#E4E4E7] dark:border-slate-800 animate-pulse"
+    className="w-full rounded-2xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 animate-pulse"
   />
 );
 import {
@@ -108,6 +98,11 @@ import {
   AlertTriangle,
   Umbrella,
   CloudSun,
+  Sun,
+  Cloud,
+  CloudRain,
+  Snowflake,
+  CloudLightning,
   MoreHorizontal,
   Copy,
   CalendarArrowUp,
@@ -125,6 +120,24 @@ function extractPhoneFromText(text?: string): string | undefined {
   const match = text.match(/(?:\+\d{1,3}[-\s]?)?(?:0\d{1,4}[-\s]?\d{1,4}[-\s]?\d{3,4})/);
   return match ? match[0].trim() : undefined;
 }
+
+function isLikelyDirectImageUrl(url?: string): boolean {
+  if (!url) return false;
+  if (url.startsWith('data:image/') || url.startsWith('media:') || url.startsWith('blob:')) return true;
+  if (/photos\.app\.goo\.gl|photos\.google\.com\/share|drive\.google\.com\/file/i.test(url)) return false;
+  return /\.(jpe?g|png|webp|gif|avif|heic)(\?|$)/i.test(url) || /lh\d\.googleusercontent\.com/i.test(url);
+}
+
+function renderTimelineWeatherIcon(code?: number): React.ReactNode {
+  if (code === undefined) return <CloudSun className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />;
+  if (code === 0) return <Sun className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />;
+  if (code === 1 || code === 2) return <CloudSun className="w-3.5 h-3.5 text-amber-500 dark:text-amber-300" />;
+  if (code === 3 || code === 45 || code === 48) return <Cloud className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />;
+  if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return <CloudRain className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />;
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return <Snowflake className="w-3.5 h-3.5 text-sky-500 dark:text-sky-300" />;
+  if (code >= 95) return <CloudLightning className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />;
+  return <CloudSun className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />;
+}
 import { MediaImage } from '../UI/MediaImage';
 
 interface TimelineTabProps {
@@ -136,7 +149,7 @@ interface TimelineTabProps {
     msg: string,
     options?: { undoLabel?: string; onUndo?: () => void; durationMs?: number }
   ) => void;
-  onOpenAddItem: (dayNumber: number, suggestedStartTime?: string) => void;
+  onOpenAddItem: (dayNumber: number, suggestedStartTime?: string, initialSearchQuery?: string) => void;
   onOpenEditItem: (item: ItineraryItem, dayNumber: number) => void;
   isPickMode: boolean;
   onStartMapPick: () => void;
@@ -153,32 +166,14 @@ const CATEGORY_MAP: Record<
   string,
   { labelKey: string; fallbackLabel: string; icon: React.ComponentType<{ className?: string }>; text: string }
 > = {
-  spot: { labelKey: 'cat_spot', fallbackLabel: '景點', icon: Landmark, text: 'text-teal-700 dark:text-teal-400' },
-  food: { labelKey: 'cat_food', fallbackLabel: '美食', icon: Utensils, text: 'text-orange-600 dark:text-orange-400' },
-  transport: { labelKey: 'cat_transport', fallbackLabel: '交通', icon: Train, text: 'text-sky-600 dark:text-sky-400' },
-  hotel: { labelKey: 'cat_hotel', fallbackLabel: '住宿', icon: Hotel, text: 'text-violet-600 dark:text-violet-400' },
-  shopping: { labelKey: 'cat_shopping', fallbackLabel: '購物', icon: ShoppingBag, text: 'text-pink-600 dark:text-pink-400' },
-  activity: { labelKey: 'cat_activity', fallbackLabel: '體驗', icon: Compass, text: 'text-rose-600 dark:text-rose-400' },
-  other: { labelKey: 'cat_other', fallbackLabel: '其他', icon: Pin, text: 'text-slate-600 dark:text-slate-400' },
+  spot: { labelKey: 'cat_spot', fallbackLabel: '景點', icon: Landmark, text: 'text-zinc-600 dark:text-zinc-300' },
+  food: { labelKey: 'cat_food', fallbackLabel: '美食', icon: Utensils, text: 'text-zinc-600 dark:text-zinc-300' },
+  transport: { labelKey: 'cat_transport', fallbackLabel: '交通', icon: Train, text: 'text-zinc-600 dark:text-zinc-300' },
+  hotel: { labelKey: 'cat_hotel', fallbackLabel: '住宿', icon: Hotel, text: 'text-zinc-600 dark:text-zinc-300' },
+  shopping: { labelKey: 'cat_shopping', fallbackLabel: '購物', icon: ShoppingBag, text: 'text-zinc-600 dark:text-zinc-300' },
+  activity: { labelKey: 'cat_activity', fallbackLabel: '體驗', icon: Compass, text: 'text-zinc-600 dark:text-zinc-300' },
+  other: { labelKey: 'cat_other', fallbackLabel: '其他', icon: Pin, text: 'text-zinc-500 dark:text-zinc-400' },
 };
-
-function debounce<T extends (...args: any[]) => void>(fn: T, delay: number) {
-  let timer: ReturnType<typeof setTimeout> | null = null;
-  const debounced = (...args: Parameters<T>) => {
-    if (timer) clearTimeout(timer);
-    timer = setTimeout(() => {
-      fn(...args);
-      timer = null;
-    }, delay);
-  };
-  debounced.cancel = () => {
-    if (timer) {
-      clearTimeout(timer);
-      timer = null;
-    }
-  };
-  return debounced;
-}
 
 /**
  * Detect whether a touch target sits inside a nested horizontally scrollable element
@@ -420,51 +415,6 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
-  const [isCompact, setIsCompact] = useState(false);
-  const lastScrollYRef = useRef(0);
-  const isCompactRef = useRef(false);
-  const rafIdRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    isCompactRef.current = isCompact;
-  }, [isCompact]);
-
-  useEffect(() => {
-    const debouncedSetExpansion = debounce((shouldCompact: boolean) => {
-      if (isCompactRef.current !== shouldCompact) {
-        setIsCompact(shouldCompact);
-      }
-    }, 60);
-
-    const handleWindowScroll = () => {
-      // Body scroll-lock (open sheet) rewrites window scroll position — never treat that as user scroll.
-      if (document.body.hasAttribute('data-scroll-locked') || document.body.style.position === 'fixed') return;
-      if (rafIdRef.current !== null) cancelAnimationFrame(rafIdRef.current);
-      rafIdRef.current = window.requestAnimationFrame(() => {
-        const currentScrollY = window.scrollY || document.documentElement.scrollTop || 0;
-        const diff = currentScrollY - lastScrollYRef.current;
-
-        if (currentScrollY <= 70) {
-          debouncedSetExpansion.cancel();
-          if (isCompactRef.current) setIsCompact(false);
-        } else if (currentScrollY > 160 && diff > 14) {
-          debouncedSetExpansion(true);
-        } else if (diff < -24) {
-          debouncedSetExpansion(false);
-        }
-
-        lastScrollYRef.current = currentScrollY;
-        rafIdRef.current = null;
-      });
-    };
-
-    window.addEventListener('scroll', handleWindowScroll, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', handleWindowScroll);
-      if (rafIdRef.current !== null) cancelAnimationFrame(rafIdRef.current);
-      debouncedSetExpansion.cancel();
-    };
-  }, []);
 
   const scrollToCenterChip = (elementId: string) => {
     const activeBtn = document.getElementById(elementId);
@@ -580,7 +530,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
     setIsEditingOverlayGoogleUrl(false);
   };
 
-  // Global search matching across all days of the trip
+  // Global search matching across all scheduled days AND unscheduled wishlist
   const matchingSpots = useMemo(() => {
     if (!spotSearchQuery.trim()) return [];
     const q = spotSearchQuery.toLowerCase().trim();
@@ -596,10 +546,25 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
         }
       });
     });
+    (trip.wishlist || []).forEach((item) => {
+      const titleMatch = item.title?.toLowerCase().includes(q);
+      const locMatch = (item.locationName || item.address)?.toLowerCase().includes(q);
+      const notesMatch = item.notes?.toLowerCase().includes(q);
+      const catMatch = item.category?.toLowerCase().includes(q);
+      if (titleMatch || locMatch || notesMatch || catMatch) {
+        results.push({ dayNumber: 0, date: '', item });
+      }
+    });
     return results;
-  }, [trip.days, spotSearchQuery]);
+  }, [trip.days, trip.wishlist, spotSearchQuery]);
 
   const handleJumpToSpot = (dayNumber: number, itemId: string) => {
+    if (dayNumber === 0) {
+      setSelectedItemId(itemId);
+      setTimelineViewMode('wishlist');
+      setSpotSearchQuery('');
+      return;
+    }
     setSelectedDayNumber(dayNumber);
     setSelectedItemId(itemId);
     setTimelineViewMode('daily');
@@ -608,8 +573,8 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
       const el = document.getElementById(`spot-card-${itemId}`);
       if (el) {
         el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        el.classList.add('ring-2', 'ring-teal-500');
-        setTimeout(() => el.classList.remove('ring-2', 'ring-teal-500'), 2000);
+        el.classList.add('ring-2', 'ring-zinc-400');
+        setTimeout(() => el.classList.remove('ring-2', 'ring-zinc-400'), 1600);
       }
     }, 120);
   };
@@ -620,11 +585,6 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
     date: trip.startDate,
     items: [],
   };
-
-  const activeDayGeoCount = useMemo(
-    () => (activeDay.items || []).filter((it) => isValidCoordinate(it.lat, it.lng)).length,
-    [activeDay.items]
-  );
 
   // Safe clamped insertion midpoint time (NEVER outputs 24:xx!)
   const getBetweenTime = (prevItem: ItineraryItem, nextItem?: ItineraryItem): string => {
@@ -945,6 +905,8 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
     if (requireAuth && !requireAuth(() => handleDeleteWishlistItem(itemId), isZh ? '刪除口袋景點' : 'Delete wishlist spot')) {
       return;
     }
+    const target = (trip.wishlist || []).find((w) => w.id === itemId);
+    const prevSnapshot = trip;
     const now = Date.now();
     const nextWishlist = (trip.wishlist || []).filter((w) => w.id !== itemId);
     onUpdateTrip({
@@ -953,6 +915,17 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
       deletedItemIds: { ...(trip.deletedItemIds || {}), [itemId]: now },
       updatedAt: now,
     });
+    onShowToast?.(
+      target
+        ? isZh ? `已移除「${target.title}」` : `Removed "${target.title}"`
+        : isZh ? '已移除口袋景點' : 'Removed',
+      {
+        onUndo: () => {
+          onUpdateTrip({ ...prevSnapshot, updatedAt: Date.now() });
+          onShowToast?.(isZh ? '已復原變更' : 'Undone');
+        },
+      }
+    );
   };
 
   // Keep a ref to the latest reorder handler so pointer listeners never act on a stale `trip` closure
@@ -987,6 +960,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
     const onPointerMove = (ev: PointerEvent) => {
       const current = dragStateRef.current;
       if (!current) return;
+      if (ev.cancelable) ev.preventDefault();
       lastPointerY = ev.clientY;
       if (autoScrollRaf === null) autoScrollRaf = window.requestAnimationFrame(runAutoScroll);
 
@@ -1011,8 +985,15 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
       }
     };
 
+    const onTouchMovePreventScroll = (ev: TouchEvent) => {
+      if (dragStateRef.current && ev.cancelable) {
+        ev.preventDefault();
+      }
+    };
+
     const cleanup = () => {
       window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('touchmove', onTouchMovePreventScroll);
       window.removeEventListener('pointerup', onPointerEnd);
       window.removeEventListener('pointercancel', onPointerCancel);
       if (autoScrollRaf !== null) window.cancelAnimationFrame(autoScrollRaf);
@@ -1038,7 +1019,8 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
     const onPointerCancel = () => finish(false);
 
     dragCleanupRef.current = cleanup;
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('pointermove', onPointerMove, { passive: false });
+    window.addEventListener('touchmove', onTouchMovePreventScroll, { passive: false });
     window.addEventListener('pointerup', onPointerEnd);
     window.addEventListener('pointercancel', onPointerCancel);
   };
@@ -1360,39 +1342,39 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
 
     return (
       <div className="py-6 sm:py-10 px-2">
-        <div className="max-w-lg mx-auto rounded-3xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 p-6 sm:p-8 shadow-2xs space-y-6">
+        <div className="max-w-lg mx-auto rounded-2xl bg-white dark:bg-[#161618] border border-zinc-200 dark:border-zinc-800 p-6 sm:p-8 space-y-6">
           <div className="flex items-start gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-400 flex items-center justify-center shrink-0">
-              <Camera className="w-6 h-6" />
+            <div className="w-11 h-11 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 flex items-center justify-center shrink-0">
+              <Camera className="w-5 h-5" />
             </div>
             <div className="min-w-0 space-y-1">
-              <h3 className="font-bold text-slate-900 dark:text-white text-base sm:text-lg">
-                {isZh ? '回憶相簿模式' : 'Photo Memory Archive'}
+              <h3 className="font-semibold text-zinc-950 dark:text-white text-base sm:text-lg">
+                {isZh ? '相簿模式' : 'Photo Archive'}
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
                 {isZh
-                  ? '此為相簿模式，尚未建立每日行程。'
+                  ? '目前為相簿模式，尚未建立每日行程。'
                   : 'This trip focuses on photos and map footprints without a day-by-day schedule.'}
               </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5 p-3.5 rounded-2xl bg-[#FAFAFA] dark:bg-slate-900 border border-[#E4E4E7]/80 dark:border-slate-800 text-center">
+          <div className="grid grid-cols-3 gap-2.5 p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 text-center">
             <div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">收錄相片</div>
-              <div className="text-base font-bold font-mono tabular-nums text-slate-900 dark:text-white mt-0.5">
+              <div className="text-[11px] text-zinc-500 dark:text-zinc-400">相片</div>
+              <div className="text-base font-bold font-mono tabular-nums text-zinc-900 dark:text-white mt-0.5">
                 {memoriesCount}
               </div>
             </div>
-            <div className="border-x border-[#E4E4E7] dark:border-slate-800 px-1">
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">地圖座標</div>
-              <div className="text-base font-bold font-mono tabular-nums text-teal-700 dark:text-teal-400 mt-0.5">
+            <div className="border-x border-zinc-200 dark:border-zinc-800 px-1">
+              <div className="text-[11px] text-zinc-500 dark:text-zinc-400">座標</div>
+              <div className="text-base font-bold font-mono tabular-nums text-zinc-900 dark:text-white mt-0.5">
                 {gpsPinCount > 0 ? `${gpsPinCount} 點` : hasCityCoord ? '已定位' : '未設定'}
               </div>
             </div>
             <div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">回憶年份</div>
-              <div className="text-base font-bold font-mono tabular-nums text-slate-900 dark:text-white mt-0.5">
+              <div className="text-[11px] text-zinc-500 dark:text-zinc-400">年份</div>
+              <div className="text-base font-bold font-mono tabular-nums text-zinc-900 dark:text-white mt-0.5">
                 {trip.startDate ? trip.startDate.slice(0, 4) : '—'}
               </div>
             </div>
@@ -1403,10 +1385,10 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenMemories()}
-                className="flex-1 min-h-[44px] px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs shadow-xs flex items-center justify-center gap-2 transition active:scale-95 cursor-pointer"
+                className="flex-1 min-h-[44px] px-5 py-2.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 font-semibold text-xs flex items-center justify-center gap-2 transition active:scale-95 cursor-pointer"
               >
                 <Camera className="w-4 h-4" />
-                <span>{isZh ? '開啟回憶相簿' : 'Open Photo Gallery'}</span>
+                <span>{isZh ? '開啟相簿' : 'Open Photos'}</span>
               </button>
             )}
             {canEdit && (
@@ -1649,8 +1631,10 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                 </div>
 
                 {matchingSpots.length === 0 ? (
-                  <div className="py-6 text-center text-xs text-zinc-400">
-                    找不到「{spotSearchQuery}」
+                  <div className="py-4 px-2.5 text-center space-y-2.5">
+                    <p className="text-xs text-zinc-400">
+                      {isZh ? `行程內找不到「${spotSearchQuery.trim()}」` : `No match for "${spotSearchQuery.trim()}"`}
+                    </p>
                   </div>
                 ) : (
                   matchingSpots.map(({ dayNumber, item }) => {
@@ -1670,7 +1654,9 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                               {item.title}
                             </span>
                             <span className="text-[11px] tabular-nums text-zinc-400 block truncate">
-                              D{dayNumber}{item.startTime ? ` · ${item.startTime}` : ''}
+                              {dayNumber === 0
+                                ? (isZh ? '口袋名單' : 'Saved')
+                                : `D${dayNumber}${item.startTime ? ` · ${item.startTime}` : ''}`}
                             </span>
                           </div>
                         </div>
@@ -1678,6 +1664,31 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                       </button>
                     );
                   })
+                )}
+
+                {canEdit && (
+                  <div className="pt-1 mt-1 border-t border-zinc-100 dark:border-zinc-800">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const q = spotSearchQuery.trim();
+                        setSpotSearchQuery('');
+                        const targetDayNum =
+                          timelineViewMode === 'wishlist' || trip.days.length === 0
+                            ? 0
+                            : activeDay.dayNumber;
+                        const suggestedTime =
+                          targetDayNum > 0 ? getSuggestedNextStartTime(activeDay.items) : '';
+                        onOpenAddItem(targetDayNum, suggestedTime, q);
+                      }}
+                      className="w-full p-2 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800/70 text-xs font-medium text-zinc-900 dark:text-zinc-100 flex items-center gap-2 transition cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
+                      <span className="truncate">
+                        {isZh ? `搜尋並新增「${spotSearchQuery.trim()}」` : `Search & add "${spotSearchQuery.trim()}"`}
+                      </span>
+                    </button>
+                  </div>
                 )}
               </div>
             )}
@@ -1687,28 +1698,39 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
 
       {/* 3. Main View Body */}
       {trip.days.length === 0 ? (
-        <div className="py-14 px-6 text-center rounded-3xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 shadow-2xs max-w-md mx-auto my-6 space-y-4">
-          <div className="w-14 h-14 rounded-2xl bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-400 flex items-center justify-center mx-auto">
-            <Calendar className="w-7 h-7" />
+        <div className="py-12 px-6 text-center rounded-2xl bg-white dark:bg-[#161618] border border-zinc-200 dark:border-zinc-800 max-w-md mx-auto my-6 space-y-4">
+          {isPickMode && onCancelMapPick && (
+            <div className="pb-2">
+              <button
+                type="button"
+                onClick={onCancelMapPick}
+                className="min-h-[36px] px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 text-xs font-medium text-zinc-700 dark:text-zinc-200 cursor-pointer"
+              >
+                {isZh ? '取消選點並返回表單' : 'Cancel map pick'}
+              </button>
+            </div>
+          )}
+          <div className="w-12 h-12 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 flex items-center justify-center mx-auto">
+            <Calendar className="w-6 h-6" />
           </div>
           <div className="space-y-1">
-            <h3 className="font-bold text-slate-900 dark:text-white text-base">
-              {isZh ? '尚未規劃任何天數' : 'No itinerary days yet'}
+            <h3 className="font-semibold text-zinc-950 dark:text-white text-base">
+              {isZh ? '尚無行程天數' : 'No itinerary days yet'}
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
               {isZh
-                ? '目前尚無行程天數，建立第 1 天開始規劃。'
-                : 'This trip has no days planned yet. Create Day 1 to get started.'}
+                ? '建立第 1 天開始規劃行程。'
+                : 'Create Day 1 to start planning.'}
             </p>
           </div>
           {canEdit && (
             <button
               type="button"
               onClick={handleAddDay}
-              className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs shadow-sm active:scale-95 transition cursor-pointer"
+              className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 font-semibold text-xs active:scale-95 transition cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>{isZh ? '建立第 1 天行程' : 'Create Day 1'}</span>
+              <span>{isZh ? '建立第 1 天' : 'Create Day 1'}</span>
             </button>
           )}
         </div>
@@ -1735,7 +1757,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
           }
         >
           {isMapExpanded && (
-            <div className="scroll-mt-28 lg:col-span-5 lg:order-2 lg:sticky lg:top-28">
+            <div id="timeline-day-map" className="scroll-mt-28 lg:col-span-5 lg:order-2 lg:sticky lg:top-28">
               <Suspense fallback={<LazyPanelFallback height={340} />}>
                 <LeafletMap
                   items={wishlistItems}
@@ -1746,6 +1768,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                   onPickLocation={onPickLocation}
                   onCancelPickMode={onCancelMapPick}
                   pickedLocation={pickedCoords}
+                  defaultCenter={firstTripCoords}
                   heightClass="h-[300px] sm:h-[360px] lg:h-[calc(100vh-8.5rem)] lg:min-h-[480px]"
                 />
               </Suspense>
@@ -1921,6 +1944,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                   onPickLocation={onPickLocation}
                   onCancelPickMode={onCancelMapPick}
                   pickedLocation={pickedCoords}
+                  defaultCenter={firstTripCoords}
                   heightClass="h-[300px] sm:h-[360px] lg:h-[calc(100vh-8.5rem)] lg:min-h-[480px]"
                 />
               </Suspense>
@@ -2005,7 +2029,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                       <button
                         type="button"
                         onClick={handleSaveDayHeader}
-                        className="min-h-[38px] px-4 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs flex items-center gap-1 cursor-pointer"
+                        className="min-h-[38px] px-4 py-1.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 font-semibold text-xs flex items-center gap-1 cursor-pointer"
                       >
                         <Check className="w-3.5 h-3.5" />
                         <span>儲存</span>
@@ -2031,7 +2055,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                             title={`${activeDayWeather.forecast.locationName} (${activeDayWeather.forecast.source === 'archive' ? '歷史氣候' : 'Open-Meteo'})`}
                           >
                             <span aria-hidden="true" className="hidden sm:inline text-zinc-300 dark:text-zinc-700 mr-0.5">·</span>
-                            <span>{getWeatherDescription(activeDayWeather.forecast.weatherCode, lang).icon}</span>
+                            {renderTimelineWeatherIcon(activeDayWeather.forecast.weatherCode)}
                             <span>
                               {activeDayWeather.forecast.minTemp}°–{activeDayWeather.forecast.maxTemp}°
                             </span>
@@ -2113,11 +2137,6 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                         (acc, i) => acc + (typeof i.cost === 'number' && i.cost > 0 && !i.costPaid ? i.cost : 0),
                         0
                       );
-                      const hasJrPassLeg = activeDay.items.some((i) =>
-                        /(JR\s*Pass|5\s*日券|五日券|新幹線|超級萩號|宮島渡輪)/i.test(
-                          `${i.title} ${i.transportNote || ''}`
-                        )
-                      );
                       return (
                         <div className="flex items-center gap-x-2 gap-y-1 flex-wrap pt-1 text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
                           <span>
@@ -2137,12 +2156,6 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                               <span>
                                 {isZh ? '預估現場' : 'Est.'} {trip.currency} {unpaidCost.toLocaleString()}
                               </span>
-                            </>
-                          )}
-                          {hasJrPassLeg && (
-                            <>
-                              <span aria-hidden="true">·</span>
-                              <span className="text-zinc-700 dark:text-zinc-300 font-medium">JR Pass</span>
                             </>
                           )}
                         </div>
@@ -2275,7 +2288,6 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                     const cat = CATEGORY_MAP[item.category] || CATEGORY_MAP.other;
                     const catLabel = (t as any)[cat.labelKey] || cat.fallbackLabel;
                     const isSelected = item.id === selectedItemId;
-                    const pinColor = CATEGORY_COLORS[item.category] || '#0d9488';
 
                     const nextItem = activeDay.items[index + 1];
                     let distanceInfo: { km: number; distStr: string; walkingMin: number; transitMin: number } | null = null;
@@ -2297,9 +2309,6 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                       };
                     }
 
-                    const isJrPassSpot = /(JR\s*Pass|5\s*日券|五日券|新幹線|超級萩號|宮島渡輪)/i.test(
-                      `${item.transportNote || ''} ${item.category === 'transport' ? item.title : ''}`
-                    );
                     const spotPhone = extractPhoneFromText(item.notes) || extractPhoneFromText(item.transportNote);
 
                     const isDraggingThis = dragState?.fromIndex === index;
@@ -2349,7 +2358,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                                     e.preventDefault();
                                     beginDragReorder(index);
                                   }}
-                                  className="hidden sm:flex touch-none -ml-1.5 w-5 h-7 rounded items-center justify-center text-zinc-300 hover:text-zinc-600 dark:text-zinc-700 dark:hover:text-zinc-300 opacity-0 group-hover/spot:opacity-100 cursor-grab active:cursor-grabbing shrink-0 transition"
+                                  className="flex touch-none -ml-1.5 w-7 h-9 sm:w-5 sm:h-7 rounded items-center justify-center text-zinc-300 hover:text-zinc-600 dark:text-zinc-600 dark:hover:text-zinc-300 sm:opacity-0 sm:group-hover/spot:opacity-100 cursor-grab active:cursor-grabbing shrink-0 transition"
                                   title={isZh ? '拖曳調整順序' : 'Drag to reorder'}
                                   aria-label={isZh ? '拖曳調整順序' : 'Drag to reorder'}
                                 >
@@ -2424,12 +2433,6 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                                   </>
                                 )}
                                 <span className="text-zinc-500 dark:text-zinc-400">{catLabel}</span>
-                                {isJrPassSpot && (
-                                  <>
-                                    <span aria-hidden="true" className="text-zinc-300 dark:text-zinc-700">·</span>
-                                    <span className="text-zinc-700 dark:text-zinc-300 font-medium">JR Pass</span>
-                                  </>
-                                )}
                                 {item.bookingCode && (
                                   <>
                                     <span aria-hidden="true" className="text-zinc-300 dark:text-zinc-700">·</span>
@@ -2605,18 +2608,31 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                                     ))}
                                   </div>
                                 )}
-                                {item.googlePhotosUrl && (
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setOverlaySpotPhoto({ item, photoIndex: 0 });
-                                    }}
-                                    className="min-h-[34px] px-2 inline-flex items-center gap-1 text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white text-xs font-medium transition cursor-pointer"
-                                  >
-                                    <ExternalLink className="w-3.5 h-3.5" />
-                                    <span>相簿原圖</span>
-                                  </button>
+                                {item.googlePhotosUrl && sanitizeExternalUrl(item.googlePhotosUrl) && (
+                                  isLikelyDirectImageUrl(item.googlePhotosUrl) || (item.memoryPhotos && item.memoryPhotos.length > 0) ? (
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setOverlaySpotPhoto({ item, photoIndex: 0 });
+                                      }}
+                                      className="min-h-[34px] px-2 inline-flex items-center gap-1 text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white text-xs font-medium transition cursor-pointer"
+                                    >
+                                      <ExternalLink className="w-3.5 h-3.5" />
+                                      <span>相簿原圖</span>
+                                    </button>
+                                  ) : (
+                                    <a
+                                      href={sanitizeExternalUrl(item.googlePhotosUrl)!}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      onClick={(e) => e.stopPropagation()}
+                                      className="min-h-[34px] px-2 inline-flex items-center gap-1 text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white text-xs font-medium transition"
+                                    >
+                                      <ExternalLink className="w-3.5 h-3.5" />
+                                      <span>相簿原圖</span>
+                                    </a>
+                                  )
                                 )}
                               </div>
                             )}
@@ -2911,7 +2927,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                         </button>
                         <a
                           href={`tel:${detailPhone.replace(/[^\d+]/g, '')}`}
-                          className="min-h-[32px] px-3 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-[11px] font-bold inline-flex items-center gap-1"
+                          className="min-h-[32px] px-3 rounded-lg bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 text-[11px] font-semibold inline-flex items-center gap-1"
                         >
                           <Phone className="w-3 h-3" />
                           <span>{isZh ? '撥打' : 'Call'}</span>
@@ -3168,7 +3184,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
           onClick={() => setOverlaySpotPhoto(null)}
         >
           <div
-            className="max-w-4xl w-full bg-[#161618] rounded-3xl overflow-hidden shadow-2xl border border-slate-800 flex flex-col max-h-full sm:max-h-[95dvh] relative"
+            className="max-w-4xl w-full bg-[#161618] rounded-2xl overflow-hidden shadow-2xl border border-zinc-800 flex flex-col max-h-full sm:max-h-[95dvh] relative"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="absolute top-3 right-3 z-20 flex items-center gap-2">
@@ -3176,7 +3192,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsEditingOverlayGoogleUrl(!isEditingOverlayGoogleUrl)}
-                  className="min-h-[40px] px-3 py-1.5 rounded-full bg-black/60 hover:bg-black/90 text-teal-300 hover:text-white text-xs font-semibold transition flex items-center gap-1.5 border border-white/20 shadow-sm cursor-pointer"
+                  className="min-h-[40px] px-3 py-1.5 rounded-full bg-black/60 hover:bg-black/90 text-zinc-200 hover:text-white text-xs font-medium transition flex items-center gap-1.5 border border-white/20 cursor-pointer"
                 >
                   <Edit2 className="w-3 h-3" />
                   <span className="hidden sm:inline">{isEditingOverlayGoogleUrl ? '收合' : '編輯連結'}</span>
@@ -3188,9 +3204,9 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                   href={sanitizeExternalUrl(overlaySpotPhoto.item.googlePhotosUrl)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="min-h-[40px] px-3 py-1.5 rounded-full bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold transition flex items-center gap-1.5 border border-white/20 shadow-md"
+                  className="min-h-[40px] px-3 py-1.5 rounded-full bg-white text-zinc-950 hover:bg-zinc-200 text-xs font-semibold transition flex items-center gap-1.5 shadow-md"
                 >
-                  <ExternalLink className="w-3.5 h-3.5 text-white" />
+                  <ExternalLink className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">Google 相簿</span>
                   <span className="sm:hidden">原圖</span>
                 </a>
@@ -3219,7 +3235,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                   <button
                     type="button"
                     onClick={handleSaveOverlayGoogleUrl}
-                    className="min-h-[40px] px-4 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold transition flex items-center gap-1 cursor-pointer"
+                    className="min-h-[40px] px-4 py-1.5 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 text-xs font-semibold transition flex items-center gap-1 cursor-pointer"
                   >
                     <Check className="w-3.5 h-3.5" />
                     <span>儲存連結</span>
@@ -3320,8 +3336,8 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                   <h4 className="font-bold text-sm text-white truncate">{overlaySpotPhoto.item.title}</h4>
                 </div>
                 {(overlaySpotPhoto.item.notes || overlaySpotPhoto.item.memoryNotes) && (
-                  <p className="text-xs text-slate-300 italic line-clamp-2 sm:line-clamp-none">
-                    「{overlaySpotPhoto.item.memoryNotes || overlaySpotPhoto.item.notes}」
+                  <p className="text-xs text-zinc-300 line-clamp-2 sm:line-clamp-none">
+                    {overlaySpotPhoto.item.memoryNotes || overlaySpotPhoto.item.notes}
                   </p>
                 )}
               </div>
@@ -3335,16 +3351,16 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                       setOverlaySpotPhoto(null);
                       onOpenMemories(id);
                     }}
-                    className="min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold shrink-0 transition flex items-center gap-1.5 cursor-pointer"
+                    className="min-h-[40px] px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-medium shrink-0 transition flex items-center gap-1.5 cursor-pointer"
                   >
-                    <Camera className="w-3.5 h-3.5 text-teal-400" />
+                    <Camera className="w-3.5 h-3.5 text-zinc-300" />
                     <span>相簿</span>
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={() => setOverlaySpotPhoto(null)}
-                  className="min-h-[40px] px-4 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-600 text-xs font-bold shrink-0 transition cursor-pointer"
+                  className="min-h-[40px] px-4 py-1.5 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 text-xs font-semibold shrink-0 transition cursor-pointer"
                 >
                   關閉
                 </button>

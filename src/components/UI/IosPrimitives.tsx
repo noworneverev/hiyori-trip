@@ -201,10 +201,8 @@ export const IosNavBar: React.FC<IosNavBarProps> = ({
 }) => {
   const rightColorClass =
     rightTone === 'destructive'
-      ? 'text-rose-600 dark:text-rose-400 font-bold'
-      : rightTone === 'done'
-      ? 'text-teal-700 dark:text-teal-300 font-bold'
-      : 'text-teal-700 dark:text-teal-400 font-bold';
+      ? 'text-rose-600 dark:text-rose-400 font-semibold'
+      : 'text-zinc-950 dark:text-white font-semibold';
 
   return (
     <div className="sticky top-0 z-20 px-2.5 sm:px-4 min-h-[52px] py-1.5 border-b border-[#E4E4E7]/90 dark:border-slate-800 bg-[#FAFAFA] dark:bg-[#161618] grid grid-cols-[minmax(76px,1fr)_auto_minmax(76px,1fr)] items-center gap-1.5 shrink-0 ios-chrome">
@@ -247,7 +245,7 @@ export const IosNavBar: React.FC<IosNavBarProps> = ({
             form={rightFormId}
             onClick={onRightClick}
             disabled={rightDisabled || rightLoading}
-            className={`min-h-[44px] min-w-[44px] px-2.5 flex items-center justify-end gap-1.5 rounded-xl text-[15px] sm:text-xs ${rightColorClass} hover:bg-teal-50/70 dark:hover:bg-teal-950/40 active:opacity-60 disabled:opacity-35 disabled:cursor-not-allowed transition cursor-pointer whitespace-nowrap`}
+            className={`min-h-[44px] min-w-[44px] px-2.5 flex items-center justify-end gap-1.5 rounded-xl text-[15px] sm:text-xs ${rightColorClass} hover:bg-zinc-100 dark:hover:bg-zinc-800 active:opacity-60 disabled:opacity-35 disabled:cursor-not-allowed transition cursor-pointer whitespace-nowrap`}
           >
             {rightLoading && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />}
             <span className="truncate">{rightLabel}</span>
@@ -419,8 +417,8 @@ export const IosDisclosureRow: React.FC<IosDisclosureRowProps> = ({
             <span
               className={`text-xs truncate ${
                 valueAccent || expanded
-                  ? 'font-semibold text-teal-700 dark:text-teal-400'
-                  : 'text-slate-500 dark:text-slate-400'
+                  ? 'font-semibold text-zinc-900 dark:text-zinc-100'
+                  : 'text-zinc-500 dark:text-zinc-400'
               }`}
             >
               {value}
@@ -428,8 +426,8 @@ export const IosDisclosureRow: React.FC<IosDisclosureRowProps> = ({
           )}
           {mode === 'inline' ? (
             <ChevronDown
-              className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${
-                expanded ? 'rotate-180 text-teal-700 dark:text-teal-400' : ''
+              className={`w-4 h-4 text-zinc-400 shrink-0 transition-transform duration-200 ${
+                expanded ? 'rotate-180 text-zinc-900 dark:text-zinc-100' : ''
               }`}
             />
           ) : (
@@ -474,8 +472,8 @@ export const IosCheckmarkRow: React.FC<IosCheckmarkRowProps> = ({
         inset ? 'pl-11 pr-4' : 'px-4'
       } py-2.5 flex items-center justify-between gap-3 text-left transition cursor-pointer ios-chrome ${
         selected
-          ? 'bg-teal-50/65 dark:bg-teal-950/35'
-          : 'hover:bg-[#F4F4F5]/65 dark:hover:bg-slate-800/40 active:bg-[#F4F4F5] dark:active:bg-slate-800/60'
+          ? 'bg-zinc-100 dark:bg-zinc-800/80'
+          : 'hover:bg-zinc-50 dark:hover:bg-zinc-800/40 active:bg-zinc-100 dark:active:bg-zinc-800/60'
       }`}
     >
       <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -484,14 +482,14 @@ export const IosCheckmarkRow: React.FC<IosCheckmarkRowProps> = ({
           <span
             className={`block text-sm sm:text-xs truncate ${
               selected
-                ? 'font-bold text-teal-800 dark:text-teal-300'
-                : 'font-medium text-slate-800 dark:text-slate-200'
+                ? 'font-semibold text-zinc-950 dark:text-white'
+                : 'font-medium text-zinc-700 dark:text-zinc-300'
             }`}
           >
             {label}
           </span>
           {subtitle && (
-            <span className="block text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+            <span className="block text-[11px] text-zinc-500 dark:text-zinc-400 truncate mt-0.5">
               {subtitle}
             </span>
           )}
@@ -501,7 +499,7 @@ export const IosCheckmarkRow: React.FC<IosCheckmarkRowProps> = ({
       <div className="flex items-center gap-2 shrink-0">
         {trailingMeta}
         <span className="w-4 h-4 flex items-center justify-center">
-          {selected && <Check className="w-4 h-4 text-teal-700 dark:text-teal-400 stroke-[2.5]" />}
+          {selected && <Check className="w-4 h-4 text-zinc-950 dark:text-white stroke-[2.5]" />}
         </span>
       </div>
     </button>
@@ -663,7 +661,7 @@ export const IosActionSheet: React.FC<IosActionSheetProps> = ({
                 opt.tone === 'destructive'
                   ? 'font-bold text-rose-600 dark:text-rose-400'
                   : opt.tone === 'primary'
-                  ? 'font-bold text-teal-700 dark:text-teal-400'
+                  ? 'font-semibold text-zinc-950 dark:text-white'
                   : 'font-semibold text-slate-800 dark:text-slate-200'
               }`}
             >

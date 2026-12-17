@@ -57,6 +57,7 @@ import {
 interface SettingsModalProps {
   trips: Trip[];
   lang: Language;
+  onManualBidirectionalSync?: () => Promise<{ totalTrips: number; failed: number }>;
   onResetData: () => void;
   onSimulateConflict?: () => void;
   onClose: () => void;
@@ -65,6 +66,7 @@ interface SettingsModalProps {
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   trips,
   lang,
+  onManualBidirectionalSync,
   onResetData,
   onSimulateConflict,
   onClose,
@@ -132,6 +134,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     setIsSyncing(true);
     setSyncError(null);
     try {
+      if (onManualBidirectionalSync) {
+        const res = await onManualBidirectionalSync();
+        if (res.failed > 0) {
+          setSyncError(
+            isZh ? `有 ${res.failed} 筆旅程同步失敗，請檢查網路後再試` : `${res.failed} trip(s) failed to sync`
+          );
+        } else {
+          setSyncDone(true);
+          setTimeout(() => setSyncDone(false), 3000);
+        }
+        return;
+      }
       const localDeletedIds = new Set(getDeletedTripIds());
       const cloudTombstones = (await fetchUserTombstones(currentUser.uid)) || {};
       const TOMBSTONE_SKEW_MS = 15 * 60 * 1000;
@@ -196,7 +210,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     <IosModalSheet onClose={onClose} zIndexClass="z-[85]" variant="grouped" ariaLabel={t.settings}>
       <IosNavBar
         title={t.settings}
-        rightLabel={lang === 'zh' ? '完成' : 'Done'}
+        rightLabel={isZh ? '完成' : 'Done'}
         onRightClick={onClose}
       />
 
@@ -217,7 +231,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       className="w-9 h-9 rounded-full object-cover border border-[#E4E4E7] dark:border-slate-700"
                     />
                   ) : (
-                    <div className="w-9 h-9 rounded-full bg-teal-700 text-white flex items-center justify-center">
+                    <div className="w-9 h-9 rounded-full bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 flex items-center justify-center">
                       <UserIcon className="w-4 h-4" />
                     </div>
                   )
@@ -483,7 +497,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <button
                 type="button"
                 onClick={handleSaveImageHost}
-                className="w-full min-h-[40px] rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
+                className="w-full min-h-[40px] rounded-xl bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
               >
                 {imageHostSaved ? (
                   <>

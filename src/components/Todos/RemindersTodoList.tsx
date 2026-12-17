@@ -487,7 +487,7 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
           } border-b border-[#E4E4E7]/80 dark:border-slate-800 bg-[#FAFAFA]/60 dark:bg-slate-900/30`}
         >
           <div className="min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] -ml-2 flex items-center justify-center shrink-0">
-            <span className="w-[22px] h-[22px] rounded-full bg-teal-700 dark:bg-teal-600 text-white flex items-center justify-center shadow-2xs">
+            <span className="w-[22px] h-[22px] rounded-full bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 flex items-center justify-center">
               <Plus className="w-3.5 h-3.5 stroke-[2.75]" />
             </span>
           </div>
@@ -512,7 +512,7 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => commitNewReminder(true)}
-              className="min-h-[38px] px-3.5 rounded-xl text-xs font-bold bg-teal-700 text-white hover:bg-teal-800 transition cursor-pointer shrink-0"
+              className="min-h-[38px] px-3.5 rounded-xl text-xs font-bold bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 transition cursor-pointer shrink-0"
             >
               {isZh ? '加入' : 'Add'}
             </button>
@@ -532,7 +532,9 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
               : isZh ? '全部完成' : 'All Completed'}
           </p>
           <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
-            {isZh ? '點選文字編輯，點 (i) 設到期日' : 'Tap text to edit inline, tap (i) for notes & date'}
+            {todos.length === 0 && hideInlineAddRow
+              ? isZh ? '點右下角 ＋ 新增待辦' : 'Tap + below to add a reminder'
+              : isZh ? '點選文字編輯，點 (i) 設到期日' : 'Tap text to edit inline, tap (i) for notes & date'}
           </p>
         </div>
       ) : (
@@ -634,11 +636,7 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
             {/* Date Toggle + Date Picker */}
             <IosInsetGroup>
               <IosToggleRow
-                icon={
-                  <div className="w-7 h-7 rounded-lg bg-rose-500 text-white flex items-center justify-center shrink-0">
-                    <Calendar className="w-4 h-4" />
-                  </div>
-                }
+                icon={<Calendar className="w-4 h-4 text-zinc-500 dark:text-zinc-400" />}
                 label={isZh ? '到期日' : 'Due Date'}
                 subtitle={detailHasDate && detailDueDate ? detailDueDate : undefined}
                 checked={detailHasDate}
@@ -658,7 +656,7 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
                       onClick={() => setDetailDueDate(todayStr)}
                       className={`min-h-[38px] sm:min-h-[34px] px-3 py-1 rounded-xl text-xs font-semibold border transition cursor-pointer ${
                         detailDueDate === todayStr
-                          ? 'bg-teal-700 text-white border-teal-700'
+                          ? 'bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 border-zinc-950 dark:border-zinc-100'
                           : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-[#E4E4E7] dark:border-slate-700'
                       }`}
                     >
@@ -669,7 +667,7 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
                       onClick={() => setDetailDueDate(tomorrowStr)}
                       className={`min-h-[38px] sm:min-h-[34px] px-3 py-1 rounded-xl text-xs font-semibold border transition cursor-pointer ${
                         detailDueDate === tomorrowStr
-                          ? 'bg-teal-700 text-white border-teal-700'
+                          ? 'bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 border-zinc-950 dark:border-zinc-100'
                           : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-[#E4E4E7] dark:border-slate-700'
                       }`}
                     >
@@ -681,7 +679,7 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
                         onClick={() => setDetailDueDate(dayBeforeTripStr)}
                         className={`min-h-[38px] sm:min-h-[34px] px-3 py-1 rounded-xl text-xs font-semibold border transition cursor-pointer ${
                           detailDueDate === dayBeforeTripStr
-                            ? 'bg-teal-700 text-white border-teal-700'
+                            ? 'bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 border-zinc-950 dark:border-zinc-100'
                             : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-[#E4E4E7] dark:border-slate-700'
                         }`}
                       >
@@ -788,7 +786,7 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
                       onClick={() => setAddSheetDueDate(todayStr)}
                       className={`min-h-[38px] sm:min-h-[34px] px-3 py-1 rounded-xl text-xs font-semibold border transition cursor-pointer ${
                         addSheetDueDate === todayStr
-                          ? 'bg-teal-700 text-white border-teal-700'
+                          ? 'bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 border-zinc-950 dark:border-zinc-100'
                           : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-[#E4E4E7] dark:border-slate-700'
                       }`}
                     >
@@ -799,7 +797,7 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
                       onClick={() => setAddSheetDueDate(tomorrowStr)}
                       className={`min-h-[38px] sm:min-h-[34px] px-3 py-1 rounded-xl text-xs font-semibold border transition cursor-pointer ${
                         addSheetDueDate === tomorrowStr
-                          ? 'bg-teal-700 text-white border-teal-700'
+                          ? 'bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 border-zinc-950 dark:border-zinc-100'
                           : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-[#E4E4E7] dark:border-slate-700'
                       }`}
                     >
@@ -811,7 +809,7 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
                         onClick={() => setAddSheetDueDate(dayBeforeTripStr)}
                         className={`min-h-[38px] sm:min-h-[34px] px-3 py-1 rounded-xl text-xs font-semibold border transition cursor-pointer ${
                           addSheetDueDate === dayBeforeTripStr
-                            ? 'bg-teal-700 text-white border-teal-700'
+                            ? 'bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 border-zinc-950 dark:border-zinc-100'
                             : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-[#E4E4E7] dark:border-slate-700'
                         }`}
                       >

@@ -6,7 +6,8 @@ import { MediaImage } from '../UI/MediaImage';
 import { resolveDestinationTimezone } from '../../utils/timezone';
 import { getTodayLocal, addDaysLocal, formatMonthDaySlash, normalizeDateKey, sortItineraryItemsByTime } from '../../utils/date';
 import { processPhotoWithExif, ProcessedBatchPhoto } from '../../utils/exif';
-import { searchLocationOSM } from '../../utils/geo';
+import { searchPlacesWithStatus } from '../../utils/geo';
+import { SUPPORTED_CURRENCIES } from '../../utils/currency';
 import { connectGoogleDrive, getDriveAccessToken, hasDriveAccessToken } from '../../utils/firebase';
 import { DriveAuthExpiredError, uploadOriginalPhotoToDrive } from '../../utils/googleDrive';
 import { sanitizeExternalUrl } from '../../utils/url';
@@ -38,7 +39,6 @@ import {
   HardDrive,
   Coins,
   Wallet,
-  Palette,
   ChevronRight,
 } from 'lucide-react';
 
@@ -49,22 +49,10 @@ interface TripEditModalProps {
   onClose: () => void;
 }
 
-const GRADIENTS = [
-  { label: '翡翠森綠', class: 'from-emerald-600 via-teal-600 to-cyan-700' },
-  { label: '琉璃蔚藍', class: 'from-blue-600 via-indigo-600 to-violet-700' },
-  { label: '古都暖橙', class: 'from-amber-700 via-orange-600 to-rose-700' },
-  { label: '緋紅櫻粉', class: 'from-rose-600 via-pink-600 to-purple-700' },
-  { label: '深邃夜幕', class: 'from-slate-800 via-zinc-800 to-stone-900' },
-];
-
-const CURRENCIES = [
-  { value: 'JPY', label: '日圓 (JPY ¥)' },
-  { value: 'TWD', label: '新台幣 (TWD NT$)' },
-  { value: 'USD', label: '美元 (USD $)' },
-  { value: 'EUR', label: '歐元 (EUR €)' },
-  { value: 'KRW', label: '韓元 (KRW ₩)' },
-  { value: 'THB', label: '泰銖 (THB ฿)' },
-];
+const CURRENCIES = SUPPORTED_CURRENCIES.map((c) => ({
+  value: c.code,
+  label: `${c.name} (${c.code} ${c.symbol})`,
+}));
 
 const AI_STYLES = [
   { value: 'classic', label: '經典景點' },
@@ -104,14 +92,12 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
       ? String(trip.budgetTotal)
       : ''
   );
-  const [coverGradient, setCoverGradient] = useState(trip?.coverGradient || GRADIENTS[0].class);
   const [googlePhotosAlbumUrl, setGooglePhotosAlbumUrl] = useState(trip?.googlePhotosAlbumUrl || '');
   const [notes, setNotes] = useState(trip?.notes || '');
 
   // Inline Disclosure Sections
   const [datesExpanded, setDatesExpanded] = useState(false);
   const [currencyExpanded, setCurrencyExpanded] = useState(false);
-  const [themeExpanded, setThemeExpanded] = useState(false);
   const [albumExpanded, setAlbumExpanded] = useState(Boolean(trip?.googlePhotosAlbumUrl));
   const [aiStyleExpanded, setAiStyleExpanded] = useState(false);
 
@@ -299,7 +285,7 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
     setIsSearchingGeo(true);
     setGeoSearchDone(false);
     try {
-      const results = await searchLocationOSM(q);
+      const { results } = await searchPlacesWithStatus(q, { limit: 5 });
       setGeoResults(results);
       setGeoSearchDone(true);
       if (results.length === 1) {
@@ -414,6 +400,13 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
           ? (trip.expenses || []).map((ex) => ({
               ...ex,
               date: shiftDateIfChanged(ex.date) || ex.date,
+              ...(ex.spreadDates && ex.spreadDates.length > 0 && startDayDelta !== 0
+                ? {
+                    spreadDates: ex.spreadDates
+                      .map((sd) => shiftDateIfChanged(sd) || sd)
+                      .filter(Boolean),
+                  }
+                : {}),
               ...(ex.dayNumber !== undefined ? { dayNumber: clampDayNum(ex.dayNumber) } : {}),
             }))
           : trip.expenses;
@@ -453,7 +446,6 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
         memories: updatedMemories,
         currency,
         budgetTotal: resolvedBudget ?? (budgetTotalInput.trim() === '' ? 0 : trip.budgetTotal),
-        coverGradient,
         isSoloTrip,
         isSplitEnabled: isSoloTrip ? false : trip.isSplitEnabled,
         googlePhotosAlbumUrl: safeAlbumUrl,
@@ -563,7 +555,6 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
         endDate: effectiveEnd,
         currency,
         budgetTotal: 0,
-        coverGradient,
         isSoloTrip: true,
         isSplitEnabled: false,
         googlePhotosAlbumUrl: safeAlbumUrl,
@@ -608,10 +599,9 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
       startDate,
       endDate: isPhotoMemoryOnly ? startDate : endDate,
       currency,
-      budgetTotal: resolvedBudget ?? 50000,
-      coverGradient,
+      budgetTotal: resolvedBudget ?? 0,
       isSoloTrip,
-      isSplitEnabled: !isSoloTrip,
+      isSplitEnabled: false,
       googlePhotosAlbumUrl: sanitizeExternalUrl(googlePhotosAlbumUrl) || undefined,
       notes: notes.trim(),
       days: dayList,
@@ -652,7 +642,6 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
       generatedTrip.title = title.trim() || generatedTrip.title;
       generatedTrip.startDate = startDate;
       generatedTrip.endDate = endDate;
-      generatedTrip.coverGradient = coverGradient;
       generatedTrip.isSoloTrip = isSoloTrip;
       generatedTrip.isSplitEnabled = !isSoloTrip;
 
@@ -695,7 +684,6 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
         parsedTrip.days.length > 0
           ? parsedTrip.days[parsedTrip.days.length - 1].date
           : endDate || safeBaseStart;
-      parsedTrip.coverGradient = coverGradient;
       parsedTrip.isSoloTrip = isSoloTrip;
       parsedTrip.isSplitEnabled = !isSoloTrip;
 
@@ -748,8 +736,6 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
 
   const selectedCurrencyLabel =
     CURRENCIES.find((c) => c.value === currency)?.label || currency;
-  const selectedGradientObj =
-    GRADIENTS.find((g) => g.class === coverGradient) || GRADIENTS[0];
   const selectedAiStyleLabel =
     AI_STYLES.find((s) => s.value === aiStyle)?.label || AI_STYLES[0].label;
 
@@ -1076,13 +1062,16 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
               onToggle={() => setDatesExpanded((v) => !v)}
             >
               <div className="p-3.5 space-y-3">
-                {tripMode === 'planner' && (
+                {isEditing && (
                   <IosToggleRow
-                    icon={<ImageIcon className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
+                    icon={<ImageIcon className="w-4 h-4 text-zinc-600 dark:text-zinc-400" />}
                     label="相簿模式"
-                    subtitle="建立後預設開啟相簿"
+                    subtitle="開啟後預設直接顯示相簿"
                     checked={isPhotoMemoryOnly}
-                    onChange={setIsPhotoMemoryOnly}
+                    onChange={(next) => {
+                      setIsPhotoMemoryOnly(next);
+                      setTripMode(next ? 'memory' : 'planner');
+                    }}
                   />
                 )}
 
@@ -1143,7 +1132,7 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
           </IosInsetGroup>
 
           {/* Options & Preferences Inset Group */}
-          <IosInsetGroup header="偏好與外觀">
+          <IosInsetGroup header="偏好">
             {tripMode === 'planner' && (
               <IosToggleRow
                 icon={<User className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
@@ -1201,38 +1190,6 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
                 />
               </div>
             )}
-
-            {/* Inline Cover Gradient Picker */}
-            <IosDisclosureRow
-              icon={<Palette className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
-              label="封面主題色調"
-              value={
-                <span className="inline-flex items-center gap-1.5">
-                  <span className={`w-3 h-3 rounded-full bg-gradient-to-r ${selectedGradientObj.class} inline-block`} />
-                  <span>{selectedGradientObj.label}</span>
-                </span>
-              }
-              expanded={themeExpanded}
-              onToggle={() => setThemeExpanded((v) => !v)}
-            >
-              <div className="divide-y divide-[#E4E4E7]/70 dark:divide-slate-800/80">
-                {GRADIENTS.map((g) => (
-                  <IosCheckmarkRow
-                    key={g.label}
-                    inset
-                    icon={
-                      <span className={`w-5 h-5 rounded-full bg-gradient-to-r ${g.class} border border-black/10 shrink-0`} />
-                    }
-                    label={g.label}
-                    selected={coverGradient === g.class}
-                    onSelect={() => {
-                      setCoverGradient(g.class);
-                      setThemeExpanded(false);
-                    }}
-                  />
-                ))}
-              </div>
-            </IosDisclosureRow>
 
             {/* Inline Google Photos Album URL */}
             {tripMode === 'planner' && (
@@ -1397,7 +1354,7 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
                       type="button"
                       disabled={isParsingPaste || !pastedText.trim()}
                       onClick={handlePasteSubmit}
-                      className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition disabled:opacity-50 cursor-pointer"
+                      className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 font-semibold text-xs flex items-center justify-center gap-1.5 transition disabled:opacity-50 cursor-pointer"
                     >
                       {isParsingPaste ? (
                         <>

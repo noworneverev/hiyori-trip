@@ -186,7 +186,7 @@ export interface Trip {
   endDate: string;   // "YYYY-MM-DD"
   currency: string;
   budgetTotal: number;
-  coverGradient: string;
+  coverGradient?: string;
   notes?: string;
   days: DayPlan[];
   /** Unscheduled wishlist / rainy-day backup spots (Wanderlog-style pool) */

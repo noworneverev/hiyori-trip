@@ -186,7 +186,7 @@ export const ConflictResolutionModal: React.FC<ConflictResolutionModalProps> = (
                 type="button"
                 disabled={isResolving}
                 onClick={() => handleResolve('keep_local')}
-                className="min-h-[40px] px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-bold text-xs flex items-center gap-1.5 transition shrink-0 disabled:opacity-50 cursor-pointer"
+                className="min-h-[40px] px-3.5 py-2 rounded-xl bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 font-semibold text-xs flex items-center gap-1.5 transition shrink-0 disabled:opacity-50 cursor-pointer"
               >
                 {isResolving && selectedStrategy === 'keep_local' ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />

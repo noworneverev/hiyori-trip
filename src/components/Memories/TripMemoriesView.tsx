@@ -93,6 +93,7 @@ interface TripMemoriesViewProps {
   onSelectTrip?: (tripId: string) => void;
   onOpenGlobalHub?: () => void;
   initialSpotId?: string;
+  onConsumeInitialSpot?: () => void;
   requireAuth?: (action: () => void, reason?: string) => boolean;
 }
 
@@ -148,8 +149,10 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
   onSelectTrip,
   onOpenGlobalHub,
   initialSpotId,
+  onConsumeInitialSpot,
   requireAuth,
 }) => {
+  const isZh = lang === 'zh' || lang === 'zh-CN';
   const [viewMode, setViewMode] = useState<'itinerary' | 'gallery' | 'polaroid'>(() =>
     initialSpotId ? 'itinerary' : 'gallery'
   );
@@ -323,37 +326,45 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
     await performForceSyncMemory(mem);
   };
 
-  // Render honest Google Photos style sync status badge (hidden when printing!)
+  // Render honest sync status badge (hidden when printing!)
   const renderSyncBadge = (mem: TripMemoryItem, className = '') => {
     const isThisSyncing = syncingMemIds.has(mem.id) || isGlobalSyncing;
-    const isPendingOrOffline = Boolean(currentUser) && (!isOnline || hasPendingSyncForTrip);
-    const isCloudSynced = Boolean(currentUser) && isOnline && !hasPendingSyncForTrip && !isThisSyncing;
+    const isRemoteBacked =
+      Boolean(mem.driveFileId) ||
+      (Boolean(mem.imageUrl) && /^https?:\/\//i.test(mem.imageUrl)) ||
+      (typeof trip.lastSyncedAt === 'number' &&
+        trip.lastSyncedAt > 0 &&
+        (!mem.createdAt || trip.lastSyncedAt >= mem.createdAt - 2000));
+    const isPendingOrOffline =
+      Boolean(currentUser) && (!isOnline || hasPendingSyncForTrip || !isRemoteBacked);
+    const isCloudSynced =
+      Boolean(currentUser) && isOnline && !hasPendingSyncForTrip && !isThisSyncing && isRemoteBacked;
 
     // Status attributes designed for color-blind accessibility (Shape + Icon + Motion + Label)
     let IconComponent = CloudUpload;
     let iconClass = 'text-white/95 stroke-[2.2]';
-    let label = lang === 'zh' ? '僅本機' : 'Local';
-    let statusTitle = lang === 'zh' ? '僅存本機，點此登入備份' : 'Stored locally (tap to backup)';
-    let badgeBorder = 'border-white/30 bg-slate-900/80 hover:bg-slate-900 text-white';
+    let label = isZh ? '僅本機' : 'Local';
+    let statusTitle = isZh ? '僅存本機，點此登入備份' : 'Stored locally (tap to backup)';
+    let badgeBorder = 'border-white/30 bg-zinc-900/80 hover:bg-zinc-900 text-white';
 
     if (isThisSyncing) {
       IconComponent = RefreshCw;
       iconClass = 'text-amber-300 animate-spin stroke-[2.2]';
-      label = lang === 'zh' ? '備份中...' : 'Syncing...';
-      statusTitle = lang === 'zh' ? '同步中...' : 'Syncing...';
-      badgeBorder = 'border-amber-400/50 bg-slate-900/90 text-amber-200';
+      label = isZh ? '備份中...' : 'Syncing...';
+      statusTitle = isZh ? '同步中...' : 'Syncing...';
+      badgeBorder = 'border-amber-400/50 bg-zinc-900/90 text-amber-200';
     } else if (isPendingOrOffline) {
       IconComponent = CloudUpload;
       iconClass = 'text-amber-300 stroke-[2.2]';
-      label = lang === 'zh' ? (!isOnline ? '離線待傳' : '待同步') : 'Pending';
-      statusTitle = lang === 'zh' ? '待同步，點此重試' : 'Pending sync (tap to retry)';
-      badgeBorder = 'border-amber-400/50 bg-slate-900/85 hover:bg-slate-900 text-amber-200';
+      label = isZh ? (!isOnline ? '離線待傳' : '待同步') : 'Pending';
+      statusTitle = isZh ? '待同步，點此重試' : 'Pending sync (tap to retry)';
+      badgeBorder = 'border-amber-400/50 bg-zinc-900/85 hover:bg-zinc-900 text-amber-200';
     } else if (isCloudSynced) {
       IconComponent = CloudCheck;
       iconClass = 'text-emerald-300 stroke-[2.2]';
-      label = lang === 'zh' ? '已備份' : 'Backed up';
-      statusTitle = lang === 'zh' ? '已備份至雲端' : 'Backed up to cloud';
-      badgeBorder = 'border-emerald-500/40 bg-slate-900/80 hover:bg-slate-900 text-emerald-200';
+      label = isZh ? '已備份' : 'Backed up';
+      statusTitle = isZh ? '已備份至雲端' : 'Backed up to cloud';
+      badgeBorder = 'border-emerald-500/40 bg-zinc-900/80 hover:bg-zinc-900 text-emerald-200';
     }
 
     return (
@@ -422,19 +433,24 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
     setShowUploadModal(false);
   };
 
-  // When navigated to with a specific spot ID, auto-open the upload modal for this spot
+  // Consume initialSpotId once when navigated from a specific spot (never reopen on trip.days updates)
+  const tripDaysRef = useRef(trip.days);
+  tripDaysRef.current = trip.days;
+  const onConsumeInitialSpotRef = useRef(onConsumeInitialSpot);
+  onConsumeInitialSpotRef.current = onConsumeInitialSpot;
+
   useEffect(() => {
-    if (initialSpotId) {
-      setUploadSpotId(initialSpotId);
-      setIsCustomSpot(false);
-      const matched = trip.days.flatMap((d) => d.items).find((it) => it.id === initialSpotId);
-      if (matched?.googlePhotosUrl) {
-        setUploadGooglePhotosUrl(matched.googlePhotosUrl);
-      }
-      setShowUploadModal(true);
-      setViewMode('itinerary');
+    if (!initialSpotId) return;
+    setUploadSpotId(initialSpotId);
+    setIsCustomSpot(false);
+    const matched = tripDaysRef.current.flatMap((d) => d.items).find((it) => it.id === initialSpotId);
+    if (matched?.googlePhotosUrl) {
+      setUploadGooglePhotosUrl(matched.googlePhotosUrl);
     }
-  }, [initialSpotId, trip.days]);
+    setShowUploadModal(true);
+    setViewMode('itinerary');
+    onConsumeInitialSpotRef.current?.();
+  }, [initialSpotId]);
 
   // Collect all spots from the trip for the dropdown
   const allSpots = useMemo(() => {
@@ -1703,15 +1719,15 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
 
       {/* Global Cloud/Local Save Toast */}
       {saveSuccessToast && (
-        <div className="p-3 rounded-2xl bg-teal-700 text-white font-bold text-xs flex items-center justify-between gap-2 shadow-lg animate-in fade-in slide-in-from-top duration-200">
+        <div className="p-3 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 font-medium text-xs flex items-center justify-between gap-2 shadow-lg animate-in fade-in slide-in-from-top duration-200">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 dark:text-emerald-600 shrink-0" />
             <span>{toastMessage}</span>
           </div>
           <button
             type="button"
             onClick={() => setSaveSuccessToast(false)}
-            className="text-teal-200 hover:text-white p-1 rounded-lg"
+            className="text-zinc-400 hover:text-white dark:hover:text-zinc-900 p-1 rounded-lg cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -1758,7 +1774,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
 
           {/* Unassigned / All-trip Custom Snapshots (honors selectedDayFilter) */}
           {unassignedMemories.length > 0 && (selectedDayFilter === 'all' || selectedDayFilter === 'custom') && (
-            <div className="rounded-3xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 p-4 sm:p-5 shadow-2xs space-y-3">
+            <div className="rounded-2xl bg-white dark:bg-[#161618] border border-zinc-200 dark:border-zinc-800 p-4 sm:p-5 space-y-3">
               <div className="flex items-center justify-between pb-2 border-b border-[#E4E4E7] dark:border-slate-800">
                 <div className="flex items-center gap-2">
                   <span className="w-8 h-8 rounded-xl bg-zinc-100 dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 flex items-center justify-center">
@@ -1902,7 +1918,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                       return (
                         <div
                           key={spot.id}
-                          className="group rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 overflow-hidden shadow-2xs hover:shadow-md transition flex flex-col"
+                          className="group rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 overflow-hidden hover:border-zinc-300 dark:hover:border-zinc-700 transition flex flex-col"
                         >
                           <div
                             className="relative aspect-16/10 bg-slate-100 dark:bg-slate-800 overflow-hidden cursor-pointer"
@@ -2022,8 +2038,8 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                                 <MapPin className="w-3.5 h-3.5 text-teal-600 shrink-0" />
                                 <span className="truncate">{spot.title}</span>
                               </h5>
-                              <p className="text-[11px] text-slate-500 dark:text-slate-400 italic mt-1 line-clamp-2">
-                                「{firstPhoto.caption}」
+                              <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1 line-clamp-2">
+                                {firstPhoto.caption}
                               </p>
                             </div>
                             <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px]">
@@ -2108,43 +2124,43 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                               setShowUploadModal(true);
                             }
                           }}
-                          className={`rounded-3xl border border-emerald-300/80 dark:border-emerald-800/70 p-4 transition flex flex-col justify-between min-h-[130px] group bg-emerald-50/25 dark:bg-emerald-950/20 shadow-2xs ${
-                            canShowUploadAction ? 'hover:border-emerald-500 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/30 cursor-pointer' : ''
+                          className={`rounded-2xl border border-zinc-200 dark:border-zinc-800 p-4 transition flex flex-col justify-between min-h-[130px] group bg-white dark:bg-[#161618] ${
+                            canShowUploadAction ? 'hover:border-zinc-400 dark:hover:border-zinc-600 cursor-pointer' : ''
                           }`}
                         >
                           <div className="space-y-1.5">
                             <div className="flex items-center justify-between text-xs">
-                              <span className="font-mono text-[10px] text-emerald-700 dark:text-emerald-400 font-semibold">{spot.startTime || '行程安排'}</span>
+                              <span className="font-mono text-[10px] text-zinc-500 dark:text-zinc-400 font-medium">{spot.startTime || '已造訪'}</span>
                               {canEdit ? (
                                 <button
                                   type="button"
                                   onClick={(e) => handleToggleSpotCompleted(spot.id, e)}
-                                  className="p-1 rounded-lg text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition cursor-pointer"
+                                  className="p-1 rounded-lg text-zinc-900 dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer"
                                   title="已造訪（點擊切換）"
                                 >
                                   <CheckCircle2 className="w-4 h-4" />
                                 </button>
                               ) : (
-                                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                                <CheckCircle2 className="w-4 h-4 text-zinc-900 dark:text-zinc-100" />
                               )}
                             </div>
-                            <h5 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition">
+                            <h5 className="font-semibold text-xs sm:text-sm text-zinc-950 dark:text-white transition">
                               {spot.title}
                             </h5>
                             {spot.locationName && (
-                              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate flex items-center gap-1">
+                              <p className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate flex items-center gap-1">
                                 <MapPin className="w-3 h-3 shrink-0 opacity-70" />
                                 <span className="truncate">{spot.locationName}</span>
                               </p>
                             )}
                           </div>
                           {canShowUploadAction && (
-                            <div className="pt-3 border-t border-emerald-100 dark:border-emerald-900/60 flex items-center justify-between text-xs text-emerald-700 dark:text-emerald-400 font-bold">
+                            <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs text-zinc-700 dark:text-zinc-300 font-medium">
                               <span className="flex items-center gap-1 text-[11px]">
                                 <Camera className="w-3.5 h-3.5" />
-                                <span>補登照片</span>
+                                <span>新增相片</span>
                               </span>
-                              <span className="text-base group-hover:translate-x-0.5 transition">＋</span>
+                              <Plus className="w-3.5 h-3.5 text-zinc-400" />
                             </div>
                           )}
                         </div>
@@ -2155,7 +2171,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                     return (
                       <div
                         key={spot.id}
-                        className="rounded-3xl border border-dashed border-slate-200 dark:border-slate-800 p-4 transition flex flex-col justify-between min-h-[130px] group bg-white/40 dark:bg-slate-900/40 opacity-75 hover:opacity-100"
+                        className="rounded-2xl border border-zinc-200/70 dark:border-zinc-800/70 p-4 transition flex flex-col justify-between min-h-[130px] group bg-zinc-50/50 dark:bg-zinc-900/40 opacity-75 hover:opacity-100"
                       >
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between text-xs text-slate-400">
@@ -2377,8 +2393,8 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                     </div>
                   </div>
 
-                  <p className="text-xs text-slate-700 dark:text-slate-300 font-medium leading-relaxed italic py-0.5 line-clamp-2">
-                    「{mem.caption}」
+                  <p className="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed py-0.5 line-clamp-2">
+                    {mem.caption}
                   </p>
                 </div>
 
@@ -2446,7 +2462,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
             <button
               type="button"
               onClick={handlePrintPolaroids}
-              className="min-h-[40px] px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs shrink-0 shadow-xs cursor-pointer"
+              className="min-h-[40px] px-4 py-2 rounded-xl bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 font-semibold text-xs shrink-0 cursor-pointer transition"
             >
               列印
             </button>
@@ -2586,74 +2602,9 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
           <form
             id="memory-upload-form"
             onSubmit={handleSaveMemory}
-            className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y p-4 space-y-5 text-xs pb-[max(1.5rem,env(safe-area-inset-bottom,0px))]"
+            className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y p-4 space-y-4 text-xs pb-[max(1.5rem,env(safe-area-inset-bottom,0px))]"
           >
-            {/* Cloud & Drive Status Group */}
-            <IosInsetGroup header="雲端備份與原圖">
-              {!currentUser ? (
-                <div className="min-h-[48px] px-4 py-2.5 flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2 min-w-0">
-                    <AlertTriangle className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
-                    <span className="truncate">本機模式 · 登入以啟用雲端備份</span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={loginWithGoogle}
-                    className="min-h-[36px] px-3 py-1 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs shrink-0 transition cursor-pointer active:scale-95"
-                  >
-                    登入 Google
-                  </button>
-                </div>
-              ) : (
-                <div className="min-h-[48px] px-4 py-2.5 flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-teal-700 dark:text-teal-300 flex items-center gap-2 truncate">
-                    <Cloud className="w-4 h-4 shrink-0" />
-                    <span className="truncate">已連線雲端同步 ({currentUser.email || '已登入'})</span>
-                  </span>
-                </div>
-              )}
-
-              <div className="min-h-[48px] px-4 py-2.5 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300 min-w-0">
-                  <HardDrive
-                    className={`w-4 h-4 shrink-0 ${
-                      driveConnected ? 'text-teal-700 dark:text-teal-400' : 'text-slate-400'
-                    }`}
-                  />
-                  <span className="text-xs truncate">
-                    {driveConnected
-                      ? 'Drive 已連線 · 保留原圖'
-                      : '連線 Google Drive 以保留原圖'}
-                  </span>
-                </div>
-                {!driveConnected && (
-                  <button
-                    type="button"
-                    disabled={isConnectingDrive}
-                    onClick={async () => {
-                      setIsConnectingDrive(true);
-                      try {
-                        const token = await connectGoogleDrive();
-                        const ok = Boolean(token) || hasDriveAccessToken();
-                        setDriveConnected(ok);
-                        if (!ok) {
-                          setUploadLimitWarning(
-                            'Google Drive 授權未完成或被瀏覽器阻擋，仍會以 2K 畫質同步並在目前裝置保留本機原圖。'
-                          );
-                        }
-                      } finally {
-                        setIsConnectingDrive(false);
-                      }
-                    }}
-                    className="min-h-[36px] px-2 text-xs font-bold text-teal-700 dark:text-teal-400 hover:underline shrink-0 cursor-pointer disabled:opacity-50"
-                  >
-                    {isConnectingDrive ? '授權中...' : '連線 Drive'}
-                  </button>
-                )}
-              </div>
-            </IosInsetGroup>
-
-            {/* Photos Picker & Previews Group */}
+            {/* Photos Picker & Previews Group (Always first!) */}
             <IosInsetGroup header="相片">
               <div className="p-3.5 space-y-3">
                 <input
@@ -2792,7 +2743,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                           return (
                             <div
                               onClick={() => !isProcessingImage && fileInputRef.current?.click()}
-                              className="aspect-square rounded-2xl border-2 border-dashed border-teal-300 dark:border-teal-700 hover:border-teal-500 bg-teal-50/50 dark:bg-teal-950/30 flex flex-col items-center justify-center p-2 text-center cursor-pointer transition hover:bg-teal-50"
+                              className="aspect-square rounded-xl border border-zinc-200 dark:border-zinc-700 hover:border-zinc-400 bg-zinc-50 dark:bg-zinc-900 flex flex-col items-center justify-center p-2 text-center cursor-pointer transition hover:bg-zinc-100 dark:hover:bg-zinc-800"
                             >
                               {isProcessingImage && uploadBatchProgress ? (
                                 <>
@@ -2864,13 +2815,13 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                     const existingCount = curSpot?.memoryPhotos?.length || 0;
                     if (!isCustomSpot && uploadSpotId && existingCount >= 3) {
                       return (
-                        <div className="p-4 rounded-2xl border border-dashed border-teal-300 dark:border-teal-800 bg-teal-50/50 dark:bg-teal-950/20 text-center space-y-1">
-                          <p className="font-bold text-teal-800 dark:text-teal-200 text-xs flex items-center justify-center gap-1.5">
-                            <Check className="w-3.5 h-3.5 text-teal-600" />
-                            <span>景點照片已達 3 張上限</span>
+                        <div className="p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-center space-y-1">
+                          <p className="font-semibold text-zinc-800 dark:text-zinc-200 text-xs flex items-center justify-center gap-1.5">
+                            <Check className="w-3.5 h-3.5 text-zinc-600 dark:text-zinc-300" />
+                            <span>景點相片已達 3 張上限</span>
                           </p>
-                          <p className="text-[11px] text-slate-500">
-                            可在下方更新文字說明或 Google 相簿原圖連結。
+                          <p className="text-[11px] text-zinc-500">
+                            可在下方更新說明或 Google 相簿連結。
                           </p>
                         </div>
                       );
@@ -2879,16 +2830,16 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                       <button
                         type="button"
                         onClick={() => !isProcessingImage && fileInputRef.current?.click()}
-                        className="w-full aspect-16/9 rounded-2xl border border-dashed border-[#D5D0C5] dark:border-slate-700 hover:border-teal-600 bg-[#FAFAFA] dark:bg-slate-800/40 flex flex-col items-center justify-center p-5 text-center cursor-pointer transition hover:bg-teal-50/30"
+                        className="w-full py-7 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:border-zinc-400 bg-zinc-50/80 dark:bg-zinc-900/60 flex flex-col items-center justify-center p-5 text-center cursor-pointer transition hover:bg-zinc-100/80 dark:hover:bg-zinc-800/60"
                       >
-                        <div className="w-10 h-10 rounded-2xl bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-400 flex items-center justify-center mb-2">
+                        <div className="w-10 h-10 rounded-xl bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 flex items-center justify-center mb-2">
                           {isProcessingImage ? <Loader2 className="w-5 h-5 animate-spin" /> : <Camera className="w-5 h-5" />}
                         </div>
-                        <p className="font-bold text-slate-800 dark:text-slate-200 text-xs">
+                        <p className="font-semibold text-zinc-900 dark:text-zinc-100 text-xs">
                           {isProcessingImage && uploadBatchProgress
-                            ? `正在處理與讀取 EXIF (${uploadBatchProgress.done}/${uploadBatchProgress.total})...`
+                            ? `讀取 EXIF 中 (${uploadBatchProgress.done}/${uploadBatchProgress.total})...`
                             : isProcessingImage
-                            ? '照片處理中...'
+                            ? '相片處理中...'
                             : isCustomSpot
                             ? '選擇相片（最多 24 張）'
                             : '選擇相片'}
@@ -3115,6 +3066,49 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                 />
               </div>
             </IosInsetGroup>
+            {/* Quiet Footer Cloud & Drive Row */}
+            <div className="px-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500 dark:text-zinc-400">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <HardDrive className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">
+                  {!currentUser
+                    ? '本機模式（原圖保存於本機）'
+                    : driveConnected
+                      ? 'Google Drive 已連線 · 保留原圖'
+                      : '雲端同步 2K · 本機保留原圖'}
+                </span>
+              </div>
+              {!currentUser ? (
+                <button
+                  type="button"
+                  onClick={loginWithGoogle}
+                  className="text-zinc-800 dark:text-zinc-200 font-semibold hover:underline cursor-pointer shrink-0"
+                >
+                  登入備份
+                </button>
+              ) : !driveConnected ? (
+                <button
+                  type="button"
+                  disabled={isConnectingDrive}
+                  onClick={async () => {
+                    setIsConnectingDrive(true);
+                    try {
+                      const token = await connectGoogleDrive();
+                      const ok = Boolean(token) || hasDriveAccessToken();
+                      setDriveConnected(ok);
+                      if (!ok) {
+                        setUploadLimitWarning('Google Drive 未完成授權，原圖將保留於本機。');
+                      }
+                    } finally {
+                      setIsConnectingDrive(false);
+                    }
+                  }}
+                  className="text-zinc-800 dark:text-zinc-200 font-semibold hover:underline cursor-pointer shrink-0 disabled:opacity-50"
+                >
+                  {isConnectingDrive ? '授權中...' : '連線 Drive 原圖'}
+                </button>
+              ) : null}
+            </div>
           </form>
         </IosModalSheet>
       )}
@@ -3128,7 +3122,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
           onTouchEnd={(e) => e.stopPropagation()}
         >
           <div
-            className="max-w-4xl w-full bg-[#161618] rounded-3xl overflow-hidden shadow-2xl border border-slate-800 flex flex-col max-h-full sm:max-h-[95dvh] relative"
+            className="max-w-4xl w-full bg-[#161618] rounded-2xl overflow-hidden shadow-2xl border border-zinc-800 flex flex-col max-h-full sm:max-h-[95dvh] relative"
             onClick={(e) => e.stopPropagation()}
             onTouchStart={handleLightboxTouchStart}
             onTouchEnd={handleLightboxTouchEnd}
@@ -3217,7 +3211,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                   <button
                     type="button"
                     onClick={handleSaveLightboxGoogleUrl}
-                    className="min-h-[40px] px-4 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold transition flex items-center gap-1 cursor-pointer"
+                    className="min-h-[40px] px-4 py-1.5 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 text-xs font-semibold transition flex items-center gap-1 cursor-pointer"
                   >
                     <Check className="w-3.5 h-3.5" />
                     <span>儲存連結</span>
@@ -3352,8 +3346,8 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                   )}
                 </div>
                 {lightboxMemory.caption && (
-                  <p className="text-xs text-slate-300 italic whitespace-pre-wrap break-words leading-relaxed">
-                    「{lightboxMemory.caption}」
+                  <p className="text-xs text-zinc-300 whitespace-pre-wrap break-words leading-relaxed">
+                    {lightboxMemory.caption}
                   </p>
                 )}
                 {(() => {
@@ -3645,6 +3639,49 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                 />
               </div>
             </IosInsetGroup>
+            {/* Quiet Footer Cloud & Drive Row */}
+            <div className="px-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500 dark:text-zinc-400">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <HardDrive className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">
+                  {!currentUser
+                    ? '本機模式（原圖保存於本機）'
+                    : driveConnected
+                      ? 'Google Drive 已連線 · 保留原圖'
+                      : '雲端同步 2K · 本機保留原圖'}
+                </span>
+              </div>
+              {!currentUser ? (
+                <button
+                  type="button"
+                  onClick={loginWithGoogle}
+                  className="text-zinc-800 dark:text-zinc-200 font-semibold hover:underline cursor-pointer shrink-0"
+                >
+                  登入備份
+                </button>
+              ) : !driveConnected ? (
+                <button
+                  type="button"
+                  disabled={isConnectingDrive}
+                  onClick={async () => {
+                    setIsConnectingDrive(true);
+                    try {
+                      const token = await connectGoogleDrive();
+                      const ok = Boolean(token) || hasDriveAccessToken();
+                      setDriveConnected(ok);
+                      if (!ok) {
+                        setUploadLimitWarning('Google Drive 未完成授權，原圖將保留於本機。');
+                      }
+                    } finally {
+                      setIsConnectingDrive(false);
+                    }
+                  }}
+                  className="text-zinc-800 dark:text-zinc-200 font-semibold hover:underline cursor-pointer shrink-0 disabled:opacity-50"
+                >
+                  {isConnectingDrive ? '授權中...' : '連線 Drive 原圖'}
+                </button>
+              ) : null}
+            </div>
           </form>
         </IosModalSheet>
       )}

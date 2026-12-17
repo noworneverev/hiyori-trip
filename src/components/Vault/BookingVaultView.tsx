@@ -153,6 +153,7 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
   const [showTextParser, setShowTextParser] = useState(false);
   const [rawBookingPaste, setRawBookingPaste] = useState('');
   const [parseFeedback, setParseFeedback] = useState<string | null>(null);
+  const [showMoreVoucherFields, setShowMoreVoucherFields] = useState(false);
   const [showGeneratedQrInCounter, setShowGeneratedQrInCounter] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const initialFormImagesRef = useRef<string[]>([]);
@@ -235,6 +236,7 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
     setShowTextParser(false);
     setRawBookingPaste('');
     setParseFeedback(null);
+    setShowMoreVoucherFields(false);
     initialFormImagesRef.current = [];
     setExpandedFormPicker(null);
   };
@@ -276,6 +278,18 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
     setFormVoucherImages(v.voucherImages || []);
     initialFormImagesRef.current = v.voucherImages || [];
     setVoucherImageError(null);
+    setShowMoreVoucherFields(
+      Boolean(
+        v.secondaryCode ||
+          v.provider ||
+          v.endDate ||
+          v.timeLabel ||
+          v.location ||
+          v.dayNumber ||
+          v.url ||
+          v.notes
+      )
+    );
     setShowForm(true);
   };
 
@@ -802,40 +816,27 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
               </div>
 
               <div className="px-4 py-2.5 flex items-center justify-between gap-3 min-h-[48px]">
-                <span className="text-sm sm:text-xs font-semibold text-slate-700 dark:text-slate-300 shrink-0">
-                  {isZh ? '座位 / PIN 碼' : 'Seat / PIN'}
+                <span className="text-sm sm:text-xs font-semibold text-zinc-700 dark:text-zinc-300 shrink-0">
+                  {isZh ? '日期' : 'Date'}
                 </span>
                 <input
-                  type="text"
-                  maxLength={100}
-                  value={formSecondary}
-                  onChange={(e) => setFormSecondary(e.target.value)}
-                  placeholder={isZh ? '如：T2 · 14A' : 'Optional'}
-                  className="flex-1 min-w-0 bg-transparent text-right text-[16px] sm:text-xs font-mono text-slate-900 dark:text-white placeholder:text-slate-400 outline-none"
-                />
-              </div>
-
-              <div className="px-4 py-2.5 flex items-center justify-between gap-3 min-h-[48px]">
-                <span className="text-sm sm:text-xs font-semibold text-slate-700 dark:text-slate-300 shrink-0">
-                  {isZh ? '業者 / 平台' : 'Provider'}
-                </span>
-                <input
-                  type="text"
-                  maxLength={100}
-                  value={formProvider}
-                  onChange={(e) => setFormProvider(e.target.value)}
-                  placeholder={isZh ? '如：Agoda、長榮航空' : 'Optional'}
-                  className="flex-1 min-w-0 bg-transparent text-right text-[16px] sm:text-xs text-slate-900 dark:text-white placeholder:text-slate-400 outline-none"
+                  type="date"
+                  value={formStartDate}
+                  onChange={(e) => {
+                    const nextStart = e.target.value;
+                    setFormStartDate(nextStart);
+                    if (formEndDate && nextStart && formEndDate < nextStart) {
+                      setFormEndDate(nextStart);
+                    }
+                  }}
+                  className="bg-transparent text-right text-[16px] sm:text-xs font-mono tabular-nums font-medium text-zinc-900 dark:text-white outline-none"
                 />
               </div>
             </IosInsetGroup>
 
             {/* Offline QR Code / Voucher Screenshot Attachment */}
-            <IosInsetGroup
-              header={isZh ? '離線 QR Code / 憑證截圖（最多 4 張）' : 'Offline QR / Voucher Screenshots (Max 4)'}
-              footer={isZh ? '上傳的登機證、門票 QR Code 或訂房確認截圖會儲存在本機，搭機無網路時也可全螢幕放大出示。' : 'Saved offline for airport & hotel check-in without mobile data.'}
-            >
-              <div className="p-4 space-y-3">
+            <IosInsetGroup header={isZh ? '憑證截圖 / QR Code（最多 4 張）' : 'Screenshots / QR (Max 4)'}>
+              <div className="p-3.5 space-y-3">
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -847,7 +848,7 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
                 {formVoucherImages.length > 0 && (
                   <div className="grid grid-cols-4 gap-2">
                     {formVoucherImages.map((imgRef, idx) => (
-                      <div key={idx} className="relative aspect-square rounded-xl overflow-hidden border border-[#E4E4E7] dark:border-slate-700 bg-slate-100 dark:bg-slate-900">
+                      <div key={idx} className="relative aspect-square rounded-xl overflow-hidden border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-900">
                         <MediaImage
                           tripId={trip.id}
                           ownerId={trip.ownerId}
@@ -886,17 +887,17 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
                     type="button"
                     disabled={isUploadingImage}
                     onClick={() => fileInputRef.current?.click()}
-                    className="w-full min-h-[44px] rounded-xl border-2 border-dashed border-[#E4E4E7] dark:border-slate-700 hover:border-teal-600 text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
+                    className="w-full min-h-[42px] rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50/70 dark:bg-zinc-900/60 hover:border-zinc-400 text-zinc-700 dark:text-zinc-200 text-xs font-medium flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
                   >
                     {isUploadingImage ? (
                       <>
-                        <Loader2 className="w-4 h-4 animate-spin text-teal-600" />
+                        <Loader2 className="w-4 h-4 animate-spin text-zinc-500" />
                         <span>{isZh ? '處理圖片中...' : 'Processing...'}</span>
                       </>
                     ) : (
                       <>
-                        <Upload className="w-4 h-4 text-teal-600 dark:text-teal-400" />
-                        <span>{isZh ? '選擇 QR Code / 憑證截圖' : 'Attach QR / Screenshot'}</span>
+                        <Upload className="w-4 h-4 text-zinc-500 dark:text-zinc-400" />
+                        <span>{isZh ? '加入截圖或 QR Code' : 'Attach QR / Screenshot'}</span>
                       </>
                     )}
                   </button>
@@ -904,137 +905,165 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
               </div>
             </IosInsetGroup>
 
-            <IosInsetGroup header={isZh ? '日期、時段與行程天數' : 'Dates & Trip Day'}>
+            {/* Collapsible Optional Details */}
+            <IosInsetGroup>
               <IosDisclosureRow
-                label={isZh ? '關聯天數' : 'Trip Day'}
+                label={isZh ? '更多欄位' : 'More Details'}
                 value={
-                  formDayNumber
-                    ? `Day ${formDayNumber}`
-                    : isZh ? '全程 / 不指定' : 'Whole trip'
+                  [formSecondary, formProvider, formTimeLabel, formLocation]
+                    .filter(Boolean)
+                    .slice(0, 2)
+                    .join(' · ') || (isZh ? '座位、業者、時段、地址、備註' : 'Seat, provider, time, notes')
                 }
-                valueAccent={Boolean(formDayNumber)}
-                expanded={expandedFormPicker === 'day'}
-                onToggle={() =>
-                  setExpandedFormPicker((prev) => (prev === 'day' ? null : 'day'))
+                expanded={
+                  showMoreVoucherFields ||
+                  Boolean(
+                    editingVoucherId &&
+                      (formSecondary || formProvider || formEndDate || formTimeLabel || formLocation || formUrl || formNotes)
+                  )
                 }
+                onToggle={() => setShowMoreVoucherFields((v) => !v)}
               >
-                <div className="divide-y divide-[#E4E4E7]/60 dark:divide-slate-800/70 max-h-56 overflow-y-auto">
-                  <IosCheckmarkRow
-                    label={isZh ? '全程 / 不指定' : 'Whole trip'}
-                    selected={!formDayNumber}
-                    onSelect={() => {
-                      setFormDayNumber('');
-                      setExpandedFormPicker(null);
-                    }}
-                  />
-                  {(trip.days || []).map((d) => (
-                    <IosCheckmarkRow
-                      key={d.id}
-                      label={`Day ${d.dayNumber}`}
-                      subtitle={d.theme}
-                      trailingMeta={
-                        <span className="text-[11px] font-mono tabular-nums text-slate-400">{d.date}</span>
-                      }
-                      selected={formDayNumber === String(d.dayNumber)}
-                      onSelect={() => {
-                        setFormDayNumber(String(d.dayNumber));
-                        setExpandedFormPicker(null);
-                      }}
+                <div className="divide-y divide-zinc-200/70 dark:divide-zinc-800/80">
+                  <div className="px-4 py-2.5 flex items-center justify-between gap-3 min-h-[46px]">
+                    <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400 shrink-0">
+                      {isZh ? '座位 / PIN 碼' : 'Seat / PIN'}
+                    </span>
+                    <input
+                      type="text"
+                      maxLength={100}
+                      value={formSecondary}
+                      onChange={(e) => setFormSecondary(e.target.value)}
+                      placeholder={isZh ? '如：T2 · 14A' : 'Optional'}
+                      className="flex-1 min-w-0 bg-transparent text-right text-[16px] sm:text-xs font-mono text-zinc-900 dark:text-white placeholder:text-zinc-400 outline-none"
                     />
-                  ))}
+                  </div>
+
+                  <div className="px-4 py-2.5 flex items-center justify-between gap-3 min-h-[46px]">
+                    <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400 shrink-0">
+                      {isZh ? '業者 / 平台' : 'Provider'}
+                    </span>
+                    <input
+                      type="text"
+                      maxLength={100}
+                      value={formProvider}
+                      onChange={(e) => setFormProvider(e.target.value)}
+                      placeholder={isZh ? '如：Agoda、長榮航空' : 'Optional'}
+                      className="flex-1 min-w-0 bg-transparent text-right text-[16px] sm:text-xs text-zinc-900 dark:text-white placeholder:text-zinc-400 outline-none"
+                    />
+                  </div>
+
+                  <IosDisclosureRow
+                    label={isZh ? '關聯天數' : 'Trip Day'}
+                    value={
+                      formDayNumber
+                        ? `Day ${formDayNumber}`
+                        : isZh ? '全程 / 不指定' : 'Whole trip'
+                    }
+                    valueAccent={Boolean(formDayNumber)}
+                    expanded={expandedFormPicker === 'day'}
+                    onToggle={() =>
+                      setExpandedFormPicker((prev) => (prev === 'day' ? null : 'day'))
+                    }
+                  >
+                    <div className="divide-y divide-zinc-200/60 dark:divide-zinc-800/70 max-h-56 overflow-y-auto">
+                      <IosCheckmarkRow
+                        label={isZh ? '全程 / 不指定' : 'Whole trip'}
+                        selected={!formDayNumber}
+                        onSelect={() => {
+                          setFormDayNumber('');
+                          setExpandedFormPicker(null);
+                        }}
+                      />
+                      {(trip.days || []).map((d) => (
+                        <IosCheckmarkRow
+                          key={d.id}
+                          label={`Day ${d.dayNumber}`}
+                          subtitle={d.theme}
+                          trailingMeta={
+                            <span className="text-[11px] font-mono tabular-nums text-zinc-400">{d.date}</span>
+                          }
+                          selected={formDayNumber === String(d.dayNumber)}
+                          onSelect={() => {
+                            setFormDayNumber(String(d.dayNumber));
+                            setExpandedFormPicker(null);
+                          }}
+                        />
+                      ))}
+                    </div>
+                  </IosDisclosureRow>
+
+                  <div className="px-4 py-2.5 flex items-center justify-between gap-3 min-h-[46px]">
+                    <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400 shrink-0">
+                      {isZh ? '結束 / 退房日' : 'End Date'}
+                    </span>
+                    <input
+                      type="date"
+                      min={formStartDate || undefined}
+                      value={formEndDate}
+                      onChange={(e) => setFormEndDate(e.target.value)}
+                      className="bg-transparent text-right text-[16px] sm:text-xs font-mono tabular-nums text-zinc-900 dark:text-white outline-none"
+                    />
+                  </div>
+
+                  <div className="px-4 py-2.5 flex items-center justify-between gap-3 min-h-[46px]">
+                    <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400 shrink-0">
+                      {isZh ? '班次 / 時段' : 'Time Label'}
+                    </span>
+                    <input
+                      type="text"
+                      maxLength={40}
+                      value={formTimeLabel}
+                      onChange={(e) => setFormTimeLabel(e.target.value)}
+                      placeholder={isZh ? '如：10:15 起飛' : 'e.g., 10:15'}
+                      className="flex-1 min-w-0 bg-transparent text-right text-[16px] sm:text-xs font-mono text-zinc-900 dark:text-white placeholder:text-zinc-400 outline-none"
+                    />
+                  </div>
+
+                  <div className="px-4 py-2.5 flex items-center justify-between gap-3 min-h-[46px]">
+                    <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400 shrink-0">
+                      {isZh ? '地址 / 航廈' : 'Location'}
+                    </span>
+                    <input
+                      type="text"
+                      maxLength={200}
+                      value={formLocation}
+                      onChange={(e) => setFormLocation(e.target.value)}
+                      placeholder={isZh ? '選填' : 'Optional'}
+                      className="flex-1 min-w-0 bg-transparent text-right text-[16px] sm:text-xs text-zinc-900 dark:text-white placeholder:text-zinc-400 outline-none"
+                    />
+                  </div>
+
+                  <div className="px-4 py-2.5 flex items-center justify-between gap-3 min-h-[46px]">
+                    <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400 shrink-0">
+                      {isZh ? '訂單連結' : 'URL'}
+                    </span>
+                    <input
+                      type="text"
+                      inputMode="url"
+                      maxLength={500}
+                      value={formUrl}
+                      onChange={(e) => setFormUrl(e.target.value)}
+                      placeholder="https://..."
+                      className="flex-1 min-w-0 bg-transparent text-right text-[16px] sm:text-xs text-zinc-900 dark:text-white placeholder:text-zinc-400 outline-none"
+                    />
+                  </div>
+
+                  <div className="px-4 py-2.5 flex flex-col gap-1">
+                    <label className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                      {isZh ? '備註' : 'Notes'}
+                    </label>
+                    <textarea
+                      rows={2}
+                      maxLength={500}
+                      value={formNotes}
+                      onChange={(e) => setFormNotes(e.target.value)}
+                      placeholder={isZh ? '行李額度、取票方式或備註...' : 'Notes...'}
+                      className="w-full bg-transparent text-[16px] sm:text-xs text-zinc-900 dark:text-white placeholder:text-zinc-400 outline-none resize-none"
+                    />
+                  </div>
                 </div>
               </IosDisclosureRow>
-
-              <div className="px-4 py-2.5 flex items-center justify-between gap-3 min-h-[48px]">
-                <span className="text-sm sm:text-xs font-semibold text-slate-700 dark:text-slate-300 shrink-0">
-                  {isZh ? '開始日期' : 'Start Date'}
-                </span>
-                <input
-                  type="date"
-                  value={formStartDate}
-                  onChange={(e) => {
-                    const nextStart = e.target.value;
-                    setFormStartDate(nextStart);
-                    if (formEndDate && nextStart && formEndDate < nextStart) {
-                      setFormEndDate(nextStart);
-                    }
-                  }}
-                  className="bg-transparent text-right text-[16px] sm:text-xs font-mono tabular-nums font-semibold text-slate-900 dark:text-white outline-none"
-                />
-              </div>
-
-              <div className="px-4 py-2.5 flex items-center justify-between gap-3 min-h-[48px]">
-                <span className="text-sm sm:text-xs font-semibold text-slate-700 dark:text-slate-300 shrink-0">
-                  {isZh ? '結束 / 退房日' : 'End Date'}
-                </span>
-                <input
-                  type="date"
-                  min={formStartDate || undefined}
-                  value={formEndDate}
-                  onChange={(e) => setFormEndDate(e.target.value)}
-                  className="bg-transparent text-right text-[16px] sm:text-xs font-mono tabular-nums font-semibold text-slate-900 dark:text-white outline-none"
-                />
-              </div>
-
-              <div className="px-4 py-2.5 flex items-center justify-between gap-3 min-h-[48px]">
-                <span className="text-sm sm:text-xs font-semibold text-slate-700 dark:text-slate-300 shrink-0">
-                  {isZh ? '班次 / 時段' : 'Time Label'}
-                </span>
-                <input
-                  type="text"
-                  maxLength={40}
-                  value={formTimeLabel}
-                  onChange={(e) => setFormTimeLabel(e.target.value)}
-                  placeholder={isZh ? '如：10:15 起飛' : 'e.g., 10:15'}
-                  className="flex-1 min-w-0 bg-transparent text-right text-[16px] sm:text-xs font-mono text-slate-900 dark:text-white placeholder:text-slate-400 outline-none"
-                />
-              </div>
-            </IosInsetGroup>
-
-            <IosInsetGroup header={isZh ? '地點、電子連結與備註' : 'Location, URL & Notes'}>
-              <div className="px-4 py-2.5 flex flex-col gap-1">
-                <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                  {isZh ? '機場 / 車站 / 飯店地址' : 'Address / Terminal'}
-                </label>
-                <input
-                  type="text"
-                  maxLength={200}
-                  value={formLocation}
-                  onChange={(e) => setFormLocation(e.target.value)}
-                  placeholder={isZh ? '方便現場複製地址給司機或導航' : 'Address or terminal location'}
-                  className="w-full min-h-[34px] bg-transparent text-[16px] sm:text-xs text-slate-900 dark:text-white placeholder:text-slate-400 outline-none"
-                />
-              </div>
-
-              <div className="px-4 py-2.5 flex flex-col gap-1">
-                <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                  {isZh ? '電子憑證 / 訂單連結 (選填)' : 'Booking URL (Optional)'}
-                </label>
-                {/* type="text" + inputMode="url" allows bare domains (e.g. agoda.com/123) without native validation rejection */}
-                <input
-                  type="text"
-                  inputMode="url"
-                  maxLength={500}
-                  value={formUrl}
-                  onChange={(e) => setFormUrl(e.target.value)}
-                  placeholder="https://... 或 agoda.com/..."
-                  className="w-full min-h-[34px] bg-transparent text-[16px] sm:text-xs text-slate-900 dark:text-white placeholder:text-slate-400 outline-none"
-                />
-              </div>
-
-              <div className="px-4 py-2.5 flex flex-col gap-1">
-                <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                  {isZh ? '備註' : 'Notes'}
-                </label>
-                <textarea
-                  rows={3}
-                  maxLength={500}
-                  value={formNotes}
-                  onChange={(e) => setFormNotes(e.target.value)}
-                  placeholder={isZh ? '行李額度、取票方式、退改規則等...' : 'Baggage, pickup, policy...'}
-                  className="w-full bg-transparent text-[16px] sm:text-xs text-slate-900 dark:text-white placeholder:text-slate-400 outline-none resize-none"
-                />
-              </div>
             </IosInsetGroup>
           </form>
         </IosModalSheet>
@@ -1210,8 +1239,8 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
                         onClick={() => handleCopy(v.bookingCode, copyMainId)}
                         className={`ml-auto min-h-[42px] sm:min-h-[38px] px-3.5 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 shrink-0 transition active:scale-95 cursor-pointer ${
                           copiedKey === copyMainId
-                            ? 'bg-teal-700 text-white'
-                            : 'bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:border-teal-600'
+                            ? 'bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950'
+                            : 'bg-white dark:bg-[#161618] border border-zinc-200 dark:border-zinc-700 text-zinc-800 dark:text-zinc-100 hover:border-zinc-400'
                         }`}
                       >
                         {copiedKey === copyMainId ? (
@@ -1238,6 +1267,7 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
                           type="button"
                           onClick={() =>
                             setCounterCard({
+                              voucher: v,
                               title: v.title,
                               category: v.category,
                               bookingCode: v.bookingCode,
@@ -1361,7 +1391,7 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
             return (
               <div
                 key={entry.id}
-                className="rounded-2xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 shadow-2xs flex flex-col justify-between divide-y divide-[#E4E4E7]/75 dark:divide-slate-800 overflow-hidden"
+                className="rounded-xl bg-white dark:bg-[#111113] border border-zinc-200/80 dark:border-zinc-800 flex flex-col justify-between divide-y divide-zinc-200/75 dark:divide-zinc-800 overflow-hidden"
               >
                 <div className="px-4 sm:px-5 pt-4 pb-3.5 space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
@@ -1421,8 +1451,8 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
                     onClick={() => handleCopy(entry.bookingCode, copyId)}
                     className={`min-h-[42px] sm:min-h-[38px] px-3.5 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 shrink-0 transition active:scale-95 cursor-pointer ${
                       copiedKey === copyId
-                        ? 'bg-teal-700 text-white'
-                        : 'bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:border-teal-600'
+                        ? 'bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950'
+                        : 'bg-white dark:bg-[#161618] border border-zinc-200 dark:border-zinc-700 text-zinc-800 dark:text-zinc-100 hover:border-zinc-400'
                     }`}
                   >
                     {copiedKey === copyId ? (

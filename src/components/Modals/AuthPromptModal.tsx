@@ -150,7 +150,7 @@ export const AuthPromptModal: React.FC<AuthPromptModalProps> = ({
             type="button"
             onClick={handleGoogleSignIn}
             disabled={isLoggingIn}
-            className="w-full min-h-[48px] py-3 px-4 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-bold text-sm shadow-sm flex items-center justify-center gap-2.5 transition active:scale-[0.98] disabled:opacity-60 cursor-pointer"
+            className="w-full min-h-[48px] py-3 px-4 rounded-xl bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 font-semibold text-sm flex items-center justify-center gap-2.5 transition active:scale-[0.98] disabled:opacity-60 cursor-pointer"
           >
             {isLoggingIn ? (
               <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />

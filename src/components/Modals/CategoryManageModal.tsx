@@ -233,7 +233,7 @@ export const CategoryManageModal: React.FC<CategoryManageModalProps> = ({
                     <button
                       type="button"
                       onClick={() => handleSaveEdit(key)}
-                      className="min-h-[38px] px-3 rounded-lg bg-teal-700 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
+                      className="min-h-[38px] px-3 rounded-lg bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 text-xs font-semibold flex items-center gap-1 cursor-pointer"
                     >
                       <Check className="w-3.5 h-3.5" />
                       <span>儲存</span>
@@ -383,7 +383,7 @@ export const CategoryManageModal: React.FC<CategoryManageModalProps> = ({
                   <button
                     type="button"
                     onClick={() => handleSaveEdit(key)}
-                    className="min-h-[38px] px-3 rounded-lg bg-teal-700 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
+                    className="min-h-[38px] px-3 rounded-lg bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 text-xs font-semibold flex items-center gap-1 cursor-pointer"
                   >
                     <Check className="w-3.5 h-3.5" />
                     <span>儲存</span>

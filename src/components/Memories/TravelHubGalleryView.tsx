@@ -55,7 +55,7 @@ export const TravelHubGalleryView: React.FC<TravelHubGalleryViewProps> = ({
         <button
           type="button"
           onClick={onResetFilters}
-          className="min-h-[40px] px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition cursor-pointer"
+          className="min-h-[40px] px-4 py-2 rounded-xl bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 text-xs font-semibold transition cursor-pointer"
         >
           重設篩選
         </button>
@@ -107,7 +107,7 @@ export const TravelHubGalleryView: React.FC<TravelHubGalleryViewProps> = ({
             type="button"
             disabled={visiblePhotos.length === 0}
             onClick={() => onOpenLightbox(visiblePhotos, 0, true)}
-            className="min-h-[40px] px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-40 text-white text-xs font-bold flex items-center gap-1.5 transition active:scale-[0.98] cursor-pointer whitespace-nowrap"
+            className="min-h-[40px] px-4 py-2 rounded-xl bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white disabled:opacity-40 text-white dark:text-zinc-950 text-xs font-semibold flex items-center gap-1.5 transition active:scale-[0.98] cursor-pointer whitespace-nowrap"
           >
             <Play className="w-3.5 h-3.5 fill-current" />
             <span>幻燈片播放</span>
@@ -128,7 +128,7 @@ export const TravelHubGalleryView: React.FC<TravelHubGalleryViewProps> = ({
             <button
               type="button"
               onClick={() => setFeaturedOnly(false)}
-              className="mt-1 min-h-[38px] px-4 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold cursor-pointer"
+              className="mt-1 min-h-[38px] px-4 py-1.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 text-xs font-semibold cursor-pointer"
             >
               顯示全部 {photos.length} 張相片
             </button>

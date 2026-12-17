@@ -24,7 +24,6 @@ import {
   Trash2,
   Globe,
   Loader2,
-  Crown,
   ChevronRight,
 } from 'lucide-react';
 
@@ -306,7 +305,7 @@ export const CollaborateModal: React.FC<CollaborateModalProps> = ({
               <button
                 type="submit"
                 disabled={!isOwner || isActivating || !emailInput.trim()}
-                className="min-h-[36px] px-3.5 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 disabled:opacity-40 text-white font-bold text-xs flex items-center gap-1 shrink-0 transition cursor-pointer"
+                className="min-h-[36px] px-3.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white disabled:opacity-40 text-white dark:text-zinc-950 font-semibold text-xs flex items-center gap-1 shrink-0 transition cursor-pointer"
               >
                 {isActivating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <span>新增</span>}
               </button>
@@ -354,12 +353,8 @@ export const CollaborateModal: React.FC<CollaborateModalProps> = ({
                 <IosRow
                   key={member.email}
                   icon={
-                    <div className="w-8 h-8 rounded-full bg-teal-50 dark:bg-teal-950 text-teal-800 dark:text-teal-300 font-bold flex items-center justify-center text-xs">
-                      {isMemberOwner ? (
-                        <Crown className="w-4 h-4 text-amber-500" />
-                      ) : (
-                        (member.email?.[0] || '?').toUpperCase()
-                      )}
+                    <div className="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 font-semibold flex items-center justify-center text-xs">
+                      {(member.email?.[0] || '?').toUpperCase()}
                     </div>
                   }
                   label={member.email}
@@ -455,7 +450,7 @@ export const CollaborateModal: React.FC<CollaborateModalProps> = ({
             <button
               type="button"
               onClick={handleCopyLink}
-              className="min-h-[36px] px-3 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 text-white text-xs font-bold flex items-center gap-1 shrink-0 transition cursor-pointer"
+              className="min-h-[36px] px-3 rounded-xl bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 text-xs font-semibold flex items-center gap-1 shrink-0 transition cursor-pointer"
             >
               {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
               <span>{copied ? '已複製' : '複製連結'}</span>

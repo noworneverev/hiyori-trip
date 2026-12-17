@@ -38,12 +38,12 @@ const COPY: Record<
     applying: '更新中...',
   },
   en: {
-    title: 'New Hiyori Update Ready',
+    title: 'Update Available',
     badge: 'NEW',
-    desc: 'Latest improvements are ready offline. Tap to refresh smoothly.',
+    desc: 'Reload to apply the latest update.',
     dismiss: 'Dismiss',
     later: 'Later',
-    updateNow: 'Update Now',
+    updateNow: 'Update',
     applying: 'Updating...',
   },
   ja: {
@@ -132,7 +132,7 @@ export const UpdateNotificationBanner: React.FC<UpdateNotificationBannerProps> =
             onClick={async () => {
               await performAppUpdate((s) => setUpdateState(s), { forceApplyWaiting: true });
             }}
-            className="min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs font-bold transition shadow-md active:scale-95 flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+            className="min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 text-xs font-semibold transition shadow-md active:scale-95 flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
           >
             {isUpdating ? (
               <>

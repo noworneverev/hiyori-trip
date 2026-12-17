@@ -148,6 +148,31 @@ export interface ParsedGoogleMapsPlace {
   isShortLink?: boolean;
 }
 
+export interface PlaceSearchResult {
+  name: string;
+  lat: number;
+  lng: number;
+  address: string;
+  distanceKm?: number;
+}
+
+export interface SearchLocationOptions {
+  signal?: AbortSignal;
+  biasCoords?: GeoPoint | null;
+  destinationHint?: string;
+  limit?: number;
+}
+
+export type PlaceSearchStatus = 'ok' | 'empty' | 'offline' | 'error';
+
+const RAW_COORD_RE = /^(-?\d{1,2}\.\d{2,})\s*[,，\s]\s*(-?\d{1,3}\.\d{2,})$/;
+
+export function isRawCoordinateInput(input: string): boolean {
+  const match = (input || '').trim().match(RAW_COORD_RE);
+  if (!match) return false;
+  return isValidCoordinate(Number(match[1]), Number(match[2]));
+}
+
 const GOOGLE_MAPS_URL_RE = /https?:\/\/(?:www\.)?(?:google\.[a-z.]+\/maps[^\s]*|maps\.google\.[^\s]*|maps\.app\.goo\.gl\/[^\s]*|goo\.gl\/maps\/[^\s]*|g\.co\/kgs\/[^\s]*)/i;
 
 /**
@@ -202,7 +227,7 @@ export function parseGoogleMapsUrl(rawInput: string): ParsedGoogleMapsPlace | nu
   if (!trimmed) return null;
 
   // Support pasting raw "lat, lng" directly as a convenience (accepts 2+ decimal digits)
-  const rawCoordMatch = trimmed.match(/^(-?\d{1,2}\.\d{2,})\s*[,，\s]\s*(-?\d{1,3}\.\d{2,})$/);
+  const rawCoordMatch = trimmed.match(RAW_COORD_RE);
   if (rawCoordMatch) {
     const lat = Number(rawCoordMatch[1]);
     const lng = Number(rawCoordMatch[2]);
@@ -323,7 +348,7 @@ export async function resolveGoogleMapsLink(
 
   // 1. Attempt to expand short link via local/backend resolver endpoint when available
   const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), 5000);
+  const timer = window.setTimeout(() => controller.abort(), 2500);
   try {
     if (url) {
       const res = await fetch('/api/resolve-maps-url', {
@@ -419,16 +444,242 @@ export function getAppleMapsUrl(item: {
   return `https://maps.apple.com/?q=${query}`;
 }
 
-/**
- * Free OpenStreetMap Geocoding Search (Nominatim) with 8s timeout & coordinate validation
- */
-export async function searchLocationOSM(
+function extractPrimaryDestinationToken(destinationHint?: string): string {
+  const raw = (destinationHint || '').trim();
+  if (!raw) return '';
+  // Split compound destinations like "岡山 / 廣島 / 山口" or "日本・京都" and pick the most specific city token
+  const parts = raw
+    .split(/[\s/／·・、,，\-–—|]+/)
+    .map((p) => p.trim())
+    .filter((p) => p.length >= 2 && !/^(日本|台灣|臺灣|韓國|自由行|旅行|之旅|行程|japan|taiwan|korea)$/i.test(p));
+  return parts[0] || raw.split(/[\s/／·・、,，]+/)[0]?.trim() || '';
+}
+
+function stripGenericPlaceSuffix(query: string): string {
+  const stripped = query
+    .trim()
+    .replace(/(拉麵店?|拉面店?|燒肉店?|壽司店?|餐廳|居酒屋|咖啡廳|咖啡館|咖啡店|甜點店|冰店|飯店|酒店|旅館|民宿|車站|美術館|博物館)$/u, '')
+    .trim();
+  return stripped.length >= 2 && stripped !== query.trim() ? stripped : '';
+}
+
+function formatPhotonAddress(props: Record<string, any>): string {
+  const parts: string[] = [];
+  const pushUnique = (val?: unknown) => {
+    if (typeof val !== 'string') return;
+    const s = val.trim();
+    if (!s) return;
+    if (!parts.some((p) => p === s || p.includes(s))) {
+      parts.push(s);
+    }
+  };
+  pushUnique(props.country);
+  pushUnique(props.state);
+  pushUnique(props.county);
+  pushUnique(props.city);
+  pushUnique(props.district);
+  pushUnique(props.locality);
+  pushUnique(props.street ? `${props.street}${props.housenumber ? ` ${props.housenumber}` : ''}` : undefined);
+  return parts.join(' ') || String(props.name || '');
+}
+
+async function fetchNominatimRaw(
   query: string,
-  externalSignal?: AbortSignal
-): Promise<Array<{ name: string; lat: number; lng: number; address: string }>> {
-  if ((typeof navigator !== 'undefined' && !navigator.onLine) || !query.trim()) {
-    return [];
+  signal: AbortSignal,
+  biasCoords?: GeoPoint | null,
+  limit = 6
+): Promise<{ hits: PlaceSearchResult[]; failed: boolean }> {
+  let url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=${limit}&addressdetails=1&accept-language=zh-TW,ja,en`;
+  if (biasCoords && isValidCoordinate(biasCoords.lat, biasCoords.lng)) {
+    const deltaLng = 1.2;
+    const deltaLat = 1.0;
+    const left = Math.max(-180, biasCoords.lng - deltaLng).toFixed(4);
+    const right = Math.min(180, biasCoords.lng + deltaLng).toFixed(4);
+    const top = Math.min(90, biasCoords.lat + deltaLat).toFixed(4);
+    const bottom = Math.max(-90, biasCoords.lat - deltaLat).toFixed(4);
+    url += `&viewbox=${left},${top},${right},${bottom}&bounded=0`;
   }
+  try {
+    const res = await fetch(url, { signal });
+    if (!res.ok) return { hits: [], failed: true };
+    const data = await res.json();
+    if (!Array.isArray(data)) return { hits: [], failed: false };
+    const hits: PlaceSearchResult[] = data
+      .map((item: any) => ({
+        name: String(item.name || String(item.display_name || '').split(',')[0] || query).trim(),
+        address: String(item.display_name || '').trim(),
+        lat: parseFloat(item.lat),
+        lng: parseFloat(item.lon),
+      }))
+      .filter((entry) => isValidCoordinate(entry.lat, entry.lng));
+    return { hits, failed: false };
+  } catch (err: any) {
+    if (err?.name === 'AbortError') throw err;
+    return { hits: [], failed: true };
+  }
+}
+
+async function fetchPhotonRaw(
+  query: string,
+  signal: AbortSignal,
+  biasCoords?: GeoPoint | null,
+  limit = 6
+): Promise<{ hits: PlaceSearchResult[]; failed: boolean }> {
+  let url = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=${limit}`;
+  if (biasCoords && isValidCoordinate(biasCoords.lat, biasCoords.lng)) {
+    url += `&lat=${biasCoords.lat.toFixed(4)}&lon=${biasCoords.lng.toFixed(4)}`;
+  }
+  try {
+    const res = await fetch(url, { signal });
+    if (!res.ok) return { hits: [], failed: true };
+    const data = await res.json();
+    const features = Array.isArray(data?.features) ? data.features : [];
+    const hits: PlaceSearchResult[] = features
+      .map((f: any) => {
+        const coords = f?.geometry?.coordinates;
+        const props = f?.properties || {};
+        const lng = Array.isArray(coords) ? Number(coords[0]) : NaN;
+        const lat = Array.isArray(coords) ? Number(coords[1]) : NaN;
+        const name = String(props.name || props.street || props.city || query).trim();
+        const address = formatPhotonAddress(props);
+        return { name, address, lat, lng };
+      })
+      .filter((entry: PlaceSearchResult) => isValidCoordinate(entry.lat, entry.lng));
+    return { hits, failed: false };
+  } catch (err: any) {
+    if (err?.name === 'AbortError') throw err;
+    return { hits: [], failed: true };
+  }
+}
+
+function computeQueryMatchRatio(query: string, candidateText: string): number {
+  const q = query.trim().toLowerCase().replace(/\s+/g, '');
+  const text = candidateText.trim().toLowerCase().replace(/\s+/g, '');
+  if (!q || !text) return 0;
+  if (text.includes(q)) return 1;
+
+  // For CJK queries, check character overlap; for Latin queries, check word overlap
+  if (/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(q)) {
+    const chars = Array.from(new Set(Array.from(q)));
+    if (chars.length === 0) return 0;
+    const matched = chars.filter((ch) => text.includes(ch)).length;
+    return matched / chars.length;
+  }
+
+  const tokens = query
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((t) => t.length >= 2);
+  if (tokens.length === 0) return text.includes(q) ? 1 : 0;
+  const matched = tokens.filter((t) => text.includes(t)).length;
+  return matched / tokens.length;
+}
+
+function mergeAndRankPlaceResults(
+  candidates: PlaceSearchResult[],
+  query: string,
+  biasCoords?: GeoPoint | null,
+  limit = 6
+): PlaceSearchResult[] {
+  const deduped: PlaceSearchResult[] = [];
+  for (const item of candidates) {
+    const duplicate = deduped.find(
+      (existing) =>
+        calculateDistanceKm(
+          { lat: existing.lat, lng: existing.lng },
+          { lat: item.lat, lng: item.lng }
+        ) < 0.08 &&
+        (existing.name.toLowerCase() === item.name.toLowerCase() ||
+          existing.address.toLowerCase().includes(item.name.toLowerCase()))
+    );
+    if (!duplicate) {
+      const distanceKm =
+        biasCoords && isValidCoordinate(biasCoords.lat, biasCoords.lng)
+          ? calculateDistanceKm(biasCoords, { lat: item.lat, lng: item.lng })
+          : undefined;
+      deduped.push({ ...item, distanceKm });
+    }
+  }
+
+  const qLower = query.trim().toLowerCase();
+  const coreQuery = stripGenericPlaceSuffix(query);
+  const scored = deduped.map((entry) => {
+    let s = 0;
+    const nameLower = entry.name.toLowerCase();
+    const combinedText = `${entry.name} ${entry.address}`;
+    const ratio = Math.max(
+      computeQueryMatchRatio(query, combinedText),
+      coreQuery ? computeQueryMatchRatio(coreQuery, combinedText) * 0.9 : 0
+    );
+
+    if (nameLower === qLower) s += 160;
+    else if (nameLower.startsWith(qLower)) s += 120;
+    else if (nameLower.includes(qLower)) s += 95;
+    else if (entry.address.toLowerCase().includes(qLower)) s += 75;
+    else if (ratio >= 0.75) s += 65;
+    else if (ratio >= 0.5) s += 20;
+    else s -= 90;
+
+    if (typeof entry.distanceKm === 'number') {
+      if (entry.distanceKm <= 25) s += 100;
+      else if (entry.distanceKm <= 120) s += 75;
+      else if (entry.distanceKm <= 400) s += 40;
+      else if (entry.distanceKm <= 1500) s += 10;
+      else s -= 30;
+    }
+    return { entry, score: s, ratio };
+  });
+
+  const hasRelevant = scored.some((item) => item.ratio >= 0.5);
+  const filtered = hasRelevant ? scored.filter((item) => item.ratio >= 0.45) : scored;
+
+  return filtered
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .map((item) => item.entry);
+}
+
+/**
+ * Multi-provider place search (Nominatim + Photon) with destination proximity bias,
+ * CJK destination-prefix & generic-suffix fallbacks, deduplication, and explicit status.
+ */
+export async function searchPlacesWithStatus(
+  query: string,
+  options?: SearchLocationOptions
+): Promise<{ results: PlaceSearchResult[]; status: PlaceSearchStatus; aborted?: boolean }> {
+  const trimmed = (query || '').trim();
+  if (!trimmed) {
+    return { results: [], status: 'empty' };
+  }
+
+  // Handle raw "lat, lng" directly offline or online
+  const rawCoordMatch = trimmed.match(RAW_COORD_RE);
+  if (rawCoordMatch) {
+    const lat = Number(rawCoordMatch[1]);
+    const lng = Number(rawCoordMatch[2]);
+    if (isValidCoordinate(lat, lng)) {
+      return {
+        results: [
+          {
+            name: `${lat.toFixed(5)}, ${lng.toFixed(5)}`,
+            address: `${lat.toFixed(6)}, ${lng.toFixed(6)}`,
+            lat,
+            lng,
+          },
+        ],
+        status: 'ok',
+      };
+    }
+  }
+
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return { results: [], status: 'offline' };
+  }
+
+  const limit = options?.limit ?? 6;
+  const biasCoords = options?.biasCoords;
+  const externalSignal = options?.signal;
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 8000);
@@ -436,39 +687,138 @@ export async function searchLocationOSM(
   if (externalSignal) {
     if (externalSignal.aborted) {
       clearTimeout(timeoutId);
-      return [];
+      return { results: [], status: 'empty', aborted: true };
     }
     externalSignal.addEventListener('abort', onExternalAbort, { once: true });
   }
 
   try {
-    const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query.trim())}&limit=5&addressdetails=1`;
-    const res = await fetch(url, {
-      signal: controller.signal,
-      headers: {
-        'Accept-Language': 'zh-TW,zh,en',
-      },
-    });
-    if (!res.ok) return [];
-    const data = await res.json();
-    if (!Array.isArray(data)) return [];
-    return data
-      .map((item: any) => ({
-        name: String(item.display_name || '').split(',')[0].trim() || query.trim(),
-        address: String(item.display_name || ''),
-        lat: parseFloat(item.lat),
-        lng: parseFloat(item.lon),
-      }))
-      .filter((entry) => isValidCoordinate(entry.lat, entry.lng));
-  } catch (err: any) {
-    if (err?.name !== 'AbortError') {
-      console.warn('OSM search offline or rate limited:', err);
+    const [nomPrimary, phPrimary] = await Promise.all([
+      fetchNominatimRaw(trimmed, controller.signal, biasCoords, limit),
+      fetchPhotonRaw(trimmed, controller.signal, biasCoords, limit),
+    ]);
+
+    let combined = [...nomPrimary.hits, ...phPrimary.hits];
+    let allFailed = nomPrimary.failed && phPrimary.failed;
+
+    const coreForMatch = stripGenericPlaceSuffix(trimmed);
+    const hasStrongNearbyHit = (hits: PlaceSearchResult[]): boolean => {
+      const isStrongMatch = (h: PlaceSearchResult) => {
+        const text = `${h.name} ${h.address}`;
+        return (
+          computeQueryMatchRatio(trimmed, text) >= 0.7 ||
+          (Boolean(coreForMatch) && computeQueryMatchRatio(coreForMatch, text) >= 0.85)
+        );
+      };
+      if (biasCoords && isValidCoordinate(biasCoords.lat, biasCoords.lng)) {
+        return hits.some(
+          (h) =>
+            calculateDistanceKm(biasCoords, { lat: h.lat, lng: h.lng }) <= 300 &&
+            isStrongMatch(h)
+        );
+      }
+      return hits.some(isStrongMatch);
+    };
+
+    const destToken = extractPrimaryDestinationToken(options?.destinationHint);
+
+    // Fallback 1: prepend trip destination city when query lacks strong nearby hits (e.g. "晴空塔" -> "東京 晴空塔")
+    if (destToken && !trimmed.toLowerCase().includes(destToken.toLowerCase()) && (!hasStrongNearbyHit(combined) || combined.length === 0)) {
+      const destQuery = `${destToken} ${trimmed}`;
+      const [nomDest, phDest] = await Promise.all([
+        fetchNominatimRaw(destQuery, controller.signal, biasCoords, limit),
+        fetchPhotonRaw(destQuery, controller.signal, biasCoords, limit),
+      ]);
+      combined = [...nomDest.hits, ...phDest.hits, ...combined];
+      allFailed = allFailed && nomDest.failed && phDest.failed;
     }
-    return [];
+
+    // Fallback 2: strip generic Chinese food/place suffixes when still lacking strong nearby hits (e.g. "一蘭拉麵" -> "東京 一蘭")
+    if (!hasStrongNearbyHit(combined) || combined.length === 0) {
+      if (coreForMatch) {
+        const retryQuery = destToken && !coreForMatch.includes(destToken) ? `${destToken} ${coreForMatch}` : coreForMatch;
+        const [nomCore, phCore] = await Promise.all([
+          fetchNominatimRaw(retryQuery, controller.signal, biasCoords, limit),
+          fetchPhotonRaw(retryQuery, controller.signal, biasCoords, limit),
+        ]);
+        combined = [...nomCore.hits, ...phCore.hits, ...combined];
+        allFailed = allFailed && nomCore.failed && phCore.failed;
+      }
+    }
+
+    const ranked = mergeAndRankPlaceResults(combined, trimmed, biasCoords, limit);
+    if (ranked.length > 0) {
+      return { results: ranked, status: 'ok' };
+    }
+    return { results: [], status: allFailed ? 'error' : 'empty' };
+  } catch (err: any) {
+    if (err?.name === 'AbortError') {
+      return { results: [], status: 'empty', aborted: Boolean(externalSignal?.aborted) };
+    }
+    console.warn('Place search error:', err);
+    return { results: [], status: 'error' };
   } finally {
     clearTimeout(timeoutId);
     if (externalSignal) {
       externalSignal.removeEventListener('abort', onExternalAbort);
     }
   }
+}
+
+/**
+ * Reverse geocode a coordinate picked on the map into a clean readable name & address.
+ */
+export async function reverseGeocodeOSM(
+  lat: number,
+  lng: number,
+  externalSignal?: AbortSignal
+): Promise<{ name?: string; address?: string } | null> {
+  if (!isValidCoordinate(lat, lng)) return null;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return null;
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 5000);
+  const onAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      clearTimeout(timeoutId);
+      return null;
+    }
+    externalSignal.addEventListener('abort', onAbort, { once: true });
+  }
+
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat.toFixed(6)}&lon=${lng.toFixed(6)}&zoom=18&addressdetails=1&accept-language=zh-TW,ja,en`;
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const display = typeof data?.display_name === 'string' ? data.display_name.trim() : '';
+    const name =
+      (typeof data?.name === 'string' && data.name.trim()) ||
+      (display ? display.split(',')[0].trim() : undefined);
+    if (!name && !display) return null;
+    return { name, address: display || undefined };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timeoutId);
+    if (externalSignal) {
+      externalSignal.removeEventListener('abort', onAbort);
+    }
+  }
+}
+
+/**
+ * Free OpenStreetMap + Photon Geocoding Search (backward-compatible wrapper)
+ */
+export async function searchLocationOSM(
+  query: string,
+  signalOrOptions?: AbortSignal | SearchLocationOptions
+): Promise<PlaceSearchResult[]> {
+  const options: SearchLocationOptions | undefined =
+    signalOrOptions && 'aborted' in signalOrOptions
+      ? { signal: signalOrOptions }
+      : (signalOrOptions as SearchLocationOptions | undefined);
+  const { results } = await searchPlacesWithStatus(query, options);
+  return results;
 }

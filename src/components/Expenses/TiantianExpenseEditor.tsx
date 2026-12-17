@@ -943,7 +943,6 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                 {SUPPORTED_CURRENCIES.map((cur) => (
                   <IosCheckmarkRow
                     key={cur.code}
-                    icon={<span className="text-base leading-none">{cur.flag}</span>}
                     label={`${cur.code} · ${cur.name}`}
                     trailingMeta={
                       <span className="text-xs font-mono text-slate-500">{cur.symbol}</span>
@@ -1007,7 +1006,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                     <button
                       type="button"
                       onClick={handleAddCustomCategory}
-                      className="min-h-[36px] px-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold cursor-pointer shrink-0"
+                      className="min-h-[36px] px-3 rounded-xl bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 text-xs font-semibold cursor-pointer shrink-0"
                     >
                       加入
                     </button>
@@ -1047,7 +1046,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                         <button
                           type="button"
                           onClick={() => handleRenameCategory(catKey)}
-                          className="min-h-[34px] px-2.5 rounded-lg bg-teal-700 text-white text-xs font-bold cursor-pointer"
+                          className="min-h-[34px] px-2.5 rounded-lg bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 text-xs font-semibold cursor-pointer"
                         >
                           儲存
                         </button>
@@ -1156,7 +1155,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                           <button
                             type="button"
                             onClick={() => handleRenameCategory(catKey)}
-                            className="min-h-[34px] px-2.5 rounded-lg bg-teal-700 text-white text-xs font-bold cursor-pointer"
+                            className="min-h-[34px] px-2.5 rounded-lg bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 text-xs font-semibold cursor-pointer"
                           >
                             儲存
                           </button>
@@ -1339,7 +1338,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                             updatedAt: Date.now(),
                           });
                         }}
-                        className="min-h-[42px] px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold cursor-pointer transition"
+                        className="min-h-[42px] px-4 py-2 rounded-xl bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 text-xs font-semibold cursor-pointer transition"
                       >
                         啟用分帳
                       </button>
@@ -1438,7 +1437,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                             type="button"
                             onClick={handleAddSplitMember}
                             disabled={!newMemberName.trim()}
-                            className="min-h-[36px] px-3 rounded-xl bg-teal-700 text-white text-xs font-bold disabled:opacity-40 cursor-pointer shrink-0"
+                            className="min-h-[36px] px-3 rounded-xl bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 text-xs font-semibold disabled:opacity-40 cursor-pointer shrink-0"
                           >
                             加入
                           </button>
@@ -1483,7 +1482,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                     type="button"
                     onClick={handleAddCustomTag}
                     disabled={!newTagInput.trim()}
-                    className="min-h-[36px] px-3 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:opacity-40 text-white text-xs font-bold cursor-pointer shrink-0"
+                    className="min-h-[36px] px-3 rounded-xl bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white disabled:opacity-40 text-white dark:text-zinc-950 text-xs font-semibold cursor-pointer shrink-0"
                   >
                     新增
                   </button>
@@ -1548,12 +1547,11 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
             <button
               type="button"
               onClick={() => setActivePicker('currency')}
-              className="min-h-[36px] px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-[#E4E4E7] dark:border-slate-700 hover:border-zinc-400 text-xs font-semibold font-mono text-slate-800 dark:text-slate-100 flex items-center gap-1 shrink-0 cursor-pointer transition"
+              className="min-h-[36px] px-2.5 py-1 rounded-lg bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:border-zinc-400 text-xs font-semibold font-mono text-zinc-900 dark:text-zinc-100 flex items-center gap-1 shrink-0 cursor-pointer transition"
               title="幣別"
             >
-              <span>{currencyMeta?.flag}</span>
               <span>{draft.currency}</span>
-              <span className="text-slate-400">▾</span>
+              <span className="text-zinc-400">▾</span>
             </button>
 
             <div className="flex-1 min-w-0 flex items-center justify-end gap-1.5">
@@ -1596,6 +1594,27 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
             <div className="flex items-center justify-between gap-2 flex-wrap pt-0.5">
               {canEdit ? (
                 <div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
+                  {(['+', '-', '×', '÷'] as const).map((op) => (
+                    <button
+                      key={op}
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        const rawOp = op === '×' ? '*' : op === '÷' ? '/' : op;
+                        onChangeDraft((prev) => {
+                          const cur = prev.amount.trim();
+                          if (!cur || /[+\-*/]$/.test(cur)) return prev;
+                          return { ...prev, amount: `${cur}${rawOp}` };
+                        });
+                        amountInputRef.current?.focus({ preventScroll: true });
+                      }}
+                      className="min-h-[26px] min-w-[26px] px-1.5 py-0.5 rounded-md border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-semibold font-mono text-zinc-700 dark:text-zinc-200 shrink-0 transition cursor-pointer"
+                      aria-label={op}
+                    >
+                      {op}
+                    </button>
+                  ))}
+                  <span aria-hidden="true" className="w-px h-3.5 bg-zinc-200 dark:bg-zinc-700 mx-0.5 shrink-0" />
                   {(
                     [
                       { label: '-10%', title: '未稅 (÷1.1)', apply: (v: number) => v / 1.1 },

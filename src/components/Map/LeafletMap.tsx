@@ -30,6 +30,7 @@ interface LeafletMapProps {
   onPickLocation?: (lat: number, lng: number) => void;
   onCancelPickMode?: () => void;
   pickedLocation?: { lat: number; lng: number } | null;
+  defaultCenter?: { lat: number; lng: number } | null;
   heightClass?: string;
 }
 
@@ -94,6 +95,7 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
   onPickLocation,
   onCancelPickMode,
   pickedLocation,
+  defaultCenter,
   heightClass = 'h-[360px] md:h-[460px]',
 }) => {
   const mapContainerRef = useRef<HTMLDivElement>(null);
@@ -136,6 +138,8 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
     () => wishlistItems.filter((item) => isValidCoordinate(item.lat, item.lng)),
     [wishlistItems]
   );
+
+  const hasAnyMapPins = validIndexedItems.length > 0 || (!isWishlistMode && validWishlistItems.length > 0);
 
   const buildMarkerIcon = (item: ItineraryItem, displayNumber: number, isSelected: boolean) => {
     const color = CATEGORY_COLORS[item.category] || '#18181b';
@@ -210,8 +214,13 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
   useEffect(() => {
     if (!mapContainerRef.current || mapInstanceRef.current) return;
 
+    const initialCenter: [number, number] =
+      defaultCenter && isValidCoordinate(defaultCenter.lat, defaultCenter.lng)
+        ? [defaultCenter.lat, defaultCenter.lng]
+        : [35.6895, 139.6917];
+
     const map = L.map(mapContainerRef.current, {
-      center: [35.6895, 139.6917],
+      center: initialCenter,
       zoom: 13,
       zoomControl: true,
       attributionControl: false,
@@ -320,7 +329,23 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
       routeLineRef.current = null;
     }
 
-    if (validIndexedItems.length === 0) return;
+    if (validIndexedItems.length === 0) {
+      if (!isWishlistMode && validWishlistItems.length > 0) {
+        const wSig = 'w-only:' + validWishlistItems.map((it) => `${it.id}:${it.lat?.toFixed(5)}:${it.lng?.toFixed(5)}`).join('|');
+        if (wSig !== lastFittedSignatureRef.current) {
+          lastFittedSignatureRef.current = wSig;
+          const bounds = L.latLngBounds(validWishlistItems.map((it) => [it.lat!, it.lng!] as [number, number]));
+          map.fitBounds(bounds, { padding: [44, 44], maxZoom: 15 });
+        }
+      } else if (defaultCenter && isValidCoordinate(defaultCenter.lat, defaultCenter.lng)) {
+        const cSig = `center:${defaultCenter.lat.toFixed(4)},${defaultCenter.lng.toFixed(4)}`;
+        if (cSig !== lastFittedSignatureRef.current) {
+          lastFittedSignatureRef.current = cSig;
+          map.setView([defaultCenter.lat, defaultCenter.lng], 12);
+        }
+      }
+      return;
+    }
 
     const spiderfied = buildSpiderfiedCoords(validIndexedItems);
     const rawRouteLatLngs: L.LatLngExpression[] = validIndexedItems.map((e) => [e.item.lat!, e.item.lng!]);
@@ -401,7 +426,7 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
       const bounds = L.latLngBounds(rawRouteLatLngs);
       map.fitBounds(bounds, { padding: [44, 44], maxZoom: 16 });
     }
-  }, [validIndexedItems, isWishlistMode]);
+  }, [validIndexedItems, validWishlistItems, isWishlistMode, defaultCenter]);
 
   // Render Unscheduled Wishlist / Rainy-Day Backup Overlay Pins (hollow dashed rings)
   useEffect(() => {
@@ -480,8 +505,15 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
 
   const handleFitBounds = () => {
     const map = mapInstanceRef.current;
-    if (!map || validIndexedItems.length === 0) return;
-    const bounds = L.latLngBounds(validIndexedItems.map((e) => [e.item.lat!, e.item.lng!] as [number, number]));
+    if (!map) return;
+    const pts: Array<[number, number]> =
+      validIndexedItems.length > 0
+        ? validIndexedItems.map((e) => [e.item.lat!, e.item.lng!])
+        : !isWishlistMode
+          ? validWishlistItems.map((it) => [it.lat!, it.lng!])
+          : [];
+    if (pts.length === 0) return;
+    const bounds = L.latLngBounds(pts);
     map.fitBounds(bounds, { padding: [44, 44], maxZoom: 16 });
   };
 
@@ -495,16 +527,16 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
 
       {/* Pick Mode Interactive Floating Bar (with explicit Cancel / Back to Form button!) */}
       {isPickMode && (
-        <div className="absolute top-3 inset-x-3 z-[450] flex items-center justify-between gap-2 bg-slate-900/95 dark:bg-[#161618]/95 text-white px-3.5 py-2 rounded-2xl text-xs font-semibold shadow-lg border border-teal-500/40 backdrop-blur-md">
+        <div className="absolute top-3 inset-x-3 z-[450] flex items-center justify-between gap-2 bg-zinc-950/95 text-white px-3.5 py-2 rounded-xl text-xs font-medium shadow-lg border border-zinc-700/80 backdrop-blur-md">
           <div className="flex items-center gap-2 min-w-0">
-            <MapPin className="w-4 h-4 text-teal-400 shrink-0" />
+            <MapPin className="w-4 h-4 text-zinc-300 shrink-0" />
             <span className="truncate">點擊地圖任意位置選取座標</span>
           </div>
           {onCancelPickMode && (
             <button
               type="button"
               onClick={onCancelPickMode}
-              className="min-h-[32px] px-2.5 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-[11px] flex items-center gap-1 shrink-0 transition cursor-pointer"
+              className="min-h-[32px] px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white font-semibold text-[11px] flex items-center gap-1 shrink-0 transition cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
               <span>取消返回</span>
@@ -514,14 +546,14 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
       )}
 
       {/* Mobile Scroll-Trap Protection Toggle Pill */}
-      {isTouchDevice && !isPickMode && validIndexedItems.length > 0 && (
+      {isTouchDevice && !isPickMode && hasAnyMapPins && (
         <button
           type="button"
           onClick={() => setIsTouchMapUnlocked((prev) => !prev)}
-          className={`absolute top-3 right-3 z-[450] min-h-[36px] px-3 py-1.5 rounded-full text-[11px] font-bold shadow-md border backdrop-blur-md flex items-center gap-1.5 transition cursor-pointer ${
+          className={`absolute top-3 right-3 z-[450] min-h-[36px] px-3 py-1.5 rounded-full text-[11px] font-semibold shadow-md border backdrop-blur-md flex items-center gap-1.5 transition cursor-pointer ${
             isTouchMapUnlocked
-              ? 'bg-teal-700 text-white border-teal-600'
-              : 'bg-white/95 dark:bg-slate-900/95 text-slate-700 dark:text-slate-200 border-[#E4E4E7] dark:border-slate-700'
+              ? 'bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 border-zinc-800 dark:border-zinc-200'
+              : 'bg-white/95 dark:bg-zinc-900/95 text-zinc-700 dark:text-zinc-200 border-zinc-200 dark:border-zinc-700'
           }`}
         >
           {isTouchMapUnlocked ? (
@@ -531,7 +563,7 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
             </>
           ) : (
             <>
-              <Lock className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+              <Lock className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
               <span>點此移動地圖</span>
             </>
           )}
@@ -539,14 +571,14 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
       )}
 
       {/* Fit Bounds Button */}
-      {validIndexedItems.length > 0 && !isPickMode && (
+      {hasAnyMapPins && !isPickMode && (
         <button
           type="button"
           onClick={handleFitBounds}
           aria-label="全景縮放"
-          className="absolute bottom-3 left-3 z-[450] min-h-[36px] px-2.5 py-1.5 rounded-xl bg-white/95 dark:bg-slate-900/95 text-slate-700 dark:text-slate-200 text-[11px] font-bold shadow-md border border-[#E4E4E7] dark:border-slate-700 flex items-center gap-1.5 hover:bg-white dark:hover:bg-slate-800 transition cursor-pointer"
+          className="absolute bottom-3 left-3 z-[450] min-h-[36px] px-2.5 py-1.5 rounded-xl bg-white/95 dark:bg-zinc-900/95 text-zinc-700 dark:text-zinc-200 text-[11px] font-semibold shadow-md border border-zinc-200 dark:border-zinc-700 flex items-center gap-1.5 hover:bg-white dark:hover:bg-zinc-800 transition cursor-pointer"
         >
-          <Maximize2 className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+          <Maximize2 className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
           <span>全景</span>
         </button>
       )}

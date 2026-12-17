@@ -341,7 +341,7 @@ export const TravelHubAnalyticsView: React.FC<TravelHubAnalyticsViewProps> = ({
         .join('、') || '探索中';
 
     const text =
-      `【日和手帳 · ${yearLabel}旅路年鑑】\n` +
+      `【日和 · ${yearLabel}旅遊摘要】\n` +
       `· 旅程累積：${analytics.matchedTrips.length} 趟 / ${analytics.totalDaysCount} 天\n` +
       `· 造訪城市：${analytics.citiesSummary.length} 座（${citiesText}）\n` +
       `· 足跡打卡：${analytics.matchedSpots.length} 處 · ${analytics.totalPhotosCount} 張照片\n` +
@@ -384,7 +384,7 @@ export const TravelHubAnalyticsView: React.FC<TravelHubAnalyticsViewProps> = ({
               }}
               className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold font-mono tabular-nums whitespace-nowrap shrink-0 transition cursor-pointer ${
                 reviewYear === yr
-                  ? 'bg-teal-600 text-white'
+                  ? 'bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950'
                   : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'
               }`}
             >
@@ -444,7 +444,7 @@ export const TravelHubAnalyticsView: React.FC<TravelHubAnalyticsViewProps> = ({
           <button
             type="button"
             onClick={onOpenShareStudio}
-            className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+            className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
           >
             <Award className="w-3.5 h-3.5" />
             <span>分享圖卡</span>

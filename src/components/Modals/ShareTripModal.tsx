@@ -249,7 +249,7 @@ export const ShareTripModal: React.FC<ShareTripModalProps> = ({
                 <button
                   type="button"
                   onClick={handleCopyLink}
-                  className="min-h-[44px] sm:min-h-[36px] px-3.5 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 text-white text-xs font-bold flex items-center gap-1 shrink-0 transition active:scale-95 cursor-pointer"
+                  className="min-h-[44px] sm:min-h-[36px] px-3.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 text-xs font-semibold flex items-center gap-1 shrink-0 transition active:scale-95 cursor-pointer"
                 >
                   {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copied ? '已複製' : '複製'}</span>
@@ -259,32 +259,20 @@ export const ShareTripModal: React.FC<ShareTripModalProps> = ({
 
             <IosInsetGroup header="分享方式">
               <IosRow
-                icon={<Send className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
+                icon={<Send className="w-4 h-4 text-zinc-700 dark:text-zinc-300" />}
                 label="系統分享"
                 onClick={handleNativeShare}
-                trailing={<ChevronRight className="w-4 h-4 text-slate-400" />}
-              />
-              <IosRow
-                icon={
-                  copiedText ? (
-                    <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                  ) : (
-                    <FileText className="w-4 h-4 text-teal-700 dark:text-teal-400" />
-                  )
-                }
-                label={copiedText ? '已複製' : '複製文字摘要'}
-                onClick={handleCopyTextItinerary}
-                trailing={<ChevronRight className="w-4 h-4 text-slate-400" />}
+                trailing={<ChevronRight className="w-4 h-4 text-zinc-400" />}
               />
               <IosDisclosureRow
-                icon={<QrCode className="w-4 h-4 text-slate-600 dark:text-slate-300" />}
+                icon={<QrCode className="w-4 h-4 text-zinc-600 dark:text-zinc-300" />}
                 label="QR Code"
                 value={showQrCode ? '顯示中' : '展開'}
                 expanded={showQrCode}
                 onToggle={() => setShowQrCode((v) => !v)}
               >
                 <div className="py-5 px-4 text-center space-y-2">
-                  <div className="inline-block p-3 rounded-2xl bg-white shadow-xs border border-[#E4E4E7]">
+                  <div className="inline-block p-3 rounded-2xl bg-white shadow-xs border border-zinc-200">
                     {qrSvg ? (
                       <svg
                         viewBox={`0 0 ${qrSvg.size} ${qrSvg.size}`}
@@ -296,10 +284,10 @@ export const ShareTripModal: React.FC<ShareTripModalProps> = ({
                         <path d={qrSvg.path} fill="#0f172a" />
                       </svg>
                     ) : (
-                      <p className="text-xs text-slate-500 py-8 px-4">連結過長，請改用複製連結分享</p>
+                      <p className="text-xs text-zinc-500 py-8 px-4">連結過長，請改用複製連結分享</p>
                     )}
                   </div>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
                     掃描 QR Code 開啟行程
                   </p>
                 </div>
@@ -307,6 +295,22 @@ export const ShareTripModal: React.FC<ShareTripModalProps> = ({
             </IosInsetGroup>
           </>
         )}
+
+        <IosInsetGroup header="文字摘要">
+          <IosRow
+            icon={
+              copiedText ? (
+                <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              ) : (
+                <FileText className="w-4 h-4 text-zinc-700 dark:text-zinc-300" />
+              )
+            }
+            label={copiedText ? '已複製' : '複製文字摘要'}
+            subtitle="不需登入，可直接貼至 LINE 或備忘錄"
+            onClick={handleCopyTextItinerary}
+            trailing={<ChevronRight className="w-4 h-4 text-zinc-400" />}
+          />
+        </IosInsetGroup>
       </div>
     </IosModalSheet>
   );

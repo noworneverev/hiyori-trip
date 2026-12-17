@@ -179,7 +179,7 @@ export const AppMenu: React.FC<AppMenuProps> = ({
         <IosDisclosureRow
           icon={<Languages className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
           label={isZh ? '介面語言' : 'Language'}
-          value={`${currentLangOption.flag} ${currentLangOption.name}`}
+          value={currentLangOption.name}
           expanded={showLangSubmenu}
           onToggle={() => setShowLangSubmenu((v) => !v)}
         >
@@ -188,7 +188,6 @@ export const AppMenu: React.FC<AppMenuProps> = ({
               <IosCheckmarkRow
                 key={opt.code}
                 inset
-                icon={<span>{opt.flag}</span>}
                 label={opt.name}
                 selected={opt.code === lang}
                 onSelect={() => {
@@ -502,7 +501,7 @@ export const AppMenu: React.FC<AppMenuProps> = ({
 
       {/* Desktop Popover Menu */}
       {isOpen && !isMobile && (
-        <div className="absolute right-0 top-full mt-2 w-[min(92vw,24rem)] max-h-[84dvh] flex flex-col overflow-hidden bg-[#FAFAFA] dark:bg-[#0C0C0E] rounded-3xl shadow-2xl border border-[#E4E4E7] dark:border-slate-800 z-50 animate-in fade-in zoom-in-95 duration-150 text-xs">
+        <div className="absolute right-0 top-full mt-2 w-[min(92vw,24rem)] max-h-[84dvh] flex flex-col overflow-hidden bg-[#FAFAFA] dark:bg-[#0C0C0E] rounded-2xl shadow-2xl border border-zinc-200 dark:border-zinc-800 z-50 animate-in fade-in zoom-in-95 duration-150 text-xs">
           <div className="px-4 py-3 border-b border-[#E4E4E7] dark:border-slate-800 bg-white/90 dark:bg-[#161618]/90 flex items-center justify-between shrink-0">
             <div>
               <p className="font-bold text-xs text-slate-900 dark:text-slate-100">
@@ -631,7 +630,7 @@ export const AppMenu: React.FC<AppMenuProps> = ({
         typeof document !== 'undefined' &&
         createPortal(
           <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/70 backdrop-blur-xs touch-none overscroll-none px-4 pt-[max(1rem,env(safe-area-inset-top,0px))] pb-[max(1rem,env(safe-area-inset-bottom,0px))] animate-in fade-in duration-150">
-            <div className="bg-white dark:bg-[#161618] rounded-3xl p-6 shadow-2xl border border-[#E4E4E7] dark:border-slate-800 flex flex-col items-center gap-3 text-center max-w-xs animate-in zoom-in-95 duration-150">
+            <div className="bg-white dark:bg-[#161618] rounded-2xl p-6 shadow-2xl border border-zinc-200 dark:border-zinc-800 flex flex-col items-center gap-3 text-center max-w-xs animate-in zoom-in-95 duration-150">
               <div className="w-12 h-12 rounded-2xl bg-teal-50 dark:bg-teal-950/80 text-teal-700 dark:text-teal-400 flex items-center justify-center">
                 <RotateCcw className="w-6 h-6 animate-spin" />
               </div>

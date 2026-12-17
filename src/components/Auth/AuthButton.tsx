@@ -209,7 +209,7 @@ export const AuthButton: React.FC<AuthButtonProps> = ({
   if (!authReady) {
     return (
       <div
-        className="w-11 h-11 sm:h-9 sm:w-20 rounded-xl border border-[#E4E4E7] dark:border-slate-800 bg-[#F4F4F5] dark:bg-slate-800/70 animate-pulse shrink-0"
+        className="w-10 h-10 sm:h-8 sm:w-20 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-800/70 animate-pulse shrink-0"
         aria-hidden="true"
       />
     );
@@ -397,7 +397,7 @@ export const AuthButton: React.FC<AuthButtonProps> = ({
             className="w-6 h-6 sm:w-5 sm:h-5 rounded-full object-cover border border-teal-700/30 shrink-0"
           />
         ) : (
-          <div className="w-6 h-6 sm:w-5 sm:h-5 rounded-full bg-teal-700 text-white flex items-center justify-center text-[10px] shrink-0">
+          <div className="w-6 h-6 sm:w-5 sm:h-5 rounded-full bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 flex items-center justify-center text-[10px] shrink-0">
             <UserIcon className="w-3 h-3" />
           </div>
         )}
@@ -430,12 +430,12 @@ export const AuthButton: React.FC<AuthButtonProps> = ({
 
       {/* Desktop Popover */}
       {showDropdown && !isMobile && (
-        <div className="absolute right-0 top-full mt-2 w-72 bg-[#FAFAFA] dark:bg-[#0C0C0E] rounded-3xl shadow-2xl border border-[#E4E4E7] dark:border-slate-800 p-3 z-50 animate-in fade-in zoom-in-95 duration-150 space-y-3">
-          <div className="px-2 py-1 border-b border-[#E4E4E7] dark:border-slate-800 pb-2.5 flex items-center gap-2.5">
+        <div className="absolute right-0 top-full mt-2 w-72 bg-[#FAFAFA] dark:bg-[#0C0C0E] rounded-2xl shadow-2xl border border-zinc-200 dark:border-zinc-800 p-3 z-50 animate-in fade-in zoom-in-95 duration-150 space-y-3">
+          <div className="px-2 py-1 border-b border-zinc-200 dark:border-zinc-800 pb-2.5 flex items-center gap-2.5">
             {user.photoURL ? (
               <img src={user.photoURL} alt="" className="w-9 h-9 rounded-full object-cover shrink-0" />
             ) : (
-              <div className="w-9 h-9 rounded-full bg-teal-700 text-white flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-full bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 flex items-center justify-center shrink-0">
                 <UserIcon className="w-4 h-4" />
               </div>
             )}

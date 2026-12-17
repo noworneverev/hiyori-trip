@@ -350,7 +350,7 @@ const ExpenseCalendarBarInner: React.FC<ExpenseCalendarBarProps> = ({
                   onClick={() => onSelectDateFilter(selectedDateFilter === 'pre' ? 'all' : 'pre')}
                   className={`px-2 py-1 rounded-lg border font-semibold transition cursor-pointer ${
                     selectedDateFilter === 'pre'
-                      ? 'bg-teal-700 border-teal-700 text-white'
+                      ? 'bg-zinc-950 dark:bg-zinc-100 border-zinc-950 dark:border-zinc-100 text-white dark:text-zinc-950'
                       : 'border-[#E4E4E7] dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-[#FAFAFA] dark:hover:bg-slate-800'
                   }`}
                 >

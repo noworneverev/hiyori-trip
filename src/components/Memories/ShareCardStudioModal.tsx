@@ -302,8 +302,8 @@ export const ShareCardStudioModal: React.FC<ShareCardStudioModalProps> = ({
       const file = new File([generatedBlob], filename, { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({
-          title: '日和手帳 · 旅行足跡年鑑',
-          text: `${motto} — 共走訪 ${summary.cities.length} 座城市、${summary.spotsCount} 個足跡`,
+          title: '日和 Hiyori · 旅遊足跡',
+          text: `${motto} — ${summary.cities.length} 座城市、${summary.spotsCount} 個足跡`,
           files: [file],
         });
         setExportStatus('已開啟系統分享');
@@ -328,12 +328,11 @@ export const ShareCardStudioModal: React.FC<ShareCardStudioModalProps> = ({
   const handleCopyText = async () => {
     const label = selectedYear === 'all' ? '歷年總覽' : `${selectedYear} 年度`;
     const text =
-      `【日和手帳 · ${label}旅行足跡卡】\n` +
-      `「${motto}」\n` +
+      `日和 Hiyori · ${label}足跡\n` +
+      `${motto}\n` +
       `· 旅程：${summary.tripsCount} 趟 · ${summary.daysCount} 天\n` +
-      `· 城市：${summary.cities.join(' · ') || '探索中'}\n` +
-      `· 足跡：${summary.spotsCount} 處 · 照片 ${summary.photosCount} 張\n` +
-      `— 日和手帳 Hiyori`;
+      `· 城市：${summary.cities.join(' · ') || '—'}\n` +
+      `· 足跡：${summary.spotsCount} 處 · 相片 ${summary.photosCount} 張`;
     const ok = await copyTextToClipboard(text);
     if (ok) {
       setCopiedText(true);
@@ -347,7 +346,7 @@ export const ShareCardStudioModal: React.FC<ShareCardStudioModalProps> = ({
     <IosModalSheet
       onClose={onClose}
       maxWidthClass="sm:max-w-4xl"
-      zIndexClass="z-[80]"
+      zIndexClass="z-[90]"
       variant="grouped"
       fullHeightOnMobile
       ariaLabel="足跡圖卡"
@@ -411,7 +410,7 @@ export const ShareCardStudioModal: React.FC<ShareCardStudioModalProps> = ({
                       lineHeight: 1.15,
                     }}
                   >
-                    {yearHeadline} · 旅路足跡
+                    {yearHeadline} · 足跡
                   </div>
                 </div>
                 <div
@@ -422,7 +421,7 @@ export const ShareCardStudioModal: React.FC<ShareCardStudioModalProps> = ({
                     textAlign: 'right',
                   }}
                 >
-                  日和手帳
+                  日和 Hiyori
                 </div>
               </div>
 
@@ -436,7 +435,7 @@ export const ShareCardStudioModal: React.FC<ShareCardStudioModalProps> = ({
                   lineHeight: 1.5,
                 }}
               >
-                「{motto || '旅途紀錄'}」
+                {motto || '旅途紀錄'}
               </div>
 
               {/* 2x2 Photo Collage (background-image cover prevents html2canvas object-fit stretching!) */}

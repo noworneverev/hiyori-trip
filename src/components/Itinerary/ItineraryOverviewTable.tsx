@@ -242,7 +242,7 @@ export const ItineraryOverviewTable: React.FC<ItineraryOverviewTableProps> = ({
         onClick={() => setIsExpanded(!isExpanded)}
       >
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-teal-700 dark:bg-teal-600 text-white flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition">
+          <div className="w-8 h-8 rounded-xl bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 flex items-center justify-center shrink-0 transition">
             <TableProperties className="w-4 h-4" />
           </div>
           <div className="min-w-0">
@@ -294,7 +294,7 @@ export const ItineraryOverviewTable: React.FC<ItineraryOverviewTableProps> = ({
                 onClick={() => setViewMode('map')}
                 className={`min-h-[38px] sm:min-h-[34px] px-3 py-1.5 rounded-lg font-bold transition flex items-center gap-1.5 cursor-pointer ${
                   viewMode === 'map'
-                    ? 'bg-teal-700 dark:bg-teal-600 text-white shadow-2xs'
+                    ? 'bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 shadow-2xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
@@ -352,7 +352,7 @@ export const ItineraryOverviewTable: React.FC<ItineraryOverviewTableProps> = ({
                           onClick={() => handleRowClick(day.dayNumber)}
                           className={`cursor-pointer transition group ${
                             isSelected
-                              ? 'bg-teal-50/80 dark:bg-teal-950/30 text-slate-900 dark:text-white font-medium'
+                              ? 'bg-zinc-100/80 dark:bg-zinc-800/60 text-slate-900 dark:text-white font-medium'
                               : 'hover:bg-[#FAFAFA] dark:hover:bg-slate-900/50 text-slate-700 dark:text-slate-300'
                           }`}
                         >
@@ -361,8 +361,8 @@ export const ItineraryOverviewTable: React.FC<ItineraryOverviewTableProps> = ({
                               <span
                                 className={`w-6 h-6 rounded-md flex items-center justify-center font-bold text-xs ${
                                   isSelected
-                                    ? 'bg-teal-700 text-white'
-                                    : 'bg-[#FAFAFA] dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-[#E4E4E7] dark:border-slate-700 group-hover:border-teal-500/50 transition'
+                                    ? 'bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950'
+                                    : 'bg-[#FAFAFA] dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-[#E4E4E7] dark:border-slate-700 group-hover:border-zinc-400 transition'
                                 }`}
                               >
                                 D{day.dayNumber}

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Trip, ItineraryItem, CategoryType } from '../../types/itinerary';
 import {
   getGoogleMapsNavigationUrl,
@@ -76,6 +77,7 @@ import {
   ArrowDownToLine,
   CalendarClock,
   CheckSquare,
+  X,
 } from 'lucide-react';
 import { MediaImage } from '../UI/MediaImage';
 
@@ -393,6 +395,16 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
   const totalCount = activeDay.items.length;
   const progressPercent = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
   const [showCompletedItems, setShowCompletedItems] = useState(false);
+  const [previewSpotPhoto, setPreviewSpotPhoto] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!previewSpotPhoto) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPreviewSpotPhoto(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [previewSpotPhoto]);
   const shouldGroupCompleted = completedCount >= 2;
   const hasDayFocus = Boolean(activeDay.theme?.trim() || activeDay.notes?.trim());
 
@@ -539,12 +551,21 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
     }
   };
 
+  const activeDayCoordSig = useMemo(
+    () =>
+      activeDay.items
+        .filter((i) => isValidCoordinate(i.lat, i.lng))
+        .map((i) => `${i.id}:${i.lat},${i.lng}`)
+        .join('|'),
+    [activeDay.items]
+  );
+
   useEffect(() => {
     loadDestinationWeather(false);
     return () => {
       weatherAbortRef.current?.abort();
     };
-  }, [selectedDayNumber, trip.id]);
+  }, [selectedDayNumber, trip.id, activeDayCoordSig]);
 
   const handleToggleComplete = (itemId: string, e?: React.MouseEvent) => {
     if (e) {
@@ -702,7 +723,7 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
           className="flex items-center gap-1.5 text-xs font-mono tabular-nums text-zinc-500 dark:text-zinc-400 shrink-0"
           title={destTzInfo.label}
         >
-          <span>{destTzInfo.flag}</span>
+          <Clock className="w-3.5 h-3.5 text-zinc-400 dark:text-zinc-500" />
           <span className="font-semibold text-zinc-900 dark:text-zinc-100">{destClock}</span>
         </div>
       </div>
@@ -1455,15 +1476,22 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                       {item.memoryPhotos && item.memoryPhotos.length > 0 && (
                         <div className="flex items-center gap-2 overflow-x-auto pt-1 scrollbar-none">
                           {item.memoryPhotos.map((photo, pIdx) => (
-                            <MediaImage
+                            <button
                               key={pIdx}
-                              tripId={trip.id}
-                              ownerId={trip.ownerId}
-                              collabId={trip.collabId}
-                              src={photo}
-                              alt="Memory photo"
-                              className="w-14 h-14 rounded-lg object-cover border border-zinc-200/80 dark:border-zinc-800 shrink-0"
-                            />
+                              type="button"
+                              onClick={() => setPreviewSpotPhoto(photo)}
+                              className="w-14 h-14 rounded-lg overflow-hidden border border-zinc-200/80 dark:border-zinc-800 shrink-0 cursor-pointer focus:outline-hidden"
+                              aria-label={isZh ? '預覽相片' : 'Preview photo'}
+                            >
+                              <MediaImage
+                                tripId={trip.id}
+                                ownerId={trip.ownerId}
+                                collabId={trip.collabId}
+                                src={photo}
+                                alt={item.title}
+                                className="w-full h-full object-cover"
+                              />
+                            </button>
                           ))}
                         </div>
                       )}
@@ -1543,6 +1571,36 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
           />
         );
       })()}
+
+      {/* Spot Photo Lightbox */}
+      {previewSpotPhoto &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[95] bg-black/90 flex items-center justify-center p-4"
+            onClick={() => setPreviewSpotPhoto(null)}
+          >
+            <button
+              type="button"
+              onClick={() => setPreviewSpotPhoto(null)}
+              className="fixed top-[max(1rem,env(safe-area-inset-top,0px))] right-4 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition cursor-pointer"
+              aria-label={isZh ? '關閉' : 'Close'}
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <div onClick={(e) => e.stopPropagation()} className="max-w-3xl max-h-[85dvh] flex items-center justify-center">
+              <MediaImage
+                tripId={trip.id}
+                ownerId={trip.ownerId}
+                collabId={trip.collabId}
+                src={previewSpotPhoto}
+                alt={isZh ? '景點相片' : 'Spot photo'}
+                className="max-w-full max-h-[85dvh] rounded-xl object-contain"
+              />
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };
