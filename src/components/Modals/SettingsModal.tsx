@@ -425,7 +425,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             onToggle={() => setIsImageHostExpanded((v) => !v)}
           >
             <div className="p-3.5 space-y-3 bg-[#FAFAFA]/70 dark:bg-slate-900/40">
-              <div className="grid grid-cols-3 p-1 rounded-xl bg-[#F4F4F5] dark:bg-slate-800 gap-1">
+              <div className="grid grid-cols-3 p-1 rounded-xl bg-zinc-100 dark:bg-zinc-900 gap-1">
                 {(
                   [
                     { id: 'default' as CloudImageProvider, label: isZh ? '預設 2K' : 'Default 2K' },
@@ -437,10 +437,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     key={opt.id}
                     type="button"
                     onClick={() => setImageHostConfig((prev) => ({ ...prev, provider: opt.id }))}
-                    className={`min-h-[34px] rounded-lg text-xs font-bold transition cursor-pointer ${
+                    className={`min-h-[34px] rounded-lg text-xs font-semibold transition cursor-pointer ${
                       imageHostConfig.provider === opt.id
-                        ? 'bg-white dark:bg-[#161618] text-teal-700 dark:text-teal-300 shadow-2xs'
-                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-900'
+                        ? 'bg-white dark:bg-[#161618] text-zinc-950 dark:text-white shadow-2xs'
+                        : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
                     }`}
                   >
                     {opt.label}
@@ -457,7 +457,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       setImageHostConfig((prev) => ({ ...prev, cloudinaryCloudName: e.target.value }))
                     }
                     placeholder="Cloud Name（例：demo）"
-                    className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-[#E4E4E7] dark:border-slate-700 text-[16px] sm:text-xs font-mono outline-none focus:border-teal-600"
+                    className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 text-[16px] sm:text-xs font-mono outline-none focus:border-zinc-500 dark:focus:border-zinc-400"
                   />
                   <input
                     type="text"
@@ -466,7 +466,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       setImageHostConfig((prev) => ({ ...prev, cloudinaryUploadPreset: e.target.value }))
                     }
                     placeholder="Unsigned Upload Preset（例：hiyori_unsigned）"
-                    className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-[#E4E4E7] dark:border-slate-700 text-[16px] sm:text-xs font-mono outline-none focus:border-teal-600"
+                    className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 text-[16px] sm:text-xs font-mono outline-none focus:border-zinc-500 dark:focus:border-zinc-400"
                   />
                 </div>
               )}
@@ -480,7 +480,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       setImageHostConfig((prev) => ({ ...prev, r2UploadEndpoint: e.target.value }))
                     }
                     placeholder="Worker 上傳端點（https://upload.your-domain.workers.dev）"
-                    className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-[#E4E4E7] dark:border-slate-700 text-[16px] sm:text-xs font-mono outline-none focus:border-teal-600"
+                    className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 text-[16px] sm:text-xs font-mono outline-none focus:border-zinc-500 dark:focus:border-zinc-400"
                   />
                   <input
                     type="password"
@@ -489,7 +489,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       setImageHostConfig((prev) => ({ ...prev, r2AuthToken: e.target.value }))
                     }
                     placeholder="選填 Bearer Token"
-                    className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-[#E4E4E7] dark:border-slate-700 text-[16px] sm:text-xs font-mono outline-none focus:border-teal-600"
+                    className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 text-[16px] sm:text-xs font-mono outline-none focus:border-zinc-500 dark:focus:border-zinc-400"
                   />
                 </div>
               )}

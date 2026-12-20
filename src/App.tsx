@@ -2327,7 +2327,7 @@ export default function App() {
                 title={isZh ? '編輯行程' : 'Edit Trip'}
               >
                 <Edit className="w-3.5 h-3.5" />
-                <span className="hidden md:inline">{isZh ? '編輯' : 'Edit'}</span>
+                <span className="hidden md:inline">{isZh ? '編輯旅程' : 'Edit Trip'}</span>
               </button>
             )}
             <button

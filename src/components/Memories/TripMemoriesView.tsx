@@ -15,6 +15,7 @@ import {
   garbageCollectOrphanedMedia,
   isMediaRef,
   LocalOriginalMediaInfo,
+  resolveMediaSrc,
   resolveOriginalMediaObjectUrl,
 } from '../../utils/image';
 import { getPhotoWallSrc } from '../../utils/cloudImageHost';
@@ -164,6 +165,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
   const [saveSuccessToast, setSaveSuccessToast] = useState(false);
   const [toastMessage, setToastMessage] = useState('相片已同步至雲端');
   const [isSavingMemory, setIsSavingMemory] = useState(false);
+  const [isDraggingUpload, setIsDraggingUpload] = useState(false);
   const [currentUser, setCurrentUser] = useState<User | null>(auth.currentUser);
   const [isGlobalSyncing, setIsGlobalSyncing] = useState<boolean>(false);
   const [syncingMemIds, setSyncingMemIds] = useState<Set<string>>(new Set());
@@ -769,8 +771,10 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
   const handleOpenEditMemory = (mem: TripMemoryItem, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     if (!canEdit) return;
+    const titleFallback = (mem.spotTitle || mem.location || '').trim();
+    const rawCaption = (mem.caption || '').trim();
     setEditingMemory(mem);
-    setEditCaption(mem.caption || '');
+    setEditCaption(rawCaption === titleFallback ? '' : rawCaption);
     setEditLocation(mem.location || mem.spotTitle || '');
     setEditDayNumber(mem.dayNumber && trip.days.some((d) => d.dayNumber === mem.dayNumber) ? mem.dayNumber : 'all');
     setEditDate(mem.date || '');
@@ -785,7 +789,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
     const nextDayNum = editDayNumber === 'all' ? undefined : Number(editDayNumber);
     const matchedDay = nextDayNum ? trip.days.find((d) => d.dayNumber === nextDayNum) : undefined;
     const nextDate = editDate || matchedDay?.date || editingMemory.date;
-    const nextCaption = editCaption.trim() || editingMemory.spotTitle || editingMemory.location || '旅途相片';
+    const nextCaption = editCaption.trim();
     const nextLocation = editLocation.trim() || editingMemory.location || trip.destination;
 
     const updatedFields: Partial<TripMemoryItem> = {
@@ -916,9 +920,11 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
     }
   };
 
-  // Handle Photo File selection (per-file error resilience, duplicate skip, multi-day EXIF auto-sort)
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
+  // Shared file ingestion for both <input type="file"> and desktop drag-and-drop
+  const processUploadFiles = async (rawFiles: File[]) => {
+    const files = rawFiles.filter(
+      (f) => f && (f.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|heic|heif|avif)$/i.test(f.name || ''))
+    );
     if (files.length === 0) return;
 
     const matchedSpotObj = !isCustomSpot && uploadSpotId ? allSpots.find((s) => s.spot.id === uploadSpotId) : null;
@@ -1022,6 +1028,13 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
       setUploadBatchProgress(null);
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
+  };
+
+  // Handle Photo File selection (per-file error resilience, duplicate skip, multi-day EXIF auto-sort)
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    await processUploadFiles(files);
   };
 
   const handleRemovePreview = (index: number) => {
@@ -1610,13 +1623,13 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
             </button>
           </div>
 
-          {/* Right: Quiet Filter Toggle + More (...) Menu */}
-          <div className="flex items-center gap-1 shrink-0 pb-1.5">
+          {/* Right: Desktop Primary Upload CTA + Filter Toggle + More (...) Menu */}
+          <div className="flex items-center gap-1.5 shrink-0 pb-1.5">
             {viewMode === 'polaroid' && (
               <button
                 type="button"
                 onClick={handlePrintPolaroids}
-                className="px-2.5 py-1 rounded-md hover:bg-zinc-100 dark:hover:bg-zinc-900 text-zinc-700 dark:text-zinc-300 text-xs font-medium inline-flex items-center gap-1 cursor-pointer transition"
+                className="px-2.5 py-1.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-900 text-zinc-700 dark:text-zinc-300 text-xs font-medium inline-flex items-center gap-1 cursor-pointer transition"
                 title="列印拍立得"
               >
                 <Printer className="w-3.5 h-3.5" />
@@ -1628,7 +1641,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
               <button
                 type="button"
                 onClick={() => setShowDayFilterBar((v) => !v)}
-                className={`w-8 h-8 rounded-md flex items-center justify-center transition cursor-pointer ${
+                className={`w-8 h-8 rounded-lg flex items-center justify-center transition cursor-pointer ${
                   showDayFilterBar || selectedDayFilter !== 'all'
                     ? 'bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950'
                     : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-900'
@@ -1643,12 +1656,23 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
             <button
               type="button"
               onClick={() => setShowMoreMenu(true)}
-              className="w-8 h-8 rounded-md text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-900 flex items-center justify-center transition cursor-pointer"
+              className="w-8 h-8 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-900 flex items-center justify-center transition cursor-pointer"
               title={lang === 'zh' ? '更多相簿選項' : 'More options'}
               aria-label={lang === 'zh' ? '更多相簿選項' : 'More options'}
             >
               <MoreHorizontal className="w-4 h-4" />
             </button>
+
+            {canShowUploadAction && (
+              <button
+                type="button"
+                onClick={() => handleTriggerUpload('', true)}
+                className="hidden sm:inline-flex min-h-[34px] px-3.5 py-1.5 rounded-lg bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 text-xs font-semibold items-center gap-1.5 transition cursor-pointer ml-0.5"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>{lang === 'zh' ? '上傳相片' : 'Add Photos'}</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -1751,14 +1775,14 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
           {/* Quiet Inline Visited/All Filter Row (No bulky progress bar or duplicate add button) */}
           {allSpots.length > 0 && (
             <div className="flex items-center justify-between gap-2 px-1">
-              <div className="inline-flex items-center p-0.5 bg-[#F4F4F5] dark:bg-slate-800/90 rounded-xl text-xs font-bold">
+              <div className="inline-flex items-center p-0.5 bg-zinc-100 dark:bg-zinc-900 rounded-lg text-xs font-medium">
                 <button
                   type="button"
                   onClick={() => setFilterVisitedOnly(true)}
-                  className={`min-h-[32px] px-3 py-1 rounded-lg transition cursor-pointer flex items-center gap-1 text-[11px] font-mono tabular-nums ${
+                  className={`min-h-[32px] px-3 py-1 rounded-md transition cursor-pointer flex items-center gap-1 text-[11px] font-mono tabular-nums ${
                     filterVisitedOnly
-                      ? 'bg-white dark:bg-[#161618] text-teal-800 dark:text-teal-300 shadow-2xs'
-                      : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                      ? 'bg-white dark:bg-[#161618] text-zinc-950 dark:text-white font-semibold shadow-2xs'
+                      : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-white'
                   }`}
                 >
                   <Check className="w-3 h-3 stroke-[2.5]" />
@@ -1767,10 +1791,10 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setFilterVisitedOnly(false)}
-                  className={`min-h-[32px] px-3 py-1 rounded-lg transition cursor-pointer flex items-center gap-1 text-[11px] font-mono tabular-nums ${
+                  className={`min-h-[32px] px-3 py-1 rounded-md transition cursor-pointer flex items-center gap-1 text-[11px] font-mono tabular-nums ${
                     !filterVisitedOnly
-                      ? 'bg-white dark:bg-[#161618] text-teal-800 dark:text-teal-300 shadow-2xs'
-                      : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                      ? 'bg-white dark:bg-[#161618] text-zinc-950 dark:text-white font-semibold shadow-2xs'
+                      : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-white'
                   }`}
                 >
                   <span>全部 ({allSpots.length})</span>
@@ -1806,10 +1830,13 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                {unassignedMemories.map((m) => (
+                {unassignedMemories.map((m) => {
+                  const titleText = (m.spotTitle || m.location || '').trim();
+                  const captionText = (m.caption || '').trim();
+                  return (
                   <div
                     key={m.id}
-                    className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 flex items-center gap-3 shadow-2xs group"
+                    className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800 flex items-center gap-3 group"
                   >
                     <div className="relative shrink-0">
                       <MediaImage
@@ -1818,7 +1845,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                         collabId={trip.collabId}
                         src={getPhotoWallSrc(m.imageUrl)}
                         alt={m.caption}
-                        className="w-16 h-16 rounded-xl object-cover cursor-pointer transition-transform group-hover:scale-105"
+                        className="w-16 h-16 rounded-lg object-cover cursor-pointer transition-transform group-hover:scale-105"
                         onClick={() => setLightboxMemory(m)}
                       />
                       <div className="absolute top-1 right-1 z-10 scale-75 origin-top-right">
@@ -1827,45 +1854,57 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                     </div>
                     <div className="flex-1 min-w-0 space-y-1">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
-                          {m.spotTitle || m.location}
+                        <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate">
+                          {titleText || trip.destination}
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-500 italic truncate">
-                        {m.caption}
-                      </p>
-                      <div className="flex items-center justify-between text-[10px] text-slate-400 pt-0.5">
-                        <span>未歸類</span>
+                      {captionText && captionText !== titleText && (
+                        <p className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
+                          {captionText}
+                        </p>
+                      )}
+                      <div className="flex items-center justify-between text-[11px] text-zinc-400 pt-0.5">
+                        <span>{m.date ? formatMonthDaySlash(m.date) : '未歸類'}</span>
                         {canShowUploadAction && (confirmDeleteMemId === m.id ? (
                           <div className="flex items-center gap-1.5">
                             <button
                               type="button"
                               onClick={() => handleDeleteMemory(m.id)}
-                              className="px-2 py-1 rounded-lg bg-rose-600 text-white font-bold text-[10px] cursor-pointer"
+                              className="px-2 py-0.5 rounded-md bg-rose-600 text-white font-semibold text-[10px] cursor-pointer"
                             >
                               刪除
                             </button>
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteMemId(null)}
-                              className="px-2 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[10px] cursor-pointer"
+                              className="px-2 py-0.5 rounded-md bg-zinc-200 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 text-[10px] cursor-pointer"
                             >
                               取消
                             </button>
                           </div>
                         ) : (
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteMemId(m.id)}
-                            className="px-2 py-1 rounded-lg text-slate-400 hover:text-rose-600 transition cursor-pointer"
-                          >
-                            刪除
-                          </button>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={(e) => handleOpenEditMemory(m, e)}
+                              className="px-1.5 py-0.5 rounded-md text-zinc-500 hover:text-zinc-950 dark:hover:text-white transition cursor-pointer"
+                            >
+                              編輯
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteMemId(m.id)}
+                              className="px-1.5 py-0.5 rounded-md text-zinc-400 hover:text-rose-600 transition cursor-pointer"
+                            >
+                              刪除
+                            </button>
+                          </div>
                         ))}
                       </div>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
@@ -1884,13 +1923,13 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
             return (
               <div key={day.dayNumber} className="space-y-3">
                 {/* Day Header */}
-                <div className="flex items-center justify-between pb-1.5 border-b border-[#E4E4E7] dark:border-slate-800">
+                <div className="flex items-center justify-between pb-1.5 border-b border-zinc-200/80 dark:border-zinc-800">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono tabular-nums font-bold text-xs text-teal-700 dark:text-teal-400">
+                    <span className="font-mono tabular-nums font-semibold text-xs text-zinc-900 dark:text-zinc-100">
                       Day {day.dayNumber}
                     </span>
-                    <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
-                    <span className="font-bold text-sm text-slate-800 dark:text-slate-100">
+                    <span aria-hidden="true" className="text-zinc-300 dark:text-zinc-700">·</span>
+                    <span className="font-semibold text-sm text-zinc-800 dark:text-zinc-100">
                       {formatDateSlash(day.date)} ({getDayOfWeek(day.date, lang)})
                     </span>
                   </div>
@@ -1904,7 +1943,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                         setCustomDate(day.date);
                         setShowUploadModal(true);
                       }}
-                      className="min-h-[44px] sm:min-h-[36px] px-2 text-xs font-semibold text-teal-700 dark:text-teal-400 hover:text-teal-800 flex items-center gap-1 cursor-pointer"
+                      className="min-h-[36px] px-2.5 rounded-lg text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-900 flex items-center gap-1 transition cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>新增相片</span>
@@ -1977,7 +2016,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                                 {spotMems.slice(0, 3).map((pm) => (
                                   <div
                                     key={pm.id}
-                                    className="relative w-12 h-12 rounded-xl overflow-hidden border-2 border-slate-200 dark:border-slate-700 hover:border-teal-500 cursor-pointer group/thumb shrink-0 transition"
+                                    className="relative w-12 h-12 rounded-lg overflow-hidden border-2 border-zinc-200 dark:border-zinc-700 hover:border-zinc-900 dark:hover:border-white cursor-pointer group/thumb shrink-0 transition"
                                     onClick={() => setLightboxMemory(pm)}
                                     title="放大相片"
                                   >
@@ -2011,7 +2050,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => setLightboxMemory(spotMems[3])}
-                                    className="w-12 h-12 rounded-xl border border-[#E4E4E7] dark:border-slate-700 bg-[#FAFAFA] dark:bg-slate-800 hover:border-teal-500 text-teal-700 dark:text-teal-300 font-mono font-bold text-xs flex items-center justify-center shrink-0 transition cursor-pointer"
+                                    className="w-12 h-12 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900 hover:border-zinc-400 text-zinc-700 dark:text-zinc-200 font-mono font-semibold text-xs flex items-center justify-center shrink-0 transition cursor-pointer"
                                     title={`查看全部 ${spotMems.length} 張相片`}
                                   >
                                     +{spotMems.length - 3}
@@ -2044,32 +2083,42 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
 
                           <div className="p-3.5 flex-1 flex flex-col justify-between space-y-2">
                             <div>
-                              <h5 className="font-bold text-xs text-slate-800 dark:text-slate-100 flex items-center gap-1.5 truncate">
-                                <MapPin className="w-3.5 h-3.5 text-teal-600 shrink-0" />
+                              <h5 className="font-semibold text-xs text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5 truncate">
+                                <MapPin className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
                                 <span className="truncate">{spot.title}</span>
                               </h5>
-                              <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1 line-clamp-2">
-                                {firstPhoto.caption}
-                              </p>
+                              {firstPhoto.caption && firstPhoto.caption.trim() !== spot.title.trim() && (
+                                <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1 line-clamp-2">
+                                  {firstPhoto.caption}
+                                </p>
+                              )}
                             </div>
-                            <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px]">
-                              <div className="flex items-center gap-2">
-                                {canShowUploadAction ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setUploadSpotId(spot.id);
-                                      setIsCustomSpot(false);
-                                      setUploadGooglePhotosUrl(spot.googlePhotosUrl || firstPhoto.googlePhotosUrl || '');
-                                      setShowUploadModal(true);
-                                    }}
-                                    className="text-teal-600 dark:text-teal-400 font-bold hover:underline flex items-center gap-1"
-                                  >
-                                    <Plus className="w-3 h-3" />
-                                    <span>管理相片</span>
-                                  </button>
-                                ) : (
-                                  <span className="text-slate-400 text-[10px]">相簿</span>
+                            <div className="pt-2 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-[11px]">
+                              <div className="flex items-center gap-2.5">
+                                {canShowUploadAction && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setUploadSpotId(spot.id);
+                                        setIsCustomSpot(false);
+                                        setUploadGooglePhotosUrl(spot.googlePhotosUrl || firstPhoto.googlePhotosUrl || '');
+                                        setShowUploadModal(true);
+                                      }}
+                                      className="text-zinc-700 dark:text-zinc-200 hover:text-zinc-950 dark:hover:text-white font-medium inline-flex items-center gap-1 transition cursor-pointer"
+                                    >
+                                      <Plus className="w-3 h-3" />
+                                      <span>管理相片</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => handleOpenEditMemory(firstPhoto, e)}
+                                      className="text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white font-medium inline-flex items-center gap-1 transition cursor-pointer"
+                                    >
+                                      <Edit2 className="w-3 h-3" />
+                                      <span>編輯</span>
+                                    </button>
+                                  </>
                                 )}
                                 {sanitizeExternalUrl(spot.googlePhotosUrl || firstPhoto.googlePhotosUrl) && (
                                   <a
@@ -2077,11 +2126,11 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     onClick={(e) => e.stopPropagation()}
-                                    className="text-teal-700 dark:text-teal-400 hover:text-teal-800 font-bold hover:underline flex items-center gap-1 text-[11px]"
+                                    className="text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white font-medium inline-flex items-center gap-1 text-[11px] transition"
                                     title="開啟 Google 相簿原圖"
                                   >
                                     <ExternalLink className="w-3 h-3" />
-                                    <span>原圖</span>
+                                    <span>相簿</span>
                                   </a>
                                 )}
                               </div>
@@ -2227,10 +2276,10 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                                 setUploadGooglePhotosUrl(spot.googlePhotosUrl || '');
                                 setShowUploadModal(true);
                               }}
-                              className="text-teal-600 dark:text-teal-400 hover:text-teal-700 font-bold flex items-center gap-1 text-[11px]"
+                              className="text-zinc-700 dark:text-zinc-200 hover:text-zinc-950 dark:hover:text-white font-medium flex items-center gap-1 text-[11px] transition cursor-pointer"
                             >
                               <Camera className="w-3 h-3" />
-                              <span>拍照上傳</span>
+                              <span>新增相片</span>
                             </button>
                           )}
                         </div>
@@ -2256,10 +2305,13 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                       Day {day.dayNumber} 其他相片
                     </span>
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                      {customDayMemories.map((m) => (
+                      {customDayMemories.map((m) => {
+                        const titleText = (m.spotTitle || m.location || '').trim();
+                        const captionText = (m.caption || '').trim();
+                        return (
                         <div
                           key={m.id}
-                          className="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 flex items-center gap-3 shadow-2xs group"
+                          className="p-3 rounded-xl bg-white dark:bg-[#161618] border border-zinc-200/80 dark:border-zinc-800 flex items-center gap-3 group"
                         >
                           <MediaImage
                             tripId={trip.id}
@@ -2267,50 +2319,62 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                             collabId={trip.collabId}
                             src={getPhotoWallSrc(m.imageUrl)}
                             alt={m.caption}
-                            className="w-16 h-16 rounded-xl object-cover shrink-0 cursor-pointer"
+                            className="w-16 h-16 rounded-lg object-cover shrink-0 cursor-pointer"
                             onClick={() => setLightboxMemory(m)}
                           />
                           <div className="flex-1 min-w-0 space-y-1">
                             <div className="flex items-center justify-between">
-                              <span className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
-                                {m.spotTitle || m.location}
+                              <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate">
+                                {titleText || trip.destination}
                               </span>
                             </div>
-                            <p className="text-[11px] text-slate-500 italic truncate">
-                              {m.caption}
-                            </p>
-                            <div className="flex items-center justify-between text-[10px] text-slate-400">
-                              <span>其他相片</span>
+                            {captionText && captionText !== titleText && (
+                              <p className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
+                                {captionText}
+                              </p>
+                            )}
+                            <div className="flex items-center justify-between text-[11px] text-zinc-400">
+                              <span>{m.date ? formatMonthDaySlash(m.date) : `Day ${day.dayNumber}`}</span>
                               {canShowUploadAction && (confirmDeleteMemId === m.id ? (
                                 <div className="flex items-center gap-1.5">
                                   <button
                                     type="button"
                                     onClick={() => handleDeleteMemory(m.id)}
-                                    className="px-2 py-1 rounded-lg bg-rose-600 text-white font-bold text-[10px] cursor-pointer"
+                                    className="px-2 py-0.5 rounded-md bg-rose-600 text-white font-semibold text-[10px] cursor-pointer"
                                   >
                                     刪除
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => setConfirmDeleteMemId(null)}
-                                    className="px-2 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[10px] cursor-pointer"
+                                    className="px-2 py-0.5 rounded-md bg-zinc-200 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 text-[10px] cursor-pointer"
                                   >
                                     取消
                                   </button>
                                 </div>
                               ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => setConfirmDeleteMemId(m.id)}
-                                  className="px-2 py-1 rounded-lg text-slate-400 hover:text-rose-600 cursor-pointer"
-                                >
-                                  刪除
-                                </button>
+                                <div className="flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={(e) => handleOpenEditMemory(m, e)}
+                                    className="px-1.5 py-0.5 rounded-md text-zinc-500 hover:text-zinc-950 dark:hover:text-white transition cursor-pointer"
+                                  >
+                                    編輯
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmDeleteMemId(m.id)}
+                                    className="px-1.5 py-0.5 rounded-md text-zinc-400 hover:text-rose-600 transition cursor-pointer"
+                                  >
+                                    刪除
+                                  </button>
+                                </div>
                               ))}
                             </div>
                           </div>
                         </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 )}
@@ -2319,27 +2383,43 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
           })}
         </div>
       ) : filteredMemories.length === 0 ? (
-        <div className="px-6 py-20 text-center space-y-2 mb-24">
+        <div className="px-6 py-20 text-center space-y-3 mb-24">
           <h4 className="font-medium text-sm text-zinc-800 dark:text-zinc-200">
             {lang === 'zh' ? '尚無相片' : 'No photos yet'}
           </h4>
           <p className="text-xs text-zinc-400 dark:text-zinc-500 max-w-xs mx-auto leading-relaxed">
             {lang === 'zh'
-              ? '點右下角 ＋ 匯入相片，依拍攝時間與地點自動整理。'
-              : 'Tap + to add photos. Sorted by date and location.'}
+              ? '上傳相片後會依拍攝時間與地點自動歸類到對應天數。'
+              : 'Uploaded photos are sorted automatically by date and location.'}
           </p>
+          {canShowUploadAction && (
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => handleTriggerUpload('', true)}
+                className="min-h-[38px] px-4 py-1.5 rounded-lg bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>{lang === 'zh' ? '上傳相片' : 'Add Photos'}</span>
+              </button>
+            </div>
+          )}
         </div>
       ) : viewMode === 'gallery' ? (
         /* ================= 2A. APPLE PHOTOS STYLE GALLERY GRID ================= */
         <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4 pb-24">
-          {filteredMemories.map((mem) => (
+          {filteredMemories.map((mem) => {
+            const headingText = (mem.location || mem.spotTitle || trip.destination || '').trim();
+            const captionText = (mem.caption || '').trim();
+            const showDistinctCaption = Boolean(captionText && captionText !== headingText);
+            return (
             <div
               key={mem.id}
               className="group rounded-xl bg-white dark:bg-[#111113] border border-zinc-200/80 dark:border-zinc-800 overflow-hidden transition flex flex-col"
             >
               {/* Image Container: Crisp Apple Photos square tile on mobile, 4:3 editorial on sm+ */}
               <div
-                className="relative aspect-square sm:aspect-4/3 bg-slate-100 dark:bg-slate-800 overflow-hidden cursor-pointer"
+                className="relative aspect-square sm:aspect-4/3 bg-zinc-100 dark:bg-zinc-900 overflow-hidden cursor-pointer"
                 onClick={() => setLightboxMemory(mem)}
               >
                 <MediaImage
@@ -2347,7 +2427,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                   ownerId={trip.ownerId}
                   collabId={trip.collabId}
                   src={getPhotoWallSrc(mem.imageUrl)}
-                  alt={mem.caption}
+                  alt={captionText || headingText}
                   className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                   loading="lazy"
                 />
@@ -2360,7 +2440,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                 {/* Mobile Bottom Gradient Overlay (Apple Photos clean metadata) */}
                 <div className="sm:hidden absolute inset-x-0 bottom-0 px-2.5 pt-6 pb-2 bg-gradient-to-t from-black/75 via-black/30 to-transparent pointer-events-none flex items-end justify-between gap-1.5 text-white">
                   <span className="text-[11px] font-bold truncate drop-shadow-xs">
-                    {mem.location || mem.spotTitle || trip.destination}
+                    {headingText}
                   </span>
                   {mem.dayNumber && (
                     <span className="text-[10px] font-mono tabular-nums font-bold px-1.5 py-0.5 rounded-md bg-black/45 backdrop-blur-xs shrink-0">
@@ -2370,32 +2450,32 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                 </div>
 
                 {/* Desktop Quick Expand Icon */}
-                <div className="hidden sm:block absolute bottom-3 right-3 opacity-0 group-hover:opacity-100 transition p-2 rounded-xl bg-slate-900/70 text-white backdrop-blur-md">
+                <div className="hidden sm:block absolute bottom-3 right-3 opacity-0 group-hover:opacity-100 transition p-2 rounded-lg bg-zinc-950/75 text-white backdrop-blur-md">
                   <ZoomIn className="w-4 h-4" />
                 </div>
               </div>
 
               {/* Mobile Minimal 1-Line Caption (Tap opens Lightbox with full Edit/Delete/Download) */}
-              {mem.caption && mem.caption !== (mem.location || mem.spotTitle) && (
+              {showDistinctCaption && (
                 <div
                   onClick={() => setLightboxMemory(mem)}
-                  className="sm:hidden px-2.5 py-1.5 text-[11px] text-slate-600 dark:text-slate-300 truncate cursor-pointer"
+                  className="sm:hidden px-2.5 py-1.5 text-[11px] text-zinc-600 dark:text-zinc-300 truncate cursor-pointer"
                 >
-                  {mem.caption}
+                  {captionText}
                 </div>
               )}
 
               {/* Desktop / Tablet Editorial Caption & Action Footer */}
-              <div className="hidden sm:flex p-4 flex-1 flex-col justify-between space-y-3">
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-teal-700 dark:text-teal-400 flex items-center gap-1 truncate min-w-0">
-                      <MapPin className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">{mem.location || mem.spotTitle || trip.destination}</span>
+              <div className="hidden sm:flex p-3.5 flex-1 flex-col justify-between gap-2.5">
+                <div className="space-y-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-1 truncate min-w-0">
+                      <MapPin className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                      <span className="truncate">{headingText}</span>
                     </span>
-                    <div className="flex items-center gap-1.5 text-[11px] text-slate-400 font-mono tabular-nums shrink-0">
+                    <div className="flex items-center gap-1.5 text-[11px] text-zinc-400 font-mono tabular-nums shrink-0">
                       {mem.dayNumber && (
-                        <span className="font-bold text-slate-600 dark:text-slate-300">
+                        <span className="font-semibold text-zinc-600 dark:text-zinc-300">
                           D{mem.dayNumber}
                         </span>
                       )}
@@ -2403,57 +2483,61 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                     </div>
                   </div>
 
-                  <p className="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed py-0.5 line-clamp-2">
-                    {mem.caption}
-                  </p>
+                  {showDistinctCaption && (
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed line-clamp-2">
+                      {captionText}
+                    </p>
+                  )}
                 </div>
 
                 {/* Card Action footer */}
-                <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-400">
-                  <span className="text-[10px]">相簿</span>
-                  {canShowUploadAction && (confirmDeleteMemId === mem.id ? (
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteMemory(mem.id)}
-                        className="px-2.5 py-1 rounded-lg bg-rose-600 text-white font-bold text-[11px] cursor-pointer"
-                      >
-                        刪除
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDeleteMemId(null)}
-                        className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] cursor-pointer"
-                      >
-                        取消
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={(e) => handleOpenEditMemory(mem, e)}
-                        className="min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg text-slate-400 hover:text-teal-700 hover:bg-teal-50 dark:hover:bg-teal-950/40 transition cursor-pointer"
-                        title="編輯回憶文字與標籤"
-                        aria-label="編輯回憶"
-                      >
-                        <Edit2 className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDeleteMemId(mem.id)}
-                        className="min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
-                        title="刪除此照片"
-                        aria-label="刪除此照片"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
+                {canShowUploadAction && (
+                  <div className="pt-2 border-t border-zinc-100 dark:border-zinc-800/80 flex items-center justify-end text-xs">
+                    {confirmDeleteMemId === mem.id ? (
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteMemory(mem.id)}
+                          className="px-2.5 py-1 rounded-md bg-rose-600 text-white font-semibold text-[11px] cursor-pointer"
+                        >
+                          刪除
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteMemId(null)}
+                          className="px-2 py-1 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 text-[11px] cursor-pointer"
+                        >
+                          取消
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={(e) => handleOpenEditMemory(mem, e)}
+                          className="px-2 py-1 rounded-md text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800/80 inline-flex items-center gap-1 transition cursor-pointer"
+                          title="編輯相片資訊"
+                        >
+                          <Edit2 className="w-3 h-3" />
+                          <span>編輯</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteMemId(mem.id)}
+                          className="px-2 py-1 rounded-md text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 inline-flex items-center gap-1 transition cursor-pointer"
+                          title="刪除此相片"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          <span>刪除</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       ) : (
         /* ================= 2B. AUTHENTIC POLAROID STUDIO PRINT MODE ================= */
@@ -2512,14 +2596,17 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                 <div className="mt-4 px-1 space-y-1.5 text-center flex-1 flex flex-col justify-between">
                   <div className="space-y-1">
                     {/* Spot Title in stylized title style */}
-                    <h4 className="font-black text-sm text-slate-800 dark:text-slate-100 tracking-tight leading-snug">
+                    <h4 className="font-bold text-sm text-zinc-800 dark:text-zinc-100 tracking-tight leading-snug">
                       {mem.spotTitle || mem.location || trip.destination}
                     </h4>
 
-                    {/* Handwritten Style Caption */}
-                    <p className="text-xs text-slate-600 dark:text-slate-300 font-serif italic leading-relaxed px-1">
-                      "{mem.caption}"
-                    </p>
+                    {/* Handwritten Style Caption (skip when identical to spot title) */}
+                    {mem.caption &&
+                      mem.caption.trim() !== (mem.spotTitle || mem.location || trip.destination || '').trim() && (
+                        <p className="text-xs text-zinc-600 dark:text-zinc-300 font-serif italic leading-relaxed px-1">
+                          "{mem.caption}"
+                        </p>
+                      )}
                   </div>
 
                   {/* Bottom Meta & Watermark */}
@@ -2840,7 +2927,25 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                       <button
                         type="button"
                         onClick={() => !isProcessingImage && fileInputRef.current?.click()}
-                        className="w-full py-7 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:border-zinc-400 bg-zinc-50/80 dark:bg-zinc-900/60 flex flex-col items-center justify-center p-5 text-center cursor-pointer transition hover:bg-zinc-100/80 dark:hover:bg-zinc-800/60"
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          if (!isProcessingImage) setIsDraggingUpload(true);
+                        }}
+                        onDragLeave={() => setIsDraggingUpload(false)}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          setIsDraggingUpload(false);
+                          if (isProcessingImage) return;
+                          const droppedFiles = Array.from(e.dataTransfer?.files || []);
+                          if (droppedFiles.length > 0) {
+                            processUploadFiles(droppedFiles);
+                          }
+                        }}
+                        className={`w-full py-7 rounded-xl border flex flex-col items-center justify-center p-5 text-center cursor-pointer transition ${
+                          isDraggingUpload
+                            ? 'border-zinc-900 dark:border-white bg-zinc-100 dark:bg-zinc-800/90'
+                            : 'border-zinc-200 dark:border-zinc-700 hover:border-zinc-400 bg-zinc-50/80 dark:bg-zinc-900/60 hover:bg-zinc-100/80 dark:hover:bg-zinc-800/60'
+                        }`}
                       >
                         <div className="w-10 h-10 rounded-xl bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 flex items-center justify-center mb-2">
                           {isProcessingImage ? <Loader2 className="w-5 h-5 animate-spin" /> : <Camera className="w-5 h-5" />}
@@ -2850,9 +2955,11 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                             ? `讀取 EXIF 中 (${uploadBatchProgress.done}/${uploadBatchProgress.total})...`
                             : isProcessingImage
                             ? '相片處理中...'
+                            : isDraggingUpload
+                            ? '放開即可匯入相片'
                             : isCustomSpot
-                            ? '選擇相片（最多 24 張）'
-                            : '選擇相片'}
+                            ? '選擇或拖曳相片（最多 24 張）'
+                            : '選擇或拖曳相片'}
                         </p>
                       </button>
                     );
@@ -2888,10 +2995,10 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                         );
                       }
                     }}
-                    className={`min-h-[38px] px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                    className={`min-h-[38px] px-3 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer ${
                       !isCustomSpot
-                        ? 'bg-white dark:bg-[#161618] text-teal-700 dark:text-teal-300 shadow-2xs'
-                        : 'text-slate-500 dark:text-slate-400'
+                        ? 'bg-white dark:bg-[#161618] text-zinc-950 dark:text-white shadow-2xs'
+                        : 'text-zinc-500 dark:text-zinc-400'
                     }`}
                   >
                     <Route className="w-3.5 h-3.5" />
@@ -2904,10 +3011,10 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                       setUploadSpotId('');
                       setActiveUploadPicker('none');
                     }}
-                    className={`min-h-[38px] px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                    className={`min-h-[38px] px-3 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer ${
                       isCustomSpot
-                        ? 'bg-white dark:bg-[#161618] text-teal-700 dark:text-teal-300 shadow-2xs'
-                        : 'text-slate-500 dark:text-slate-400'
+                        ? 'bg-white dark:bg-[#161618] text-zinc-950 dark:text-white shadow-2xs'
+                        : 'text-zinc-500 dark:text-zinc-400'
                     }`}
                   >
                     <MapPin className="w-3.5 h-3.5" />
@@ -3127,101 +3234,114 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
       {lightboxMemory && typeof document !== 'undefined' && createPortal(
         <div
           className="fixed inset-0 z-[95] flex items-center justify-center px-2 sm:p-6 pt-[max(0.75rem,env(safe-area-inset-top,0px))] pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] bg-black/95 backdrop-blur-md animate-in fade-in duration-150"
-          onClick={() => setLightboxMemory(null)}
+          onClick={() => {
+            setLightboxMemory(null);
+            setConfirmDeleteMemId(null);
+          }}
           onTouchStart={(e) => e.stopPropagation()}
           onTouchEnd={(e) => e.stopPropagation()}
         >
           <div
-            className="max-w-4xl w-full bg-[#161618] rounded-2xl overflow-hidden shadow-2xl border border-zinc-800 flex flex-col max-h-full sm:max-h-[95dvh] relative"
+            className="max-w-5xl w-full bg-[#111113] rounded-2xl overflow-hidden shadow-2xl border border-zinc-800 flex flex-col max-h-full sm:max-h-[94dvh]"
             onClick={(e) => e.stopPropagation()}
             onTouchStart={handleLightboxTouchStart}
             onTouchEnd={handleLightboxTouchEnd}
           >
-            {/* Top Close Button & Action Bar */}
-            <div className="absolute top-3 right-3 z-20 flex items-center gap-2">
-              {renderSyncBadge(lightboxMemory)}
+            {/* Dedicated Top Header Bar — Never overlaps the photo frame */}
+            <div className="px-3.5 sm:px-4 py-2.5 bg-[#111113] border-b border-zinc-800/80 flex items-center justify-between gap-2 shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                {lightboxPlaylist.length > 1 && currentLightboxIndex >= 0 && (
+                  <span className="text-xs font-mono tabular-nums text-zinc-400 shrink-0">
+                    {currentLightboxIndex + 1} / {lightboxPlaylist.length}
+                  </span>
+                )}
+                {renderSyncBadge(lightboxMemory)}
+              </div>
 
-              {canShowUploadAction && (
-                <button
-                  type="button"
-                  onClick={() => handleOpenEditMemory(lightboxMemory)}
-                  className="min-h-[40px] px-3 py-1.5 rounded-full bg-black/60 hover:bg-black/90 text-teal-300 hover:text-white text-xs font-semibold transition flex items-center gap-1.5 border border-white/20 shadow-sm cursor-pointer"
-                  title="編輯相片說明、地點與日期"
-                >
-                  <Edit2 className="w-3 h-3" />
-                  <span className="hidden sm:inline">編輯資訊</span>
-                </button>
-              )}
-              {sanitizeExternalUrl(lightboxMemory.googlePhotosUrl || trip.googlePhotosAlbumUrl) && (
-                <a
-                  href={sanitizeExternalUrl(lightboxMemory.googlePhotosUrl || trip.googlePhotosAlbumUrl)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="min-h-[40px] px-3 py-1.5 rounded-full bg-black/75 hover:bg-teal-700 text-white text-xs font-bold transition flex items-center gap-1.5 border border-white/20 shadow-md backdrop-blur-md active:scale-95"
-                  title="開啟 Google 相簿"
-                >
-                  <ExternalLink className="w-3.5 h-3.5 text-teal-300" />
-                  <span className="hidden sm:inline">Google 相簿</span>
-                  <span className="sm:hidden">原圖</span>
-                </a>
-              )}
-              {canShowUploadAction && (
-                confirmDeleteMemId === lightboxMemory.id ? (
-                  <div className="flex items-center gap-1.5 bg-black/80 px-2 py-1 rounded-full border border-rose-500/40">
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteMemory(lightboxMemory.id)}
-                      className="min-h-[32px] px-2.5 py-1 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer"
-                    >
-                      刪除
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDeleteMemId(null)}
-                      className="min-h-[32px] px-2.5 py-1 rounded-full bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs cursor-pointer"
-                    >
-                      取消
-                    </button>
-                  </div>
-                ) : (
+              <div className="flex items-center gap-1.5 shrink-0">
+                {canShowUploadAction && (
                   <button
                     type="button"
-                    onClick={() => setConfirmDeleteMemId(lightboxMemory.id)}
-                    className="w-10 h-10 flex items-center justify-center rounded-full bg-black/60 text-rose-300 hover:bg-rose-600 hover:text-white transition shadow-sm cursor-pointer"
-                    title="刪除此相片"
+                    onClick={() => handleOpenEditMemory(lightboxMemory)}
+                    className="min-h-[34px] px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-200 hover:text-white text-xs font-medium transition flex items-center gap-1.5 border border-zinc-800 cursor-pointer"
+                    title="編輯相片說明、地點與日期"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Edit2 className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">編輯資訊</span>
                   </button>
-                )
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  setLightboxMemory(null);
-                  setConfirmDeleteMemId(null);
-                }}
-                className="w-10 h-10 flex items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/90 transition shadow-sm cursor-pointer"
-                title="關閉"
-              >
-                <X className="w-5 h-5" />
-              </button>
+                )}
+                {sanitizeExternalUrl(lightboxMemory.googlePhotosUrl || trip.googlePhotosAlbumUrl) && (
+                  <a
+                    href={sanitizeExternalUrl(lightboxMemory.googlePhotosUrl || trip.googlePhotosAlbumUrl)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="min-h-[34px] px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-200 hover:text-white text-xs font-medium transition flex items-center gap-1.5 border border-zinc-800"
+                    title="開啟 Google 相簿"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Google 相簿</span>
+                  </a>
+                )}
+                {canShowUploadAction && (
+                  confirmDeleteMemId === lightboxMemory.id ? (
+                    <div className="flex items-center gap-1.5 bg-zinc-900 px-2 py-1 rounded-lg border border-rose-500/40">
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteMemory(lightboxMemory.id)}
+                        className="min-h-[28px] px-2.5 py-0.5 rounded-md bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold cursor-pointer"
+                      >
+                        刪除
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteMemId(null)}
+                        className="min-h-[28px] px-2 py-0.5 rounded-md bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs cursor-pointer"
+                      >
+                        取消
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteMemId(lightboxMemory.id)}
+                      className="w-8 h-8 flex items-center justify-center rounded-lg text-zinc-400 hover:text-rose-400 hover:bg-zinc-900 transition cursor-pointer"
+                      title="刪除此相片"
+                      aria-label="刪除此相片"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLightboxMemory(null);
+                    setConfirmDeleteMemId(null);
+                  }}
+                  className="w-8 h-8 flex items-center justify-center rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition cursor-pointer"
+                  title="關閉 (Esc)"
+                  aria-label="關閉"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
             {/* Quick Inline Edit Bar for Google Photos URL */}
             {isEditingLightboxUrl && (
-              <div className="p-3 bg-slate-900 border-b border-slate-800 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 z-20 mt-14">
+              <div className="p-3 bg-zinc-900 border-b border-zinc-800 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
                 <input
                   type="url"
                   value={lightboxEditUrl}
                   onChange={(e) => setLightboxEditUrl(e.target.value)}
                   placeholder="貼上 Google 相簿分享或原始照片連結 (如 https://photos.app.goo.gl/...)"
-                  className="flex-1 min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-[16px] sm:text-xs outline-none focus:ring-2 focus:ring-teal-500 placeholder:text-slate-500"
+                  className="flex-1 min-h-[40px] px-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white text-[16px] sm:text-xs outline-none focus:border-zinc-400 placeholder:text-zinc-500"
                 />
                 <div className="flex items-center gap-2 justify-end">
                   <button
                     type="button"
                     onClick={handleSaveLightboxGoogleUrl}
-                    className="min-h-[40px] px-4 py-1.5 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 text-xs font-semibold transition flex items-center gap-1 cursor-pointer"
+                    className="min-h-[36px] px-3.5 py-1.5 rounded-lg bg-white hover:bg-zinc-200 text-zinc-950 text-xs font-semibold transition flex items-center gap-1 cursor-pointer"
                   >
                     <Check className="w-3.5 h-3.5" />
                     <span>儲存連結</span>
@@ -3229,7 +3349,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setIsEditingLightboxUrl(false)}
-                    className="min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition cursor-pointer"
+                    className="min-h-[36px] px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs transition cursor-pointer"
                   >
                     取消
                   </button>
@@ -3237,8 +3357,8 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
               </div>
             )}
 
-            {/* Main Image Area with Prev/Next Controls */}
-            <div className="relative flex-1 bg-black flex items-center justify-center overflow-hidden min-h-[300px] select-none">
+            {/* Main Image Area with Prev/Next Controls — 100% Unobstructed */}
+            <div className="relative flex-1 bg-black flex items-center justify-center overflow-hidden min-h-[280px] py-2 select-none">
               {/* Prev Button */}
               {lightboxPlaylist.length > 1 && (
                 <button
@@ -3247,36 +3367,37 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                     e.stopPropagation();
                     handlePrevLightbox();
                   }}
-                  className="absolute left-2 sm:left-4 z-10 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-black/60 hover:bg-black/90 text-white flex items-center justify-center transition active:scale-90 border border-white/10"
+                  className="absolute left-2 sm:left-4 z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-zinc-900/75 hover:bg-zinc-800 text-white flex items-center justify-center transition active:scale-95 border border-white/10 cursor-pointer"
                   title="上一張"
+                  aria-label="上一張"
                 >
-                  <ChevronLeft className="w-6 h-6" />
+                  <ChevronLeft className="w-5 h-5" />
                 </button>
               )}
 
               {/* Display Drive Original -> Local Lossless Original -> Google Photos URL -> 2K WebP / External Full-Res */}
               {driveOriginalUrl ? (
-                <div className="relative flex items-center justify-center max-h-[65vh]">
+                <div className="relative flex items-center justify-center max-h-[68vh] sm:max-h-[70vh] px-2">
                   <MediaImage
                     tripId={trip.id}
                     ownerId={trip.ownerId}
                     collabId={trip.collabId}
                     src={driveOriginalUrl}
                     alt={lightboxMemory.caption}
-                    className="max-h-[65vh] w-auto max-w-full object-contain pointer-events-none"
+                    className="max-h-[68vh] sm:max-h-[70vh] w-auto max-w-full object-contain pointer-events-none"
                   />
                 </div>
               ) : localOriginalInfo?.canDisplayInImg && !localOriginalFailed ? (
-                <div className="relative flex items-center justify-center max-h-[65vh]">
+                <div className="relative flex items-center justify-center max-h-[68vh] sm:max-h-[70vh] px-2">
                   <img
                     src={localOriginalInfo.url}
                     alt={lightboxMemory.caption}
                     onError={() => setLocalOriginalFailed(true)}
-                    className="max-h-[65vh] w-auto max-w-full object-contain pointer-events-none"
+                    className="max-h-[68vh] sm:max-h-[70vh] w-auto max-w-full object-contain pointer-events-none"
                   />
                 </div>
               ) : sanitizeExternalUrl(lightboxMemory.googlePhotosUrl) && !lightboxHighResFailed ? (
-                <div className="relative flex items-center justify-center max-h-[65vh]">
+                <div className="relative flex items-center justify-center max-h-[68vh] sm:max-h-[70vh] px-2">
                   <MediaImage
                     tripId={trip.id}
                     ownerId={trip.ownerId}
@@ -3284,18 +3405,18 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                     src={sanitizeExternalUrl(lightboxMemory.googlePhotosUrl)!}
                     alt={lightboxMemory.caption}
                     onError={() => setLightboxHighResFailed(true)}
-                    className="max-h-[65vh] w-auto max-w-full object-contain pointer-events-none"
+                    className="max-h-[68vh] sm:max-h-[70vh] w-auto max-w-full object-contain pointer-events-none"
                   />
                 </div>
               ) : (
-                <div className="relative flex items-center justify-center max-h-[65vh]">
+                <div className="relative flex items-center justify-center max-h-[68vh] sm:max-h-[70vh] px-2">
                   <MediaImage
                     tripId={trip.id}
                     ownerId={trip.ownerId}
                     collabId={trip.collabId}
                     src={lightboxMemory.imageUrl}
                     alt={lightboxMemory.caption}
-                    className="max-h-[65vh] w-auto max-w-full object-contain pointer-events-none"
+                    className="max-h-[68vh] sm:max-h-[70vh] w-auto max-w-full object-contain pointer-events-none"
                   />
                 </div>
               )}
@@ -3308,17 +3429,18 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                     e.stopPropagation();
                     handleNextLightbox();
                   }}
-                  className="absolute right-2 sm:right-4 z-10 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-black/60 hover:bg-black/90 text-white flex items-center justify-center transition active:scale-90 border border-white/10"
+                  className="absolute right-2 sm:right-4 z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-zinc-900/75 hover:bg-zinc-800 text-white flex items-center justify-center transition active:scale-95 border border-white/10 cursor-pointer"
                   title="下一張"
+                  aria-label="下一張"
                 >
-                  <ChevronRight className="w-6 h-6" />
+                  <ChevronRight className="w-5 h-5" />
                 </button>
               )}
             </div>
 
             {/* Thumbnail Strip for Multi-Photo Switching */}
             {lightboxPlaylist.length > 1 && (
-              <div className="px-4 py-2 bg-slate-950/80 border-t border-slate-800 flex items-center justify-center gap-2 overflow-x-auto">
+              <div className="px-4 py-2 bg-[#0A0A0B] border-t border-zinc-800/80 flex items-center justify-center gap-2 overflow-x-auto shrink-0">
                 {lightboxPlaylist.map((m) => (
                   <button
                     key={m.id}
@@ -3327,10 +3449,10 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                       e.stopPropagation();
                       setLightboxMemory(m);
                     }}
-                    className={`relative w-12 h-12 rounded-xl overflow-hidden shrink-0 transition border-2 ${
+                    className={`relative w-11 h-11 rounded-lg overflow-hidden shrink-0 transition border-2 cursor-pointer ${
                       m.id === lightboxMemory.id
-                        ? 'border-teal-400 scale-105 shadow-md'
-                        : 'border-transparent opacity-60 hover:opacity-100'
+                        ? 'border-white scale-105'
+                        : 'border-transparent opacity-50 hover:opacity-90'
                     }`}
                   >
                     <MediaImage tripId={trip.id} ownerId={trip.ownerId} collabId={trip.collabId} src={m.imageUrl} alt="" className="w-full h-full object-cover" />
@@ -3340,68 +3462,78 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
             )}
 
             {/* Caption & Info Bar */}
-            <div className="p-3.5 sm:p-4 bg-[#161618] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-slate-800">
-              <div className="space-y-0.5 min-w-0">
-                <div className="flex items-center gap-2">
-                  <h4 className="font-bold text-sm text-white truncate">
-                    {lightboxMemory.spotTitle || lightboxMemory.location || trip.destination}
-                  </h4>
-                  {lightboxMemory.dayNumber && (
-                    <>
-                      <span aria-hidden="true" className="text-slate-600">·</span>
-                      <span className="text-xs font-mono tabular-nums text-teal-400 shrink-0">
-                        Day {lightboxMemory.dayNumber}
-                      </span>
-                    </>
-                  )}
-                </div>
-                {lightboxMemory.caption && (
-                  <p className="text-xs text-zinc-300 whitespace-pre-wrap break-words leading-relaxed">
-                    {lightboxMemory.caption}
-                  </p>
-                )}
-                {(() => {
-                  const isExternalDirectHost =
-                    Boolean(lightboxMemory.imageUrl) &&
-                    !isMediaRef(lightboxMemory.imageUrl) &&
-                    /^https?:\/\//i.test(lightboxMemory.imageUrl);
-                  const hasQualityRow = Boolean(
-                    lightboxMemory.driveFileId ||
-                      localOriginalInfo ||
-                      isExternalDirectHost ||
-                      (lightboxMemory.originalWidth && lightboxMemory.originalHeight)
-                  );
-                  if (!hasQualityRow) return null;
+            {(() => {
+              const headingText = (lightboxMemory.spotTitle || lightboxMemory.location || trip.destination || '').trim();
+              const captionText = (lightboxMemory.caption || '').trim();
+              const showDistinctCaption = Boolean(captionText && captionText !== headingText);
+              const isExternalDirectHost =
+                Boolean(lightboxMemory.imageUrl) &&
+                !isMediaRef(lightboxMemory.imageUrl) &&
+                /^https?:\/\//i.test(lightboxMemory.imageUrl);
+              const hasActiveOriginal = Boolean(
+                driveOriginalUrl ||
+                  (localOriginalInfo?.canDisplayInImg && !localOriginalFailed) ||
+                  isExternalDirectHost
+              );
+              const canDownloadOriginal = Boolean(
+                lightboxMemory.driveFileId || localOriginalInfo || isExternalDirectHost
+              );
+              const effectiveBytes = lightboxMemory.originalBytes || localOriginalInfo?.byteSize;
+              const qualityLabel = isLoadingDriveOriginal
+                ? null
+                : driveOriginalUrl
+                ? 'Drive 原畫質'
+                : localOriginalInfo?.canDisplayInImg && !localOriginalFailed
+                ? '本機原畫質'
+                : isExternalDirectHost
+                ? '雲端原畫質'
+                : lightboxMemory.driveFileId
+                ? '2K 預覽（可載入 Drive 原圖）'
+                : '2K 同步畫質';
 
-                  const effectiveBytes = lightboxMemory.originalBytes || localOriginalInfo?.byteSize;
-                  const qualityLabel = isLoadingDriveOriginal
-                    ? null
-                    : driveOriginalUrl
-                    ? 'Drive 原畫質'
-                    : localOriginalInfo?.canDisplayInImg && !localOriginalFailed
-                    ? '本機原畫質'
-                    : isExternalDirectHost
-                    ? '雲端原畫質'
-                    : '2K 預覽';
-
-                  return (
-                    <div className="text-[11px] font-mono tabular-nums text-slate-300 flex items-center gap-1.5 flex-wrap pt-0.5">
-                      <HardDrive className="w-3 h-3 text-zinc-400 shrink-0" />
-                      {lightboxMemory.originalWidth && lightboxMemory.originalHeight && (
-                        <span>
-                          {lightboxMemory.originalWidth} × {lightboxMemory.originalHeight}
-                        </span>
-                      )}
-                      {effectiveBytes && (
+              return (
+                <div className="px-4 py-3 bg-[#111113] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-zinc-800/80 shrink-0">
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <h4 className="font-semibold text-sm text-white truncate">
+                        {headingText}
+                      </h4>
+                      {lightboxMemory.dayNumber && (
                         <>
-                          {lightboxMemory.originalWidth && lightboxMemory.originalHeight && (
-                            <span aria-hidden="true">·</span>
-                          )}
-                          <span>{formatBytesLabel(effectiveBytes)}</span>
+                          <span aria-hidden="true" className="text-zinc-600">·</span>
+                          <span className="text-xs font-mono tabular-nums text-zinc-400 shrink-0">
+                            Day {lightboxMemory.dayNumber}
+                          </span>
                         </>
                       )}
-                      {(lightboxMemory.originalWidth || effectiveBytes) && (
-                        <span aria-hidden="true">·</span>
+                      {lightboxMemory.date && (
+                        <>
+                          <span aria-hidden="true" className="text-zinc-600 hidden sm:inline">·</span>
+                          <span className="text-xs font-mono tabular-nums text-zinc-500 shrink-0 hidden sm:inline">
+                            {formatDateSlash(lightboxMemory.date)}
+                          </span>
+                        </>
+                      )}
+                    </div>
+                    {showDistinctCaption && (
+                      <p className="text-xs text-zinc-300 whitespace-pre-wrap break-words leading-relaxed">
+                        {captionText}
+                      </p>
+                    )}
+                    <div className="text-[11px] font-mono tabular-nums text-zinc-400 flex items-center gap-1.5 flex-wrap">
+                      {(hasActiveOriginal || canDownloadOriginal) && lightboxMemory.originalWidth && lightboxMemory.originalHeight && (
+                        <>
+                          <span>
+                            {lightboxMemory.originalWidth} × {lightboxMemory.originalHeight}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                        </>
+                      )}
+                      {(hasActiveOriginal || canDownloadOriginal) && effectiveBytes && (
+                        <>
+                          <span>{formatBytesLabel(effectiveBytes)}</span>
+                          <span aria-hidden="true">·</span>
+                        </>
                       )}
                       {isLoadingDriveOriginal ? (
                         <span className="font-sans text-zinc-300 inline-flex items-center gap-1">
@@ -3411,120 +3543,157 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                       ) : driveOriginalError ? (
                         <span className="font-sans text-amber-300">{driveOriginalError}</span>
                       ) : (
-                        <span className="font-sans text-zinc-300">{qualityLabel}</span>
+                        <span className="font-sans text-zinc-400">{qualityLabel}</span>
                       )}
                     </div>
-                  );
-                })()}
-              </div>
+                  </div>
 
-              <div className="flex items-center gap-2 shrink-0 flex-wrap">
-                {lightboxMemory.driveFileId && !driveOriginalUrl && !localOriginalInfo?.canDisplayInImg && !isLoadingDriveOriginal && !driveConnected && (
-                  <button
-                    type="button"
-                    disabled={isConnectingDrive}
-                    onClick={async () => {
-                      setIsConnectingDrive(true);
-                      try {
-                        const token = await connectGoogleDrive();
-                        const ok = Boolean(token) || hasDriveAccessToken();
-                        setDriveConnected(ok);
-                        if (!ok) {
-                          setDriveOriginalError('Google Drive 授權未完成或被瀏覽器阻擋');
-                        }
-                      } finally {
-                        setIsConnectingDrive(false);
-                      }
-                    }}
-                    className="min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-zinc-200 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
-                  >
-                    <HardDrive className="w-3.5 h-3.5" />
-                    <span>{isConnectingDrive ? '授權中...' : '載入 Drive 原圖'}</span>
-                  </button>
-                )}
-
-                {(lightboxMemory.driveFileId || localOriginalInfo) && (
-                  <button
-                    type="button"
-                    disabled={isDownloadingDriveOriginal}
-                    onClick={async () => {
-                      const mime = (
-                        lightboxMemory.originalMimeType ||
-                        localOriginalInfo?.mimeType ||
-                        ''
-                      ).toLowerCase();
-                      const ext = mime.includes('png')
-                        ? 'png'
-                        : mime.includes('webp')
-                        ? 'webp'
-                        : mime.includes('heic') || mime.includes('heif')
-                        ? 'heic'
-                        : mime.includes('gif')
-                        ? 'gif'
-                        : 'jpg';
-                      const safeName = `${lightboxMemory.date || 'hiyori'}_${lightboxMemory.spotTitle || 'photo'}.${ext}`.replace(
-                        /[\\/:*?"<>|]/g,
-                        '_'
-                      );
-
-                      // Prefer zero-latency local lossless original when present on this device
-                      if (localOriginalInfo && lightboxMemory.imageUrl) {
-                        const ok = await downloadLocalOriginalMedia(lightboxMemory.imageUrl, safeName);
-                        if (ok) return;
-                      }
-
-                      if (!lightboxMemory.driveFileId) return;
-                      let token = getDriveAccessToken();
-                      if (!token) {
-                        token = await connectGoogleDrive();
-                        setDriveConnected(Boolean(token) || hasDriveAccessToken());
-                      }
-                      if (!token) {
-                        setDriveOriginalError('需要 Google Drive 授權才能下載未壓縮原圖');
-                        return;
-                      }
-                      setIsDownloadingDriveOriginal(true);
-                      try {
-                        await downloadDriveOriginalFile(lightboxMemory.driveFileId, safeName, token);
-                      } catch (err) {
-                        setDriveOriginalError(err instanceof Error ? err.message : '下載原圖失敗');
-                      } finally {
-                        setIsDownloadingDriveOriginal(false);
-                      }
-                    }}
-                    className="min-h-[40px] px-3 py-1.5 rounded-xl bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-semibold flex items-center gap-1.5 transition active:scale-95 cursor-pointer disabled:opacity-50"
-                    title="下載原圖"
-                  >
-                    {isDownloadingDriveOriginal ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <Download className="w-3.5 h-3.5" />
+                  <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                    {lightboxMemory.driveFileId && !driveOriginalUrl && !localOriginalInfo?.canDisplayInImg && !isLoadingDriveOriginal && !driveConnected && (
+                      <button
+                        type="button"
+                        disabled={isConnectingDrive}
+                        onClick={async () => {
+                          setIsConnectingDrive(true);
+                          try {
+                            const token = await connectGoogleDrive();
+                            const ok = Boolean(token) || hasDriveAccessToken();
+                            setDriveConnected(ok);
+                            if (!ok) {
+                              setDriveOriginalError('Google Drive 授權未完成或被瀏覽器阻擋');
+                            }
+                          } finally {
+                            setIsConnectingDrive(false);
+                          }
+                        }}
+                        className="min-h-[36px] px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
+                      >
+                        <HardDrive className="w-3.5 h-3.5" />
+                        <span>{isConnectingDrive ? '授權中...' : '載入 Drive 原圖'}</span>
+                      </button>
                     )}
-                    <span>下載原圖</span>
-                  </button>
-                )}
 
-                {sanitizeExternalUrl(lightboxMemory.googlePhotosUrl || trip.googlePhotosAlbumUrl) && (
-                  <a
-                    href={sanitizeExternalUrl(lightboxMemory.googlePhotosUrl || trip.googlePhotosAlbumUrl)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-teal-300 text-xs font-bold flex items-center gap-1.5 transition active:scale-95"
-                    title="開啟 Google 相簿"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                    <span>Google 相簿</span>
-                  </a>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setLightboxMemory(null)}
-                  className="min-h-[40px] px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold shrink-0 transition cursor-pointer"
-                >
-                  關閉
-                </button>
-              </div>
-            </div>
+                    <button
+                      type="button"
+                      disabled={isDownloadingDriveOriginal}
+                      onClick={async () => {
+                        const mime = (
+                          lightboxMemory.originalMimeType ||
+                          localOriginalInfo?.mimeType ||
+                          ''
+                        ).toLowerCase();
+                        const ext = mime.includes('png')
+                          ? 'png'
+                          : mime.includes('webp')
+                          ? 'webp'
+                          : mime.includes('heic') || mime.includes('heif')
+                          ? 'heic'
+                          : mime.includes('gif')
+                          ? 'gif'
+                          : 'jpg';
+                        const safeName = `${lightboxMemory.date || 'hiyori'}_${lightboxMemory.spotTitle || 'photo'}.${ext}`.replace(
+                          /[\\/:*?"<>|]/g,
+                          '_'
+                        );
+
+                        // 1) Local lossless original when present on this device
+                        if (localOriginalInfo && lightboxMemory.imageUrl) {
+                          const ok = await downloadLocalOriginalMedia(lightboxMemory.imageUrl, safeName);
+                          if (ok) return;
+                        }
+
+                        // 2) Google Drive lossless original when linked
+                        if (lightboxMemory.driveFileId) {
+                          let token = getDriveAccessToken();
+                          if (!token) {
+                            token = await connectGoogleDrive();
+                            setDriveConnected(Boolean(token) || hasDriveAccessToken());
+                          }
+                          if (!token) {
+                            setDriveOriginalError('需要 Google Drive 授權才能下載未壓縮原圖');
+                            return;
+                          }
+                          setIsDownloadingDriveOriginal(true);
+                          try {
+                            await downloadDriveOriginalFile(lightboxMemory.driveFileId, safeName, token);
+                            return;
+                          } catch (err) {
+                            setDriveOriginalError(err instanceof Error ? err.message : '下載原圖失敗');
+                            return;
+                          } finally {
+                            setIsDownloadingDriveOriginal(false);
+                          }
+                        }
+
+                        // 3) External CDN (Cloudinary / R2) or resolved 2K media fallback
+                        const resolved = await resolveMediaSrc(lightboxMemory.imageUrl, {
+                          tripId: trip.id,
+                          ownerId: trip.ownerId,
+                          collabId: trip.collabId,
+                        });
+                        if (!resolved) return;
+
+                        if (/^https?:\/\//i.test(resolved)) {
+                          // Cloudinary native untouched original download via fl_attachment
+                          if (resolved.includes('res.cloudinary.com/') && resolved.includes('/upload/')) {
+                            const rawUrl = resolved
+                              .replace('/upload/f_auto,q_auto:best/', '/upload/fl_attachment/')
+                              .replace('/upload/f_auto,q_auto:good/', '/upload/fl_attachment/');
+                            const a = document.createElement('a');
+                            a.href = rawUrl.includes('/upload/fl_attachment/')
+                              ? rawUrl
+                              : resolved.replace('/upload/', '/upload/fl_attachment/');
+                            a.download = safeName;
+                            document.body.appendChild(a);
+                            a.click();
+                            document.body.removeChild(a);
+                            return;
+                          }
+                          // Generic HTTPS host: fetch Blob so browser respects download filename
+                          try {
+                            setIsDownloadingDriveOriginal(true);
+                            const resp = await fetch(resolved);
+                            if (resp.ok) {
+                              const blob = await resp.blob();
+                              const objUrl = URL.createObjectURL(blob);
+                              const a = document.createElement('a');
+                              a.href = objUrl;
+                              a.download = safeName;
+                              document.body.appendChild(a);
+                              a.click();
+                              document.body.removeChild(a);
+                              window.setTimeout(() => URL.revokeObjectURL(objUrl), 3000);
+                              return;
+                            }
+                          } catch {
+                            window.open(resolved, '_blank', 'noopener,noreferrer');
+                            return;
+                          } finally {
+                            setIsDownloadingDriveOriginal(false);
+                          }
+                        }
+
+                        const a = document.createElement('a');
+                        a.href = resolved;
+                        a.download = safeName;
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                      }}
+                      className="min-h-[36px] px-3.5 py-1.5 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-semibold flex items-center gap-1.5 transition active:scale-95 cursor-pointer disabled:opacity-50"
+                      title={canDownloadOriginal ? '下載原圖' : '下載相片'}
+                    >
+                      {isDownloadingDriveOriginal ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Download className="w-3.5 h-3.5" />
+                      )}
+                      <span>{canDownloadOriginal ? '下載原圖' : '下載相片'}</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         </div>,
         document.body
@@ -3823,7 +3992,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
             onClick={() => handleTriggerUpload('', true)}
             aria-label={lang === 'zh' ? '上傳相片' : 'Add photo'}
             title={lang === 'zh' ? '上傳相片' : 'Add photo'}
-            className="no-print fixed right-4 sm:right-6 bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] sm:bottom-6 z-40 w-13 h-13 rounded-full bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 shadow-lg flex items-center justify-center transition-transform active:scale-95 cursor-pointer"
+            className="no-print sm:hidden fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] z-40 w-13 h-13 rounded-full bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 shadow-lg flex items-center justify-center transition-transform active:scale-95 cursor-pointer"
           >
             <Plus className="w-6 h-6 stroke-[2.5]" />
           </button>,

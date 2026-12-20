@@ -353,8 +353,8 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
           compact ? 'px-3 py-2.5' : 'px-3.5 sm:px-5 py-3'
         } transition-colors ${
           isFocused
-            ? 'bg-teal-50/35 dark:bg-teal-950/20'
-            : 'md:hover:bg-[#FAFAFA] md:dark:hover:bg-slate-900/40'
+            ? 'bg-zinc-50 dark:bg-zinc-900/60'
+            : 'md:hover:bg-zinc-50/80 md:dark:hover:bg-zinc-900/40'
         }`}
       >
         {/* Left Circular Reminder Checkbox (44px touch target) */}
@@ -430,7 +430,7 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
                 e.stopPropagation();
                 handleDeleteTodo(todo.id);
               }}
-              className="hidden md:flex min-w-[34px] min-h-[34px] items-center justify-center rounded-full text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 opacity-0 pointer-events-none group-hover/row:opacity-100 group-hover/row:pointer-events-auto group-focus-within/row:opacity-100 group-focus-within/row:pointer-events-auto transition cursor-pointer"
+              className="hidden md:flex min-w-[34px] min-h-[34px] items-center justify-center rounded-full text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 opacity-55 group-hover/row:opacity-100 group-focus-within/row:opacity-100 transition cursor-pointer"
               title={isZh ? '刪除' : 'Delete'}
               aria-label={isZh ? '刪除待辦' : 'Delete reminder'}
             >
@@ -445,8 +445,8 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
               }}
               className={`min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] flex items-center justify-center rounded-full transition cursor-pointer ${
                 isFocused
-                  ? 'text-teal-700 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/60 opacity-100'
-                  : 'text-slate-400 dark:text-slate-500 hover:text-teal-700 dark:hover:text-teal-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 opacity-70 sm:opacity-50 hover:opacity-100'
+                  ? 'text-zinc-950 dark:text-white bg-zinc-100 dark:bg-zinc-800 opacity-100'
+                  : 'text-zinc-400 dark:text-zinc-500 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800/70 opacity-75 sm:opacity-65 group-hover/row:opacity-100 hover:opacity-100'
               }`}
               title={isZh ? '詳細資訊' : 'Details'}
               aria-label={isZh ? '詳細資訊' : 'Reminder details'}
@@ -479,12 +479,12 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
 
   return (
     <div className="flex flex-col">
-      {/* Borderless iOS Reminders Quick-Add Row (hidden when bottom-right + FAB owns creation) */}
-      {canEdit && !hideInlineAddRow && (
+      {/* Borderless Quick-Add Row — always shown on desktop (sm:flex) for instant typing + Enter */}
+      {canEdit && (
         <div
-          className={`flex items-center gap-1.5 ${
+          className={`${hideInlineAddRow ? 'hidden sm:flex' : 'flex'} items-center gap-1.5 ${
             compact ? 'px-3 py-2' : 'px-3.5 sm:px-5 py-2.5'
-          } border-b border-[#E4E4E7]/80 dark:border-slate-800 bg-[#FAFAFA]/60 dark:bg-slate-900/30`}
+          } border-b border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/30`}
         >
           <div className="min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] -ml-2 flex items-center justify-center shrink-0">
             <span className="w-[22px] h-[22px] rounded-full bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 flex items-center justify-center">
@@ -523,18 +523,18 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
       {/* Pending Reminders List */}
       {pendingTodos.length === 0 ? (
         <div className={compact ? 'py-10 text-center px-4' : 'py-14 text-center px-4'}>
-          <div className="w-11 h-11 rounded-full bg-teal-50 dark:bg-slate-800 text-teal-700 dark:text-teal-400 flex items-center justify-center mx-auto mb-3">
+          <div className="w-11 h-11 rounded-full bg-zinc-100 dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 flex items-center justify-center mx-auto mb-3">
             <Check className="w-5 h-5 stroke-[2.5]" />
           </div>
-          <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
+          <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
             {todos.length === 0
               ? isZh ? '尚無待辦' : 'No Reminders'
               : isZh ? '全部完成' : 'All Completed'}
           </p>
-          <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
-            {todos.length === 0 && hideInlineAddRow
-              ? isZh ? '點右下角 ＋ 新增待辦' : 'Tap + below to add a reminder'
-              : isZh ? '點選文字編輯，點 (i) 設到期日' : 'Tap text to edit inline, tap (i) for notes & date'}
+          <p className="text-xs text-zinc-400 dark:text-zinc-500 mt-1">
+            {todos.length === 0
+              ? isZh ? '在上方輸入待辦並按 Enter，或點右上角新增' : 'Type above and press Enter, or click Add'
+              : isZh ? '點文字可直接修改，點 (i) 設定到期日與備註' : 'Click text to edit inline, click (i) for notes & date'}
           </p>
         </div>
       ) : (

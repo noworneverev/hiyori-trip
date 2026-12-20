@@ -507,7 +507,7 @@ export const TravelHubLightbox: React.FC<TravelHubLightboxProps> = ({
       >
         <div className="bg-white/8 backdrop-blur-md border border-white/10 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="min-w-0 space-y-1">
-            <div className="text-[11px] text-teal-300 font-mono tabular-nums flex items-center gap-1.5 flex-wrap">
+            <div className="text-[11px] text-zinc-300 font-mono tabular-nums flex items-center gap-1.5 flex-wrap">
               <span className="inline-flex items-center gap-1">
                 <MapPin className="w-3 h-3" />
                 {currentPhoto.tripDestination}
@@ -519,27 +519,26 @@ export const TravelHubLightbox: React.FC<TravelHubLightboxProps> = ({
                 </>
               )}
             </div>
-            <h4 className="font-bold text-sm sm:text-base text-white break-words">
+            <h4 className="font-semibold text-sm sm:text-base text-white break-words">
               {currentPhoto.spotTitle}
             </h4>
-            {currentPhoto.caption && (
-              <p className="text-xs text-slate-300 whitespace-pre-wrap break-words max-h-24 overflow-y-auto leading-relaxed">
-                {currentPhoto.caption}
-              </p>
-            )}
+            {currentPhoto.caption &&
+              currentPhoto.caption.trim() !== (currentPhoto.spotTitle || '').trim() && (
+                <p className="text-xs text-zinc-300 whitespace-pre-wrap break-words max-h-24 overflow-y-auto leading-relaxed">
+                  {currentPhoto.caption}
+                </p>
+              )}
             {(() => {
               const isExternalDirectHost =
                 Boolean(currentPhoto.url) &&
                 !isMediaRef(currentPhoto.url) &&
                 /^https?:\/\//i.test(currentPhoto.url);
-              const hasQualityRow = Boolean(
-                currentPhoto.driveFileId ||
-                  localOriginalInfo ||
-                  isExternalDirectHost ||
-                  (currentPhoto.originalWidth && currentPhoto.originalHeight)
+              const hasActiveOriginal = Boolean(
+                driveOriginalUrl ||
+                  (localOriginalInfo?.canDisplayInImg && !localOriginalFailed) ||
+                  isExternalDirectHost
               );
-              if (!hasQualityRow) return null;
-
+              const canFetchOriginal = Boolean(hasActiveOriginal || currentPhoto.driveFileId || localOriginalInfo);
               const effectiveBytes = currentPhoto.originalBytes || localOriginalInfo?.byteSize;
               const qualityLabel = isLoadingOriginal
                 ? null
@@ -549,26 +548,25 @@ export const TravelHubLightbox: React.FC<TravelHubLightboxProps> = ({
                 ? '本機原畫質'
                 : isExternalDirectHost
                 ? '雲端原畫質'
-                : '2K 預覽';
+                : currentPhoto.driveFileId
+                ? '2K 預覽（可載入 Drive 原圖）'
+                : '2K 同步畫質';
 
               return (
-                <div className="text-[11px] font-mono tabular-nums text-slate-300 flex items-center gap-1.5 flex-wrap pt-0.5">
-                  <HardDrive className="w-3 h-3 text-zinc-400 shrink-0" />
-                  {currentPhoto.originalWidth && currentPhoto.originalHeight && (
-                    <span>
-                      {currentPhoto.originalWidth} × {currentPhoto.originalHeight}
-                    </span>
-                  )}
-                  {effectiveBytes && (
+                <div className="text-[11px] font-mono tabular-nums text-zinc-400 flex items-center gap-1.5 flex-wrap pt-0.5">
+                  {canFetchOriginal && currentPhoto.originalWidth && currentPhoto.originalHeight && (
                     <>
-                      {currentPhoto.originalWidth && currentPhoto.originalHeight && (
-                        <span aria-hidden="true">·</span>
-                      )}
-                      <span>{formatBytesLabel(effectiveBytes)}</span>
+                      <span>
+                        {currentPhoto.originalWidth} × {currentPhoto.originalHeight}
+                      </span>
+                      <span aria-hidden="true">·</span>
                     </>
                   )}
-                  {(currentPhoto.originalWidth || effectiveBytes) && (
-                    <span aria-hidden="true">·</span>
+                  {canFetchOriginal && effectiveBytes && (
+                    <>
+                      <span>{formatBytesLabel(effectiveBytes)}</span>
+                      <span aria-hidden="true">·</span>
+                    </>
                   )}
                   {isLoadingOriginal ? (
                     <span className="font-sans text-zinc-300 inline-flex items-center gap-1">
@@ -578,7 +576,7 @@ export const TravelHubLightbox: React.FC<TravelHubLightboxProps> = ({
                   ) : driveLoadError ? (
                     <span className="font-sans text-amber-300">{driveLoadError}</span>
                   ) : (
-                    <span className="font-sans text-zinc-300">{qualityLabel}</span>
+                    <span className="font-sans text-zinc-400">{qualityLabel}</span>
                   )}
                 </div>
               );

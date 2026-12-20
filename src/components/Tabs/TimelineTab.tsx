@@ -2358,7 +2358,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                                     e.preventDefault();
                                     beginDragReorder(index);
                                   }}
-                                  className="flex touch-none -ml-1.5 w-7 h-9 sm:w-5 sm:h-7 rounded items-center justify-center text-zinc-300 hover:text-zinc-600 dark:text-zinc-600 dark:hover:text-zinc-300 sm:opacity-0 sm:group-hover/spot:opacity-100 cursor-grab active:cursor-grabbing shrink-0 transition"
+                                  className="flex touch-none -ml-1.5 w-7 h-9 sm:w-5 sm:h-7 rounded items-center justify-center text-zinc-300 hover:text-zinc-600 dark:text-zinc-600 dark:hover:text-zinc-300 sm:opacity-45 sm:group-hover/spot:opacity-100 cursor-grab active:cursor-grabbing shrink-0 transition"
                                   title={isZh ? '拖曳調整順序' : 'Drag to reorder'}
                                   aria-label={isZh ? '拖曳調整順序' : 'Drag to reorder'}
                                 >
@@ -2482,7 +2482,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => onOpenEditItem(item, activeDay.dayNumber)}
-                                  className="hidden sm:flex w-8 h-8 items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 opacity-0 group-hover/spot:opacity-100 focus-visible:opacity-100 transition cursor-pointer"
+                                  className="hidden sm:flex w-8 h-8 items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 sm:opacity-70 sm:group-hover/spot:opacity-100 focus-visible:opacity-100 transition cursor-pointer"
                                   title="編輯"
                                 >
                                   <Edit2 className="w-3.5 h-3.5" />
@@ -2491,7 +2491,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => setActionMenuItem({ item, index })}
-                                  className="w-8 h-8 flex items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 sm:opacity-50 sm:group-hover/spot:opacity-100 transition cursor-pointer"
+                                  className="w-8 h-8 flex items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 sm:opacity-70 sm:group-hover/spot:opacity-100 transition cursor-pointer"
                                   title="更多操作"
                                   aria-label="更多景點操作"
                                 >
@@ -2755,7 +2755,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                               <button
                                 type="button"
                                 onClick={() => onOpenAddItem(activeDay.dayNumber, getBetweenTime(item, nextItem))}
-                                className="opacity-70 sm:opacity-0 sm:group-hover/connector:opacity-100 hover:opacity-100 transition inline-flex items-center gap-0.5 text-zinc-500 hover:text-zinc-950 dark:hover:text-white font-medium cursor-pointer"
+                                className="opacity-70 sm:opacity-45 sm:group-hover/connector:opacity-100 hover:opacity-100 transition inline-flex items-center gap-0.5 text-zinc-500 hover:text-zinc-950 dark:hover:text-white font-medium cursor-pointer"
                               >
                                 <Plus className="w-3 h-3" />
                                 <span>{isZh ? '插入' : 'Insert'}</span>

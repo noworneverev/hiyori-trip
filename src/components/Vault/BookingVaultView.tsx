@@ -1080,8 +1080,8 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
           <p className="text-xs text-zinc-400 dark:text-zinc-500 max-w-sm mx-auto">
             {unifiedEntries.length === 0
               ? isZh
-                ? '點右下角 ＋ 存入訂位代號或 QR Code 截圖。'
-                : 'Tap + to add confirmation codes or QR screenshots.'
+                ? '存入航班、飯店訂位代號或 QR Code 截圖，出國出示最方便。'
+                : 'Store flight/hotel confirmation codes or QR screenshots.'
               : isZh
                 ? '嘗試更換分類或清除搜尋關鍵字。'
                 : 'Try changing the category or clearing search.'}

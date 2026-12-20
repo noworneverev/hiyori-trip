@@ -427,24 +427,27 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
     return generateQrSvgPath(code);
   }, [counterBooking?.code]);
 
-  // Auto-detect tonight's hotel when today's itinerary doesn't already end at a hotel stop (multi-night stay support)
+  // Auto-detect tonight's hotel on multi-night stays when today doesn't already include a hotel stop
   const tonightHotel = useMemo(() => {
+    if (activeDay.items.some((it) => it.category === 'hotel')) return null;
     const lastStop = activeDay.items[activeDay.items.length - 1];
-    if (lastStop?.category === 'hotel') return null;
 
-    // 1. Check hotel stop on today or previous days up to today (latest checked-in hotel)
+    // 1. Check most recent hotel stop from earlier days (multi-night stay)
     const priorDays = [...(trip.days || [])]
-      .filter((d) => d.dayNumber <= activeDay.dayNumber)
+      .filter((d) => d.dayNumber < activeDay.dayNumber)
       .sort((a, b) => b.dayNumber - a.dayNumber);
     for (const d of priorDays) {
       const found = [...(d.items || [])].reverse().find((it) => it.category === 'hotel');
       if (found) {
         let distance: string | null = null;
         if (lastStop && isValidCoordinate(lastStop.lat, lastStop.lng) && isValidCoordinate(found.lat, found.lng)) {
-          distance = formatDistance(
-            calculateDistanceKm({ lat: lastStop.lat!, lng: lastStop.lng! }, { lat: found.lat!, lng: found.lng! }),
-            lang
+          const distKm = calculateDistanceKm(
+            { lat: lastStop.lat!, lng: lastStop.lng! },
+            { lat: found.lat!, lng: found.lng! }
           );
+          if (distKm >= 0.05) {
+            distance = formatDistance(distKm, lang);
+          }
         }
         return {
           title: found.title,
@@ -480,7 +483,8 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
     }
     return null;
   }, [activeDay.items, activeDay.dayNumber, activeDayDateKey, trip.days, trip.bookings, lang]);
-  const shouldGroupCompleted = completedCount >= 2;
+  // Only collapse completed stops while uncompleted stops remain ahead; show all stops cleanly when the day is finished
+  const shouldGroupCompleted = completedCount >= 2 && completedCount < totalCount;
   const hasDayFocus = Boolean(activeDay.theme?.trim() || activeDay.notes?.trim());
 
   const tripCurrency = trip.currency || detectTripCurrency(trip);
@@ -1013,19 +1017,39 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
               </div>
             </div>
           ) : (
-            <div className="py-8 px-4 border-y border-zinc-200/80 dark:border-zinc-800/80 text-center space-y-3">
-              <p className="font-medium text-sm text-zinc-700 dark:text-zinc-200">
+            <div className="py-7 px-4 border-y border-zinc-200/80 dark:border-zinc-800/80 text-center space-y-2.5">
+              <p className="font-semibold text-sm text-zinc-800 dark:text-zinc-100">
                 {totalCount === 0 ? (isZh ? '今日尚無行程' : 'No spots planned today') : t.doneToday}
               </p>
-              {canEdit && canPullOtherDays && (
-                <button
-                  type="button"
-                  onClick={() => setShowPullSheet(true)}
-                  className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-white dark:bg-[#0A0A0B] hover:bg-zinc-50 dark:hover:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 text-xs font-medium text-zinc-700 dark:text-zinc-200 inline-flex items-center gap-1.5 transition cursor-pointer"
-                >
-                  <ArrowDownToLine className="w-3.5 h-3.5 text-zinc-500" />
-                  <span>{isZh ? '移入景點' : 'Move a spot here'}</span>
-                </button>
+              {totalCount > 0 ? (
+                <p className="text-xs font-mono tabular-nums text-zinc-400 dark:text-zinc-500">
+                  {isZh ? `已完成全部 ${totalCount} 站` : `All ${totalCount} stops completed`}
+                </p>
+              ) : (
+                canEdit && (onOpenAddItem || canPullOtherDays) && (
+                  <div className="flex items-center justify-center gap-2 pt-1 flex-wrap">
+                    {onOpenAddItem && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenAddItem(activeDay.dayNumber, getSuggestedNextStartTime(activeDay.items))}
+                        className="min-h-[36px] px-3.5 py-1.5 rounded-lg bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>{t.addSpot}</span>
+                      </button>
+                    )}
+                    {canPullOtherDays && (
+                      <button
+                        type="button"
+                        onClick={() => setShowPullSheet(true)}
+                        className="min-h-[36px] px-3 py-1.5 rounded-lg bg-white dark:bg-[#0A0A0B] hover:bg-zinc-50 dark:hover:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 text-xs font-medium text-zinc-700 dark:text-zinc-200 inline-flex items-center gap-1.5 transition cursor-pointer"
+                      >
+                        <ArrowDownToLine className="w-3.5 h-3.5 text-zinc-500" />
+                        <span>{isZh ? '調入景點' : 'Move in'}</span>
+                      </button>
+                    )}
+                  </div>
+                )
               )}
             </div>
           )}
@@ -1350,7 +1374,7 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
         {/* 4. Open Editorial Day Checklist Stream (Directly on canvas — zero outer box, zero nested stop cards) */}
         <div className="lg:col-span-7 space-y-3">
           <div className="space-y-2 pb-3 border-b border-zinc-200/80 dark:border-zinc-800/80">
-            <div className="flex items-baseline justify-between gap-2 flex-wrap">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-baseline gap-2.5">
                 <h4 className="font-semibold text-zinc-950 dark:text-white text-lg tracking-[-0.02em]">
                   {t.day.replace('{n}', String(activeDay.dayNumber))}
@@ -1359,18 +1383,7 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                   {formatDateSlash(activeDay.date)} · {completedCount}/{totalCount}
                 </span>
               </div>
-              <div className="flex items-center gap-3 flex-wrap shrink-0">
-                {canEdit && canPullOtherDays && !isEditingFocus && (
-                  <button
-                    type="button"
-                    onClick={() => setShowPullSheet(true)}
-                    className="text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:text-zinc-950 dark:hover:text-white inline-flex items-center gap-1 transition cursor-pointer"
-                    title={isZh ? '從其他天或口袋名單移入景點至此天' : 'Move a spot from another day or wishlist'}
-                  >
-                    <ArrowDownToLine className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
-                    <span>{isZh ? '調入景點' : 'Move in'}</span>
-                  </button>
-                )}
+              <div className="flex items-center gap-2.5 flex-wrap shrink-0">
                 {canEdit && !isEditingFocus && (
                   <button
                     type="button"
@@ -1389,6 +1402,27 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                   >
                     <span>完整行程</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />
+                  </button>
+                )}
+                {canEdit && canPullOtherDays && !isEditingFocus && (
+                  <button
+                    type="button"
+                    onClick={() => setShowPullSheet(true)}
+                    className="min-h-[32px] px-2.5 py-1 rounded-lg border border-zinc-200/90 dark:border-zinc-800 bg-white dark:bg-[#0A0A0B] hover:bg-zinc-50 dark:hover:bg-zinc-900 text-xs font-medium text-zinc-700 dark:text-zinc-200 inline-flex items-center gap-1 transition cursor-pointer"
+                    title={isZh ? '從其他天或口袋名單移入景點至此天' : 'Move a spot from another day or wishlist'}
+                  >
+                    <ArrowDownToLine className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
+                    <span>{isZh ? '調入' : 'Move in'}</span>
+                  </button>
+                )}
+                {canEdit && onOpenAddItem && !isEditingFocus && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenAddItem(activeDay.dayNumber, getSuggestedNextStartTime(activeDay.items))}
+                    className="min-h-[32px] px-3 py-1 rounded-lg bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 text-xs font-semibold inline-flex items-center gap-1 transition cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>{t.addSpot}</span>
                   </button>
                 )}
               </div>
@@ -1461,7 +1495,13 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
               return (
                 <div
                   key={item.id}
-                  className={`py-4 transition ${item.completed ? 'opacity-50' : ''}`}
+                  className={`py-4 transition ${
+                    item.completed
+                      ? completedCount === totalCount
+                        ? 'opacity-75 hover:opacity-100'
+                        : 'opacity-55 hover:opacity-90'
+                      : ''
+                  }`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-start gap-2 flex-1 min-w-0">
@@ -1684,29 +1724,15 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
               </button>
             )}
 
-            {canEdit && (onOpenAddItem || canPullOtherDays) && (
-              <div className="flex flex-wrap items-center gap-2">
-                {onOpenAddItem && (
-                  <button
-                    type="button"
-                    onClick={() => onOpenAddItem(activeDay.dayNumber, getSuggestedNextStartTime(activeDay.items))}
-                    className="flex-1 min-w-[140px] py-2.5 px-3 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-50 dark:hover:bg-zinc-900 text-xs font-medium flex items-center justify-center gap-1.5 transition cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>{isZh ? `新增 Day ${activeDay.dayNumber} 景點` : `Add spot to Day ${activeDay.dayNumber}`}</span>
-                  </button>
-                )}
-                {canPullOtherDays && (
-                  <button
-                    type="button"
-                    onClick={() => setShowPullSheet(true)}
-                    className="flex-1 min-w-[140px] py-2.5 px-3 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-50 dark:hover:bg-zinc-900 text-xs font-medium flex items-center justify-center gap-1.5 transition cursor-pointer"
-                  >
-                    <ArrowDownToLine className="w-3.5 h-3.5" />
-                    <span>{isZh ? '從其他天／口袋移入' : 'Move from other days'}</span>
-                  </button>
-                )}
-              </div>
+            {canEdit && onOpenAddItem && activeDay.items.length > 0 && (
+              <button
+                type="button"
+                onClick={() => onOpenAddItem(activeDay.dayNumber, getSuggestedNextStartTime(activeDay.items))}
+                className="w-full py-2.5 px-3 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-50 dark:hover:bg-zinc-900 text-xs font-medium flex items-center justify-center gap-1.5 transition cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>{isZh ? `新增 Day ${activeDay.dayNumber} 景點` : `Add spot to Day ${activeDay.dayNumber}`}</span>
+              </button>
             )}
           </div>
         </div>

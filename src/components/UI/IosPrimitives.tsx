@@ -135,8 +135,8 @@ export const IosModalSheet: React.FC<IosModalSheetProps> = ({
       <div
         ref={sheetRef}
         style={dynamicSheetStyle}
-        className={`w-full ${maxWidthClass} ${bgSurfaceClass} rounded-t-[24px] sm:rounded-2xl shadow-xl border-t sm:border border-[#E4E4E7] dark:border-slate-800 text-slate-800 dark:text-slate-100 flex flex-col will-change-transform [contain:layout_style] ${
-          fullHeightOnMobile ? 'h-[92dvh] sm:h-[90dvh]' : 'max-h-[92dvh] sm:max-h-[90dvh]'
+        className={`w-full ${maxWidthClass} ${bgSurfaceClass} rounded-t-[24px] sm:rounded-2xl shadow-xl border-t sm:border border-[#E4E4E7] dark:border-zinc-800 text-slate-800 dark:text-slate-100 flex flex-col will-change-transform [contain:layout_style] ${
+          fullHeightOnMobile ? 'h-[92dvh] sm:h-[min(700px,86dvh)]' : 'max-h-[92dvh] sm:max-h-[86dvh]'
         } overflow-hidden ${
           isDraggingSheet
             ? ''
@@ -201,11 +201,11 @@ export const IosNavBar: React.FC<IosNavBarProps> = ({
 }) => {
   const rightColorClass =
     rightTone === 'destructive'
-      ? 'text-rose-600 dark:text-rose-400 font-semibold'
-      : 'text-zinc-950 dark:text-white font-semibold';
+      ? 'text-rose-600 dark:text-rose-400 font-semibold hover:bg-rose-50 dark:hover:bg-rose-950/40'
+      : 'text-zinc-950 dark:text-white font-semibold hover:bg-zinc-100 dark:hover:bg-zinc-800 sm:bg-zinc-950 sm:hover:bg-zinc-800 sm:dark:bg-zinc-100 sm:dark:hover:bg-white sm:text-white sm:dark:text-zinc-950';
 
   return (
-    <div className="sticky top-0 z-20 px-2.5 sm:px-4 min-h-[52px] py-1.5 border-b border-[#E4E4E7]/90 dark:border-slate-800 bg-[#FAFAFA] dark:bg-[#161618] grid grid-cols-[minmax(76px,1fr)_auto_minmax(76px,1fr)] items-center gap-1.5 shrink-0 ios-chrome">
+    <div className="sticky top-0 z-20 px-2.5 sm:px-4 min-h-[52px] py-1.5 border-b border-[#E4E4E7]/90 dark:border-zinc-800 bg-[#FAFAFA] dark:bg-[#161618] grid grid-cols-[minmax(76px,1fr)_auto_minmax(76px,1fr)] items-center gap-1.5 shrink-0 ios-chrome">
       {/* Left Action */}
       <div className="flex items-center justify-start min-w-0">
         {onLeftClick ? (
@@ -213,7 +213,7 @@ export const IosNavBar: React.FC<IosNavBarProps> = ({
             type="button"
             onClick={onLeftClick}
             disabled={leftDisabled}
-            className="min-h-[44px] min-w-[44px] px-2 flex items-center gap-1 rounded-xl text-[15px] sm:text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/5 active:opacity-60 disabled:opacity-40 transition cursor-pointer whitespace-nowrap"
+            className="min-h-[44px] sm:min-h-[34px] min-w-[44px] sm:min-w-0 px-2 sm:px-2.5 flex items-center gap-1 rounded-xl sm:rounded-lg text-[15px] sm:text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:bg-black/5 dark:hover:bg-white/5 active:opacity-60 disabled:opacity-40 transition cursor-pointer whitespace-nowrap"
           >
             {leftIcon}
             <span className="truncate">{leftLabel}</span>
@@ -245,7 +245,7 @@ export const IosNavBar: React.FC<IosNavBarProps> = ({
             form={rightFormId}
             onClick={onRightClick}
             disabled={rightDisabled || rightLoading}
-            className={`min-h-[44px] min-w-[44px] px-2.5 flex items-center justify-end gap-1.5 rounded-xl text-[15px] sm:text-xs ${rightColorClass} hover:bg-zinc-100 dark:hover:bg-zinc-800 active:opacity-60 disabled:opacity-35 disabled:cursor-not-allowed transition cursor-pointer whitespace-nowrap`}
+            className={`min-h-[44px] sm:min-h-[32px] min-w-[44px] sm:min-w-0 px-2.5 sm:px-3.5 flex items-center justify-center gap-1.5 rounded-xl sm:rounded-lg text-[15px] sm:text-xs ${rightColorClass} active:opacity-60 disabled:opacity-35 disabled:cursor-not-allowed transition cursor-pointer whitespace-nowrap`}
           >
             {rightLoading && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />}
             <span className="truncate">{rightLabel}</span>

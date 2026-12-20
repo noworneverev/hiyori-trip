@@ -1540,8 +1540,29 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
             </div>
           </div>
 
-          {/* Quiet Right Controls: Display Currency + Solo/Split */}
+          {/* Right Controls: Display Currency + Solo/Split + Desktop Primary Add CTA */}
           <div className="flex items-center gap-2 flex-wrap">
+            {canEdit && (
+              <button
+                type="button"
+                onClick={() => {
+                  const targetDate =
+                    selectedDateFilter !== 'all' &&
+                    selectedDateFilter !== 'pre' &&
+                    selectedDateFilter !== 'today' &&
+                    selectedDateFilter !== 'cash_only'
+                      ? selectedDateFilter
+                      : selectedDateFilter === 'today'
+                      ? todayStr
+                      : undefined;
+                  handleOpenAddExpense(targetDate);
+                }}
+                className="hidden sm:inline-flex min-h-[34px] px-3.5 py-1.5 rounded-lg bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 text-xs font-semibold items-center gap-1.5 transition cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>{lang === 'zh' ? '記一筆' : 'Add Expense'}</span>
+              </button>
+            )}
             <div className="inline-flex items-center gap-0.5 rounded-lg border border-zinc-200/90 dark:border-zinc-800 p-0.5 text-xs">
               {quickCurrencyCodes.map((cur) => (
                 <button
@@ -2144,8 +2165,18 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
         </div>
 
         {trip.expenses.length === 0 ? (
-          <div className="py-12 text-center text-zinc-400 text-xs">
-            <p>{lang === 'zh' ? '尚無支出記錄。點右下角 ＋ 記一筆。' : 'No expenses yet. Tap + to add one.'}</p>
+          <div className="py-12 text-center text-zinc-400 text-xs space-y-2.5">
+            <p>{lang === 'zh' ? '尚無支出記錄' : 'No expenses yet'}</p>
+            {canEdit && (
+              <button
+                type="button"
+                onClick={() => handleOpenAddExpense()}
+                className="min-h-[36px] px-3.5 py-1.5 rounded-lg bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>{lang === 'zh' ? '記一筆' : 'Add Expense'}</span>
+              </button>
+            )}
           </div>
         ) : chartView === 'daily' ? (
           /* Daily Spending Bar Chart */
@@ -2988,8 +3019,20 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
             <p className="text-xs text-zinc-400 dark:text-zinc-500">
               {expenseSearchQuery.trim() || activeFilterCount > 0
                 ? '清除條件以檢視全部'
-                : '點右下角 ＋ 記一筆'}
+                : '開始記錄旅途花費，支援多幣別與分天平攤'}
             </p>
+            {canEdit && !expenseSearchQuery.trim() && activeFilterCount === 0 && (
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => handleOpenAddExpense()}
+                  className="min-h-[36px] px-4 py-1.5 rounded-lg bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>{lang === 'zh' ? '記一筆' : 'Add Expense'}</span>
+                </button>
+              </div>
+            )}
             {(activeFilterCount > 0 || expenseSearchQuery.trim()) && (
               <div className="pt-1">
                 <button
@@ -3186,7 +3229,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
                           {canEdit && (
                             <>
                               <ChevronRight className="w-4 h-4 text-zinc-300 dark:text-zinc-700 md:hidden shrink-0" aria-hidden="true" />
-                              <div className="hidden md:flex items-center gap-0.5 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity" onClick={(e) => e.stopPropagation()}>
+                              <div className="hidden md:flex items-center gap-0.5 md:opacity-65 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity" onClick={(e) => e.stopPropagation()}>
                                 <button
                                   type="button"
                                   onClick={() => handleOpenEditExpense(item)}
@@ -3821,7 +3864,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
             }}
             aria-label={lang === 'zh' ? '新增記帳' : 'Add expense'}
             title={lang === 'zh' ? '記一筆' : 'Add expense'}
-            className="fixed right-4 sm:right-6 bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] sm:bottom-6 z-40 w-13 h-13 rounded-full bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 shadow-lg flex items-center justify-center transition-transform active:scale-95 cursor-pointer"
+            className="sm:hidden fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] z-40 w-13 h-13 rounded-full bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 shadow-lg flex items-center justify-center transition-transform active:scale-95 cursor-pointer"
           >
             <Plus className="w-6 h-6 stroke-[2.5]" />
           </button>,

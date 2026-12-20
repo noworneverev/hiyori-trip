@@ -375,6 +375,14 @@ export async function storePhotoWithOriginal(
     if (hostedOriginalUrl) {
       return hostedOriginalUrl;
     }
+    // If raw file exceeded host's single-file limit (e.g. >10 MB on Cloudinary free tier),
+    // fall back to uploading the crisp 2K WebP so it still syncs via the configured CDN.
+    if (isInlineDataImage(compressedDataUrl)) {
+      const hostedCompressedUrl = await tryUploadToExternalImageHost(tripId, compressedDataUrl);
+      if (hostedCompressedUrl) {
+        return hostedCompressedUrl;
+      }
+    }
   }
 
   if (!isInlineDataImage(compressedDataUrl)) return compressedDataUrl;
