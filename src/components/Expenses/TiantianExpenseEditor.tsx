@@ -348,7 +348,16 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
   const currencyDecimals = currencyMeta?.decimals ?? 0;
   const parsedAmount = evaluateExpenseAmount(draft.amount, currencyDecimals);
   const hasMathExpression = /[+\-*/×÷＋－＊／]/.test((draft.amount || '').trim().slice(1));
-  const convertedPreview = convertAmount(parsedAmount, draft.currency, baseCurrency, trip.customExchangeRates);
+  const previewTargetCurrency =
+    draft.currency !== baseCurrency ? baseCurrency : draft.currency !== 'TWD' ? 'TWD' : null;
+  const convertedPreview = previewTargetCurrency
+    ? convertAmount(parsedAmount, draft.currency, previewTargetCurrency, trip.customExchangeRates)
+    : parsedAmount;
+  const showJapanTaxFreePreview = draft.currency === 'JPY' && parsedAmount >= 5000;
+  const japanTaxFreeRefAmount =
+    showJapanTaxFreePreview && previewTargetCurrency
+      ? convertAmount(Math.round(parsedAmount / 1.1), 'JPY', previewTargetCurrency, trip.customExchangeRates)
+      : 0;
   const catMeta = resolveExpenseCategoryMeta(draft.category, trip);
   const accountMeta = EXPENSE_ACCOUNT_MAP[draft.paymentMethod] || EXPENSE_ACCOUNT_MAP.cash;
   const isSplitMode = !trip.isSoloTrip && Boolean(trip.isSplitEnabled);
@@ -1655,8 +1664,8 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                 <span />
               )}
 
-              {(hasMathExpression || draft.currency !== baseCurrency) && (
-                <div className="flex items-center gap-2 ml-auto">
+              {(hasMathExpression || Boolean(previewTargetCurrency)) && (
+                <div className="flex items-center gap-2 ml-auto flex-wrap justify-end">
                   {hasMathExpression && (
                     <button
                       type="button"
@@ -1666,10 +1675,27 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                       = {formatCurrencyAmount(parsedAmount, draft.currency)}
                     </button>
                   )}
-                  {draft.currency !== baseCurrency && (
+                  {previewTargetCurrency && (
                     <span className="text-[11px] font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
-                      ≈ {formatCurrencyAmount(convertedPreview, baseCurrency)}
+                      ≈ {formatCurrencyAmount(convertedPreview, previewTargetCurrency)}
                     </span>
+                  )}
+                  {showJapanTaxFreePreview && previewTargetCurrency && japanTaxFreeRefAmount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!canEdit) return;
+                        const factor = Math.pow(10, Math.max(0, currencyDecimals));
+                        const nextVal = Math.round((parsedAmount / 1.1) * factor) / factor;
+                        if (nextVal > 0) {
+                          onChangeDraft((prev) => ({ ...prev, amount: String(nextVal) }));
+                        }
+                      }}
+                      title="點擊套用日本 10% 退稅後金額"
+                      className="text-[11px] font-mono tabular-nums text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white underline decoration-zinc-300 dark:decoration-zinc-700 underline-offset-2 cursor-pointer transition"
+                    >
+                      退稅 ≈ {formatCurrencyAmount(japanTaxFreeRefAmount, previewTargetCurrency)}
+                    </button>
                   )}
                 </div>
               )}

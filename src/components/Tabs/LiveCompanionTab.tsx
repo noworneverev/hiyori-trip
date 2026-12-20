@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Trip, ItineraryItem, CategoryType } from '../../types/itinerary';
 import {
   getGoogleMapsNavigationUrl,
+  getGoogleMapsRouteUrl,
   calculateDistanceKm,
   formatDistance,
   isValidCoordinate,
@@ -30,6 +31,7 @@ import {
 } from '../../utils/weather';
 import { detectTripCurrency, formatCurrencyAmount } from '../../utils/currency';
 import { copyTextToClipboard } from '../../utils/clipboard';
+import { generateQrSvgPath } from '../../utils/qrCode';
 import { triggerHaptic } from '../../utils/pwaUpdater';
 import {
   getDayAnchorCoord,
@@ -78,6 +80,8 @@ import {
   CalendarClock,
   CheckSquare,
   X,
+  QrCode,
+  Receipt,
 } from 'lucide-react';
 import { MediaImage } from '../UI/MediaImage';
 
@@ -94,6 +98,7 @@ interface LiveCompanionTabProps {
   onNavigateToPrep?: (subTab: 'checklist' | 'bookings') => void;
   onOpenEditItem?: (item: ItineraryItem, dayNumber: number) => void;
   onOpenAddItem?: (dayNumber: number, suggestedStartTime?: string) => void;
+  onQuickLogExpense?: (item: ItineraryItem, date: string) => void;
   requireAuth?: (action: () => void, reason?: string) => boolean;
 }
 
@@ -181,6 +186,7 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
   onNavigateToPrep,
   onOpenEditItem,
   onOpenAddItem,
+  onQuickLogExpense,
   requireAuth,
 }) => {
   const t = TRANSLATIONS[lang];
@@ -396,15 +402,84 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
   const progressPercent = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
   const [showCompletedItems, setShowCompletedItems] = useState(false);
   const [previewSpotPhoto, setPreviewSpotPhoto] = useState<string | null>(null);
+  const [counterBooking, setCounterBooking] = useState<{
+    title: string;
+    code: string;
+    sub?: string;
+    voucherImages?: string[];
+  } | null>(null);
 
   useEffect(() => {
-    if (!previewSpotPhoto) return;
+    if (!previewSpotPhoto && !counterBooking) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setPreviewSpotPhoto(null);
+      if (e.key === 'Escape') {
+        setPreviewSpotPhoto(null);
+        setCounterBooking(null);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [previewSpotPhoto]);
+  }, [previewSpotPhoto, counterBooking]);
+
+  const counterBookingQr = useMemo(() => {
+    const code = counterBooking?.code?.trim();
+    if (!code || code.length > 180 || isPlaceholderBookingCode(code)) return null;
+    return generateQrSvgPath(code);
+  }, [counterBooking?.code]);
+
+  // Auto-detect tonight's hotel when today's itinerary doesn't already end at a hotel stop (multi-night stay support)
+  const tonightHotel = useMemo(() => {
+    const lastStop = activeDay.items[activeDay.items.length - 1];
+    if (lastStop?.category === 'hotel') return null;
+
+    // 1. Check hotel stop on today or previous days up to today (latest checked-in hotel)
+    const priorDays = [...(trip.days || [])]
+      .filter((d) => d.dayNumber <= activeDay.dayNumber)
+      .sort((a, b) => b.dayNumber - a.dayNumber);
+    for (const d of priorDays) {
+      const found = [...(d.items || [])].reverse().find((it) => it.category === 'hotel');
+      if (found) {
+        let distance: string | null = null;
+        if (lastStop && isValidCoordinate(lastStop.lat, lastStop.lng) && isValidCoordinate(found.lat, found.lng)) {
+          distance = formatDistance(
+            calculateDistanceKm({ lat: lastStop.lat!, lng: lastStop.lng! }, { lat: found.lat!, lng: found.lng! }),
+            lang
+          );
+        }
+        return {
+          title: found.title,
+          subtitle: found.locationName || found.address,
+          distance,
+          navUrl:
+            lastStop && isValidCoordinate(lastStop.lat, lastStop.lng) && isValidCoordinate(found.lat, found.lng)
+              ? getGoogleMapsRouteUrl(lastStop, found)
+              : getGoogleMapsNavigationUrl(found),
+        };
+      }
+    }
+
+    // 2. Fallback: hotel booking spanning activeDayDateKey
+    const hotelVoucher = (trip.bookings || []).find((b) => {
+      if (b.category !== 'hotel') return false;
+      const bStart = normalizeDateKey(b.startDate);
+      const bEnd = normalizeDateKey(b.endDate);
+      if (bStart && bEnd) return activeDayDateKey >= bStart && activeDayDateKey <= bEnd;
+      if (bStart) return activeDayDateKey >= bStart;
+      return b.dayNumber === activeDay.dayNumber;
+    });
+    if (hotelVoucher) {
+      return {
+        title: hotelVoucher.title,
+        subtitle: hotelVoucher.location,
+        distance: null,
+        navUrl: getGoogleMapsNavigationUrl({
+          title: hotelVoucher.title,
+          address: hotelVoucher.location,
+        }),
+      };
+    }
+    return null;
+  }, [activeDay.items, activeDay.dayNumber, activeDayDateKey, trip.days, trip.bookings, lang]);
   const shouldGroupCompleted = completedCount >= 2;
   const hasDayFocus = Boolean(activeDay.theme?.trim() || activeDay.notes?.trim());
 
@@ -864,18 +939,23 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
               )}
 
               {followingLeg && (
-                <div className="mt-3 pt-3 border-t border-zinc-200/70 dark:border-zinc-800 flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 min-w-0">
+                <a
+                  href={getGoogleMapsRouteUrl(nextItem, followingLeg.item)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={isZh ? '在 Google 地圖查看兩站路線' : 'Open route to next stop in Google Maps'}
+                  className="mt-3 pt-3 border-t border-zinc-200/70 dark:border-zinc-800 flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition min-w-0 group"
+                >
                   <span className="text-[11px] shrink-0">{isZh ? '下一站' : 'Then'}</span>
-                  <span className="font-medium text-zinc-800 dark:text-zinc-200 truncate">
+                  <span className="font-medium text-zinc-800 dark:text-zinc-200 group-hover:underline truncate">
                     {followingLeg.item.startTime ? `${followingLeg.item.startTime} · ` : ''}
                     {followingLeg.item.title}
                   </span>
-                  {followingLeg.distance && (
-                    <span className="ml-auto font-mono tabular-nums text-[11px] text-zinc-400 dark:text-zinc-500 shrink-0">
-                      {followingLeg.distance}
-                    </span>
-                  )}
-                </div>
+                  <span className="ml-auto inline-flex items-center gap-1 font-mono tabular-nums text-[11px] text-zinc-400 dark:text-zinc-500 group-hover:text-zinc-700 dark:group-hover:text-zinc-300 shrink-0">
+                    {followingLeg.distance && <span>{followingLeg.distance}</span>}
+                    <ArrowUpRight className="w-3 h-3" />
+                  </span>
+                </a>
               )}
 
               {/* Primary CTA + Quiet Secondary Actions */}
@@ -891,21 +971,39 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                 </a>
 
                 {canEdit && (
-                  <div className={`grid gap-2 ${onOpenEditItem ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                  <div
+                    className={`grid gap-2 ${
+                      onOpenEditItem && onQuickLogExpense
+                        ? 'grid-cols-3'
+                        : onOpenEditItem || onQuickLogExpense
+                          ? 'grid-cols-2'
+                          : 'grid-cols-1'
+                    }`}
+                  >
                     {onOpenEditItem && (
                       <button
                         type="button"
                         onClick={() => onOpenEditItem(nextItem, activeDay.dayNumber)}
-                        className="min-h-[38px] py-1.5 px-3 rounded-lg bg-white dark:bg-[#0A0A0B] hover:bg-zinc-100 dark:hover:bg-zinc-900 text-zinc-700 dark:text-zinc-200 font-medium text-xs flex items-center justify-center gap-1.5 border border-zinc-200/90 dark:border-zinc-800 transition cursor-pointer"
+                        className="min-h-[38px] py-1.5 px-2.5 rounded-lg bg-white dark:bg-[#0A0A0B] hover:bg-zinc-100 dark:hover:bg-zinc-900 text-zinc-700 dark:text-zinc-200 font-medium text-xs flex items-center justify-center gap-1 border border-zinc-200/90 dark:border-zinc-800 transition cursor-pointer"
                       >
                         <Edit2 className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
                         <span>{isZh ? '編輯' : 'Edit'}</span>
                       </button>
                     )}
+                    {onQuickLogExpense && (
+                      <button
+                        type="button"
+                        onClick={() => onQuickLogExpense(nextItem, activeDay.date)}
+                        className="min-h-[38px] py-1.5 px-2.5 rounded-lg bg-white dark:bg-[#0A0A0B] hover:bg-zinc-100 dark:hover:bg-zinc-900 text-zinc-700 dark:text-zinc-200 font-medium text-xs flex items-center justify-center gap-1 border border-zinc-200/90 dark:border-zinc-800 transition cursor-pointer"
+                      >
+                        <Receipt className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                        <span>{isZh ? '記帳' : 'Log'}</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={(e) => handleToggleComplete(nextItem.id, e)}
-                      className="min-h-[38px] py-1.5 px-3 rounded-lg bg-white dark:bg-[#0A0A0B] hover:bg-zinc-100 dark:hover:bg-zinc-900 text-zinc-900 dark:text-zinc-100 font-medium text-xs flex items-center justify-center gap-1.5 border border-zinc-200/90 dark:border-zinc-800 transition cursor-pointer"
+                      className="min-h-[38px] py-1.5 px-2.5 rounded-lg bg-white dark:bg-[#0A0A0B] hover:bg-zinc-100 dark:hover:bg-zinc-900 text-zinc-900 dark:text-zinc-100 font-medium text-xs flex items-center justify-center gap-1 border border-zinc-200/90 dark:border-zinc-800 transition cursor-pointer"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
                       <span>{t.checked}</span>
@@ -1123,26 +1221,29 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
             )}
           </div>
 
-          {/* 3. Flat Collapsible Booking Codes Section */}
+          {/* 3. Flat Collapsible Booking Codes Section (with 1-tap Counter QR Card) */}
           {(() => {
-            const dayBookings: Array<{ id: string; title: string; code: string; sub?: string }> = [];
+            const dayBookings: Array<{
+              id: string;
+              title: string;
+              code: string;
+              sub?: string;
+              voucherImages?: string[];
+            }> = [];
             const seenCodes = new Set<string>();
-            const pushUnique = (entry: { id: string; title: string; code: string; sub?: string }) => {
+            const pushUnique = (entry: {
+              id: string;
+              title: string;
+              code: string;
+              sub?: string;
+              voucherImages?: string[];
+            }) => {
               const key = entry.code.trim().toUpperCase();
               if (!key || seenCodes.has(key)) return;
               seenCodes.add(key);
               dayBookings.push(entry);
             };
-            activeDay.items.forEach((it) => {
-              if (it.bookingCode && it.bookingCode.trim()) {
-                pushUnique({
-                  id: `it-${it.id}`,
-                  title: it.title,
-                  code: it.bookingCode.trim(),
-                  sub: it.startTime || undefined,
-                });
-              }
-            });
+            // Check trip.bookings first so matching voucher screenshots are preserved
             (trip.bookings || []).forEach((b) => {
               if (!b.bookingCode || !b.bookingCode.trim()) return;
               const bStart = normalizeDateKey(b.startDate);
@@ -1155,6 +1256,17 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                   title: b.title,
                   code: b.bookingCode.trim(),
                   sub: b.secondaryCode || b.timeLabel,
+                  voucherImages: b.voucherImages,
+                });
+              }
+            });
+            activeDay.items.forEach((it) => {
+              if (it.bookingCode && it.bookingCode.trim()) {
+                pushUnique({
+                  id: `it-${it.id}`,
+                  title: it.title,
+                  code: it.bookingCode.trim(),
+                  sub: it.startTime || undefined,
                 });
               }
             });
@@ -1183,7 +1295,7 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                     {dayBookings.map((entry) => (
                       <div
                         key={entry.id}
-                        className="flex items-center justify-between gap-2.5 py-2.5 text-xs"
+                        className="flex items-center justify-between gap-2 py-2.5 text-xs"
                       >
                         <div className="min-w-0">
                           <div className="font-medium text-zinc-800 dark:text-zinc-100 truncate">
@@ -1194,27 +1306,38 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                             {entry.sub ? ` · ${entry.sub}` : ''}
                           </div>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => handleCopyBookingCode(entry.code, entry.id)}
-                          className={`px-2.5 py-1 rounded-md text-xs font-medium inline-flex items-center gap-1 shrink-0 transition cursor-pointer ${
-                            copiedBookingKey === entry.id
-                              ? 'bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950'
-                              : 'text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-900'
-                          }`}
-                        >
-                          {copiedBookingKey === entry.id ? (
-                            <>
-                              <Check className="w-3 h-3" />
-                              <span>{isZh ? '已複製' : 'Copied'}</span>
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="w-3 h-3" />
-                              <span>{isZh ? '複製' : 'Copy'}</span>
-                            </>
-                          )}
-                        </button>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => setCounterBooking(entry)}
+                            className="px-2 py-1 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-900 inline-flex items-center gap-1 transition cursor-pointer"
+                            title={isZh ? '全螢幕出示憑證 / QR Code' : 'Show fullscreen card & QR'}
+                          >
+                            <QrCode className="w-3.5 h-3.5" />
+                            <span>{isZh ? '出示' : 'Show'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleCopyBookingCode(entry.code, entry.id)}
+                            className={`px-2 py-1 rounded-md text-xs font-medium inline-flex items-center gap-1 transition cursor-pointer ${
+                              copiedBookingKey === entry.id
+                                ? 'bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950'
+                                : 'text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-900'
+                            }`}
+                          >
+                            {copiedBookingKey === entry.id ? (
+                              <>
+                                <Check className="w-3 h-3" />
+                                <span>{isZh ? '已複製' : 'Copied'}</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="w-3 h-3" />
+                                <span>{isZh ? '複製' : 'Copy'}</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -1423,6 +1546,17 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
                     </div>
 
                     <div className="flex items-center gap-0.5 shrink-0">
+                      {canEdit && onQuickLogExpense && (
+                        <button
+                          type="button"
+                          onClick={() => onQuickLogExpense(item, activeDay.date)}
+                          className="w-8 h-8 flex items-center justify-center rounded-md text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-900 transition cursor-pointer"
+                          title={isZh ? '記這筆花費' : 'Log expense'}
+                          aria-label={isZh ? '記這筆花費' : 'Log expense'}
+                        >
+                          <Receipt className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                       <a
                         href={getGoogleMapsNavigationUrl(item)}
                         target="_blank"
@@ -1502,6 +1636,38 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
             })}
           </div>
 
+          {/* Quiet Auto Return-to-Hotel Row (multi-night stay convenience) */}
+          {tonightHotel && (
+            <div className="py-3 border-b border-zinc-200/70 dark:border-zinc-800/70 flex items-center justify-between gap-3 text-xs">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Hotel className="w-4 h-4 text-zinc-400 shrink-0" />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-zinc-500 dark:text-zinc-400">
+                    <span>{isZh ? '今晚住宿' : 'Tonight'}</span>
+                    {tonightHotel.distance && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-mono tabular-nums">{tonightHotel.distance}</span>
+                      </>
+                    )}
+                  </div>
+                  <div className="font-medium text-zinc-900 dark:text-zinc-100 truncate">
+                    {tonightHotel.title}
+                  </div>
+                </div>
+              </div>
+              <a
+                href={tonightHotel.navUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#0A0A0B] hover:bg-zinc-50 dark:hover:bg-zinc-900 text-zinc-700 dark:text-zinc-200 font-medium inline-flex items-center gap-1 shrink-0 transition"
+              >
+                <Navigation className="w-3 h-3" />
+                <span>{isZh ? '回住宿' : 'Hotel'}</span>
+              </a>
+            </div>
+          )}
+
           <div className="pt-2 space-y-2">
             {shouldGroupCompleted && (
               <button
@@ -1571,6 +1737,101 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
           />
         );
       })()}
+
+      {/* Fullscreen Booking Counter Card (Code + QR + Screenshots) */}
+      {counterBooking &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[95] bg-zinc-950/90 flex items-center justify-center p-4"
+            onClick={() => setCounterBooking(null)}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-sm rounded-2xl bg-white text-zinc-950 p-6 space-y-5 shadow-2xl max-h-[90dvh] overflow-y-auto"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-xs font-medium text-zinc-500">
+                    {isZh ? '訂位憑證' : 'Booking Voucher'}
+                  </div>
+                  <h3 className="text-lg font-semibold text-zinc-950 leading-snug mt-0.5">
+                    {counterBooking.title}
+                  </h3>
+                  {counterBooking.sub && (
+                    <p className="text-xs text-zinc-500 mt-0.5">{counterBooking.sub}</p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCounterBooking(null)}
+                  className="w-9 h-9 rounded-full bg-zinc-100 hover:bg-zinc-200 text-zinc-600 flex items-center justify-center shrink-0 cursor-pointer"
+                  aria-label={isZh ? '關閉' : 'Close'}
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="p-4 rounded-xl bg-zinc-50 border border-zinc-200 text-center space-y-1">
+                <div className="text-[11px] text-zinc-500">{isZh ? '確認代號' : 'Booking Code'}</div>
+                <div className="text-2xl font-bold font-mono tracking-wider text-zinc-950 break-all select-all">
+                  {counterBooking.code}
+                </div>
+              </div>
+
+              {counterBookingQr && (
+                <div className="flex flex-col items-center gap-2">
+                  <div className="p-3 rounded-xl bg-white border border-zinc-200">
+                    <svg
+                      viewBox={`0 0 ${counterBookingQr.size} ${counterBookingQr.size}`}
+                      className="w-44 h-44"
+                      shapeRendering="crispEdges"
+                      aria-label="Booking QR Code"
+                    >
+                      <rect width={counterBookingQr.size} height={counterBookingQr.size} fill="#ffffff" />
+                      <path d={counterBookingQr.path} fill="#09090b" />
+                    </svg>
+                  </div>
+                </div>
+              )}
+
+              {counterBooking.voucherImages && counterBooking.voucherImages.length > 0 && (
+                <div className="space-y-2">
+                  {counterBooking.voucherImages.map((img, idx) => (
+                    <MediaImage
+                      key={idx}
+                      tripId={trip.id}
+                      ownerId={trip.ownerId}
+                      collabId={trip.collabId}
+                      src={img}
+                      alt={`${counterBooking.title} ${idx + 1}`}
+                      className="w-full rounded-xl border border-zinc-200 object-contain max-h-72"
+                    />
+                  ))}
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => handleCopyBookingCode(counterBooking.code, `counter-${counterBooking.code}`)}
+                className="w-full min-h-[42px] rounded-xl bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
+              >
+                {copiedBookingKey === `counter-${counterBooking.code}` ? (
+                  <>
+                    <Check className="w-4 h-4" />
+                    <span>{isZh ? '已複製代號' : 'Copied'}</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-4 h-4" />
+                    <span>{isZh ? '複製代號' : 'Copy Code'}</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>,
+          document.body
+        )}
 
       {/* Spot Photo Lightbox */}
       {previewSpotPhoto &&

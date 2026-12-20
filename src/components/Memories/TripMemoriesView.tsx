@@ -7,7 +7,7 @@ import { formatDateSlash, formatMonthDaySlash, getDayOfWeek } from '../../utils/
 import { Language } from '../../utils/i18n';
 import { processPhotoWithExif } from '../../utils/exif';
 import { searchLocationOSM } from '../../utils/geo';
-import { canUploadImages } from '../../utils/userPermissions';
+import { canUploadImages, canSyncCloudMediaToFirestore } from '../../utils/userPermissions';
 import { sanitizeExternalUrl } from '../../utils/url';
 import {
   downloadLocalOriginalMedia,
@@ -329,22 +329,32 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
   // Render honest sync status badge (hidden when printing!)
   const renderSyncBadge = (mem: TripMemoryItem, className = '') => {
     const isThisSyncing = syncingMemIds.has(mem.id) || isGlobalSyncing;
+    const canUseFirestoreMedia = canSyncCloudMediaToFirestore(currentUser?.email);
+    const hasExternalOrDriveBackup =
+      Boolean(mem.driveFileId) || (Boolean(mem.imageUrl) && /^https?:\/\//i.test(mem.imageUrl));
     const isRemoteBacked =
-      Boolean(mem.driveFileId) ||
-      (Boolean(mem.imageUrl) && /^https?:\/\//i.test(mem.imageUrl)) ||
-      (typeof trip.lastSyncedAt === 'number' &&
+      hasExternalOrDriveBackup ||
+      (canUseFirestoreMedia &&
+        typeof trip.lastSyncedAt === 'number' &&
         trip.lastSyncedAt > 0 &&
         (!mem.createdAt || trip.lastSyncedAt >= mem.createdAt - 2000));
+    const isLocalOnlyByQuota = Boolean(currentUser) && !canUseFirestoreMedia && !hasExternalOrDriveBackup;
     const isPendingOrOffline =
-      Boolean(currentUser) && (!isOnline || hasPendingSyncForTrip || !isRemoteBacked);
+      Boolean(currentUser) && !isLocalOnlyByQuota && (!isOnline || hasPendingSyncForTrip || !isRemoteBacked);
     const isCloudSynced =
-      Boolean(currentUser) && isOnline && !hasPendingSyncForTrip && !isThisSyncing && isRemoteBacked;
+      Boolean(currentUser) && !isLocalOnlyByQuota && isOnline && !hasPendingSyncForTrip && !isThisSyncing && isRemoteBacked;
 
     // Status attributes designed for color-blind accessibility (Shape + Icon + Motion + Label)
     let IconComponent = CloudUpload;
     let iconClass = 'text-white/95 stroke-[2.2]';
     let label = isZh ? '僅本機' : 'Local';
-    let statusTitle = isZh ? '僅存本機，點此登入備份' : 'Stored locally (tap to backup)';
+    let statusTitle = isLocalOnlyByQuota
+      ? isZh
+        ? '儲存在本機，可連線個人 Google Drive 備份原圖'
+        : 'Saved locally; connect your Google Drive to back up originals'
+      : isZh
+        ? '僅存本機，點此登入備份'
+        : 'Stored locally (tap to backup)';
     let badgeBorder = 'border-white/30 bg-zinc-900/80 hover:bg-zinc-900 text-white';
 
     if (isThisSyncing) {

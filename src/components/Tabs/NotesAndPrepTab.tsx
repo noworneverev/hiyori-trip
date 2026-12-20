@@ -10,6 +10,7 @@ import { CheckSquare, Ticket, Plus } from 'lucide-react';
 
 interface NotesAndPrepTabProps {
   trip: Trip;
+  allTrips?: Trip[];
   lang: Language;
   canEdit?: boolean;
   onUpdateTrip: (updatedTrip: Trip) => void;
@@ -20,6 +21,7 @@ interface NotesAndPrepTabProps {
 
 export const NotesAndPrepTab: React.FC<NotesAndPrepTabProps> = ({
   trip,
+  allTrips,
   lang,
   canEdit = true,
   onUpdateTrip,
@@ -122,6 +124,7 @@ export const NotesAndPrepTab: React.FC<NotesAndPrepTabProps> = ({
       {subTab === 'checklist' ? (
         <PackingTab
           trip={trip}
+          allTrips={allTrips}
           lang={lang}
           canEdit={canEdit}
           onUpdateTrip={onUpdateTrip}

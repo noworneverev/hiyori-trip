@@ -98,18 +98,37 @@ import {
   CartesianGrid,
 } from 'recharts';
 
+export interface ExpenseQuickPrefill {
+  title: string;
+  date?: string;
+  category?: string;
+  amount?: number;
+  currency?: string;
+  nonce: number;
+}
+
 interface ExpensesTabProps {
   trip: Trip;
   lang: Language;
   canEdit?: boolean;
   onUpdateTrip: (updatedTrip: Trip) => void;
   requireAuth?: (action: () => void, reason?: string) => boolean;
+  quickPrefill?: ExpenseQuickPrefill | null;
+  onConsumeQuickPrefill?: () => void;
 }
 
 const DEFAULT_CATEGORIES = DEFAULT_EXPENSE_CATEGORIES;
 const PAYMENT_LABELS = EXPENSE_ACCOUNT_MAP;
 
-export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = true, onUpdateTrip, requireAuth }) => {
+export const ExpensesTab: React.FC<ExpensesTabProps> = ({
+  trip,
+  lang,
+  canEdit = true,
+  onUpdateTrip,
+  requireAuth,
+  quickPrefill = null,
+  onConsumeQuickPrefill,
+}) => {
   const t = TRANSLATIONS[lang];
 
   // Base display currency (auto-detected from trip destination or trip.currency)
@@ -902,6 +921,44 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ trip, lang, canEdit = 
     setEditorFocusTrigger((c) => c + 1);
     setShowAddModal(true);
   };
+
+  // Consume one-shot quick expense prefill triggered from Live Companion spot cards
+  const lastQuickPrefillNonceRef = useRef<number>(0);
+  const onConsumeQuickPrefillRef = useRef(onConsumeQuickPrefill);
+  onConsumeQuickPrefillRef.current = onConsumeQuickPrefill;
+  React.useEffect(() => {
+    if (!quickPrefill || quickPrefill.nonce === lastQuickPrefillNonceRef.current) return;
+    lastQuickPrefillNonceRef.current = quickPrefill.nonce;
+    if (!canEdit) {
+      onConsumeQuickPrefillRef.current?.();
+      return;
+    }
+    const targetDate =
+      quickPrefill.date ||
+      (todayStr >= trip.startDate && todayStr <= trip.endDate ? todayStr : trip.startDate || todayStr);
+    initialEditReceiptsRef.current = [];
+    setEditingExpenseId(null);
+    setReceiptError(null);
+    setSaveToast(null);
+    setExpenseSubTab('records');
+    setExpenseDraft({
+      date: targetDate,
+      amount: typeof quickPrefill.amount === 'number' && quickPrefill.amount > 0 ? String(quickPrefill.amount) : '',
+      currency: quickPrefill.currency || baseCurrency,
+      category: quickPrefill.category || 'food',
+      paymentMethod: 'cash',
+      paidBy: '我',
+      splitWith: splitMembersList,
+      isPersonal: false,
+      tags: [],
+      receiptImages: [],
+      description: quickPrefill.title || '',
+      spreadDates: [],
+    });
+    setEditorFocusTrigger((c) => c + 1);
+    setShowAddModal(true);
+    onConsumeQuickPrefillRef.current?.();
+  }, [quickPrefill, canEdit, todayStr, trip.startDate, trip.endDate, baseCurrency, splitMembersList]);
 
   // Open Modal to Edit Existing Expense
   const handleOpenEditExpense = (item: ExpenseItem) => {

@@ -52,6 +52,7 @@ import {
 import { clearAccountTripsOnLogout } from './storage';
 import { clearDriveClientCaches } from './googleDrive';
 import { ensureUniqueDayItemIds } from './itineraryOps';
+import { isCloudMediaAllowlistedEmail } from './cloudMediaPolicy';
 
 export function sanitizeForFirestore<T>(data: T): T {
   return JSON.parse(JSON.stringify(data));
@@ -569,6 +570,11 @@ async function uploadMediaCollectionBatch(
   extraRecords: MediaRecord[],
   ownerIdForDoc: string
 ): Promise<void> {
+  // Enforce owner-only Firestore media quota protection: non-allowlisted users keep photos in local IndexedDB
+  // or their own Google Drive while text trip data still syncs cleanly to Firestore.
+  if (!isCloudMediaAllowlistedEmail(auth.currentUser?.email)) {
+    return;
+  }
   const referencedIds = collectMediaIdsFromTrip(trip);
   if (referencedIds.length === 0 && extraRecords.length === 0) return;
 

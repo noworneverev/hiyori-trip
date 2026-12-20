@@ -3,12 +3,43 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
-    <title>日和 Hiyori · 旅遊行程手帳</title>
-    <meta name="description" content="日和 Hiyori：簡潔的旅遊行程、地圖路線、多幣別記帳、待辦與相簿工具，支援雲端同步與離線使用。" />
-    <meta property="og:title" content="日和 Hiyori · 旅遊行程手帳" />
-    <meta property="og:description" content="日和 Hiyori：簡潔的旅遊行程、地圖路線、多幣別記帳、待辦與相簿工具，支援雲端同步與離線使用。" />
+    <title>日和 Hiyori · 免費離線旅遊行程規劃與多幣別記帳手帳</title>
+    <meta
+      name="description"
+      content="日和 Hiyori 是免費、無廣告、離線可用的極簡自由行規劃與記帳 PWA。整合每日行程地圖、目的地景點搜尋、13 種幣別與多日平攤記帳、旅伴分帳、預約憑證 QR Code 與可列印 PDF 手冊。"
+    />
+    <meta
+      name="keywords"
+      content="旅遊行程規劃,自由行App,旅遊記帳,日本自由行,多幣別分帳,離線旅遊手冊,行程地圖,PWA,日和 Hiyori"
+    />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <link rel="canonical" href="https://noworneverev.github.io/hiyori-trip/" />
+
+    <!-- Open Graph / Social Preview -->
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="日和 Hiyori" />
+    <meta property="og:locale" content="zh_TW" />
+    <meta property="og:url" content="https://noworneverev.github.io/hiyori-trip/" />
+    <meta property="og:title" content="日和 Hiyori · 免費離線旅遊行程規劃與多幣別記帳手帳" />
+    <meta
+      property="og:description"
+      content="極簡無廣告的自由行規劃工具：行程地圖、13 幣別分攤記帳、旅伴結算、離線憑證與 PDF 手冊，支援手機安裝離線使用。"
+    />
+    <meta property="og:image" content="https://noworneverev.github.io/hiyori-trip/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="日和 Hiyori 旅遊行程規劃與多幣別記帳手帳介面預覽" />
+
+    <!-- Twitter / X Card -->
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="日和 Hiyori · 免費離線旅遊行程規劃與多幣別記帳手帳" />
+    <meta
+      name="twitter:description"
+      content="極簡無廣告的自由行規劃工具：行程地圖、13 幣別分攤記帳、旅伴結算、離線憑證與 PDF 手冊。"
+    />
+    <meta name="twitter:image" content="https://noworneverev.github.io/hiyori-trip/og-image.png" />
+
+    <!-- PWA & Mobile Chrome -->
     <meta name="theme-color" content="#FFFFFF" id="hiyori-theme-color" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -30,6 +61,71 @@
         rel="stylesheet"
       />
     </noscript>
+
+    <!-- Structured Data (SEO & GEO) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "name": "日和 Hiyori",
+            "alternateName": ["Hiyori", "日和手帳", "日和旅遊手帳"],
+            "url": "https://noworneverev.github.io/hiyori-trip/",
+            "image": "https://noworneverev.github.io/hiyori-trip/og-image.png",
+            "description": "免費、無廣告、離線優先的極簡自由行規劃與多幣別記帳 PWA，整合逐日行程路線地圖、13 種幣別記帳與多日分攤、旅伴結算、預約憑證與可列印 PDF 手冊。",
+            "applicationCategory": "TravelApplication",
+            "operatingSystem": "All (Web, iOS PWA, Android PWA)",
+            "browserRequirements": "Requires JavaScript",
+            "inLanguage": ["zh-TW", "zh-CN", "en"],
+            "isAccessibleForFree": true,
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "TWD"
+            },
+            "featureList": [
+              "逐日行程時間軸、拖曳排序、交換天數與候補口袋名單",
+              "互動式 OpenStreetMap 路線地圖、目的地加權地點搜尋與 Google Maps 導航",
+              "隨行模式：當地即時時鐘、氣象預報、GPS 定位與站點打卡",
+              "13 種旅遊幣別即時換算、退稅試算、多日住宿與票券平攤及多人分帳結算",
+              "離線預約憑證庫、QR Code 櫃檯出示卡片與行前待辦清單",
+              "可列印 A4 離線旅遊手冊 PDF 匯出與 Google 帳號跨裝置同步"
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "日和 Hiyori 需要付費或訂閱嗎？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "不用。日和 Hiyori 完全免費、沒有廣告也沒有訂閱付費牆，未登入即可在本機離線建立行程與記帳。"
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "出國沒有網路時可以使用日和 Hiyori 嗎？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "可以。日和 Hiyori 為離線優先 PWA，可加入 iOS 與 Android 主畫面，行程、記帳、待辦與預約憑證均保存在本機，恢復連線後自動同步至雲端。"
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "支援多幣別旅遊記帳與多人分帳嗎？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "支援 JPY、TWD、USD、EUR、KRW、THB 等 13 種幣別與即時匯率換算，並提供日本退稅試算、多日交通票或住宿費用平攤，以及旅伴自動結算。"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+
     <script>
       // Synchronous pre-paint theme, text-scale, and PWA install prompt bootstrap (prevents FOUC on iOS/Android)
       (function() {
@@ -118,7 +214,7 @@
       </style>
       <div class="hiyori-splash">
         <div class="hiyori-splash-mark">
-          <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
+          <svg width="26" height="26" viewBox="0 0 32 32" fill="none" aria-hidden="true">
             <circle cx="16" cy="11.5" r="3.5" fill="currentColor" />
             <path d="M5 24.5C9.5 19.5 13 18 16 18C19 18 22.5 19.5 27 24.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
           </svg>
@@ -127,6 +223,22 @@
         <div class="hiyori-splash-sub" style="font-size: 12px;">載入中</div>
       </div>
     </div>
+
+    <noscript>
+      <main style="max-width: 720px; margin: 40px auto; padding: 0 20px; font-family: 'Noto Sans TC', sans-serif; line-height: 1.7;">
+        <h1>日和 Hiyori · 免費離線旅遊行程規劃與多幣別記帳手帳</h1>
+        <p>日和 Hiyori 是一款免費、無廣告、離線優先（Offline-First PWA）的自由行規劃與記帳工具，無需註冊即可使用，登入 Google 帳號可跨裝置同步與多人協作。</p>
+        <h2>主要功能</h2>
+        <ul>
+          <li>行程時間軸與互動路線地圖：支援拖曳排序、交換天數、候補口袋名單、地點搜尋與 Google Maps 站對站導航。</li>
+          <li>隨行模式：顯示目的地當地即時時間、氣象預報、GPS 距離與快速打卡記帳。</li>
+          <li>多幣別記帳與旅伴分帳：支援 13 種旅遊幣別、退稅試算、多日住宿與票券平攤及最小化轉帳結算。</li>
+          <li>離線預約憑證與待辦清單：一鍵複製訂位代號、全螢幕 QR Code 出示卡片、可列印 A4 旅遊手冊 PDF。</li>
+        </ul>
+        <p>請啟用瀏覽器 JavaScript 以使用完整互動功能。</p>
+      </main>
+    </noscript>
+
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

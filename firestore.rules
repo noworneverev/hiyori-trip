@@ -32,6 +32,14 @@ service cloud.firestore {
       return isVerifiedUser() && request.auth.uid == userId;
     }
 
+    // Only allowlisted owner email(s) may store binary media blobs in Firestore.
+    // All other public users keep full text trip sync + local IndexedDB / personal Google Drive photos.
+    function isCloudMediaAllowed() {
+      return isVerifiedUser() &&
+             request.auth.token.email is string &&
+             request.auth.token.email.lower() in ['n9102125@gmail.com'];
+    }
+
     function isValidOptionalString(data, field, maxLen) {
       return !(field in data) || data[field] == null || (data[field] is string && data[field].size() <= maxLen);
     }
@@ -190,7 +198,7 @@ service cloud.firestore {
         allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(tripId) && isValidId(mediaId) &&
                       get(/databases/$(database)/documents/users/$(userId)/trips/$(tripId)).data.ownerId == request.auth.uid;
         allow list: if false;
-        allow create, update: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(tripId) && isValidId(mediaId) &&
+        allow create, update: if isVerifiedOwner(userId) && isCloudMediaAllowed() && isValidId(userId) && isValidId(tripId) && isValidId(mediaId) &&
                                incoming().ownerId == request.auth.uid &&
                                isValidMediaAsset(incoming());
         allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(tripId) && isValidId(mediaId);
@@ -224,7 +232,7 @@ service cloud.firestore {
         allow get: if isValidId(shareId) && isValidId(mediaId) &&
                       exists(/databases/$(database)/documents/shared_trips/$(shareId));
         allow list: if false;
-        allow create, update: if isVerifiedUser() && isValidId(shareId) && isValidId(mediaId) &&
+        allow create, update: if isVerifiedUser() && isCloudMediaAllowed() && isValidId(shareId) && isValidId(mediaId) &&
                                incoming().ownerId == request.auth.uid &&
                                isValidMediaAsset(incoming()) &&
                                get(/databases/$(database)/documents/shared_trips/$(shareId)).data.ownerId == request.auth.uid;
@@ -275,11 +283,11 @@ service cloud.firestore {
                         isCollabMemberData(get(/databases/$(database)/documents/collab_trips/$(collabId)).data)
                       );
         allow list: if false;
-        allow create: if isVerifiedUser() && isValidId(collabId) && isValidId(mediaId) &&
+        allow create: if isVerifiedUser() && isCloudMediaAllowed() && isValidId(collabId) && isValidId(mediaId) &&
                          incoming().ownerId == request.auth.uid &&
                          isValidMediaAsset(incoming()) &&
                          isCollabEditorData(get(/databases/$(database)/documents/collab_trips/$(collabId)).data);
-        allow update: if isVerifiedUser() && isValidId(collabId) && isValidId(mediaId) &&
+        allow update: if isVerifiedUser() && isCloudMediaAllowed() && isValidId(collabId) && isValidId(mediaId) &&
                          incoming().ownerId == existing().ownerId &&
                          isValidMediaAsset(incoming()) &&
                          (

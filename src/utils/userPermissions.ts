@@ -1,4 +1,5 @@
 import { auth } from './firebase';
+import { isCloudMediaAllowlistedEmail } from './cloudMediaPolicy';
 
 export interface UploadPermissionContext {
   canEdit?: boolean;
@@ -6,7 +7,7 @@ export interface UploadPermissionContext {
 }
 
 /**
- * Check whether the active user has image upload capability.
+ * Check whether the active user has image upload capability (local IndexedDB & personal Google Drive).
  * Respects read-only permission flags (canEdit === false) and optional strict auth checks.
  */
 export function canUploadImages(context?: UploadPermissionContext | boolean): boolean {
@@ -20,6 +21,13 @@ export function canUploadImages(context?: UploadPermissionContext | boolean): bo
     return Boolean(auth.currentUser);
   }
   return true;
+}
+
+/**
+ * Check whether the signed-in account is allowlisted to sync binary media blobs into Firestore.
+ */
+export function canSyncCloudMediaToFirestore(email?: string | null): boolean {
+  return isCloudMediaAllowlistedEmail(email ?? auth.currentUser?.email);
 }
 
 /**

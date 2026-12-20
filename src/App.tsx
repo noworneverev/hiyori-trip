@@ -17,6 +17,7 @@ import { idbDeleteMediaByTrip } from './utils/indexedDb';
 import { formatDateSlash, getTodayLocal, findInsertionPosition } from './utils/date';
 import { isValidCoordinate } from './utils/geo';
 import type { ItemEditDraft } from './components/Modals/ItemEditModal';
+import type { ExpenseQuickPrefill } from './components/Tabs/ExpensesTab';
 import { Language, TRANSLATIONS, getStoredLanguage, setStoredLanguage } from './utils/i18n';
 import { useDarkMode } from './hooks/useDarkMode';
 import { useScrollDirection } from './hooks/useScrollDirection';
@@ -223,6 +224,7 @@ export default function App() {
   const [showDeleteTripModal, setShowDeleteTripModal] = useState(false);
   const [deleteTargetTripId, setDeleteTargetTripId] = useState<string | null>(null);
   const [showGlobalHubModal, setShowGlobalHubModal] = useState(false);
+  const [pendingExpensePrefill, setPendingExpensePrefill] = useState<ExpenseQuickPrefill | null>(null);
   const [sharedBannerTrip, setSharedBannerTrip] = useState<Trip | null>(null);
   const [collabBannerTrip, setCollabBannerTrip] = useState<Trip | null>(null);
   const [isHeroExpanded, setIsHeroExpanded] = useState(false);
@@ -2666,6 +2668,29 @@ export default function App() {
                 setRequestedPrepSubTab({ tab: subTab, nonce: Date.now() });
                 switchTab('prep');
               }}
+              onQuickLogExpense={(spot, spotDate) => {
+                if (currentTrip.isCollaborative && !permission.canEdit) {
+                  showToast(isZh ? '目前為僅檢視權限' : 'View-only mode');
+                  return;
+                }
+                const categoryMap: Record<string, string> = {
+                  food: 'food',
+                  transport: 'transport',
+                  hotel: 'accommodation',
+                  shopping: 'shopping',
+                  spot: 'tickets',
+                  activity: 'tickets',
+                };
+                setPendingExpensePrefill({
+                  title: spot.title,
+                  date: spotDate,
+                  category: categoryMap[spot.category] || 'other',
+                  amount: typeof spot.cost === 'number' && spot.cost > 0 ? spot.cost : undefined,
+                  currency: currentTrip.currency,
+                  nonce: Date.now(),
+                });
+                switchTab('expenses');
+              }}
             />
           )}
 
@@ -2676,12 +2701,15 @@ export default function App() {
               canEdit={permission.canEdit}
               onUpdateTrip={handleUpdateTrip}
               requireAuth={requireAuth}
+              quickPrefill={pendingExpensePrefill}
+              onConsumeQuickPrefill={() => setPendingExpensePrefill(null)}
             />
           )}
 
           {activeTab === 'prep' && (
             <NotesAndPrepTab
               trip={currentTrip}
+              allTrips={trips}
               lang={lang}
               canEdit={permission.canEdit}
               onUpdateTrip={handleUpdateTrip}

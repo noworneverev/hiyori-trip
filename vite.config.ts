@@ -15,11 +15,11 @@ export default defineConfig(({ command }) => {
         includeAssets: [],
         manifest: {
           id: './',
-          name: '日和手帳 Hiyori - 自由行隨行手帖',
-          short_name: '日和手帳',
+          name: '日和 Hiyori · 旅遊行程手帳',
+          short_name: '日和 Hiyori',
           lang: 'zh-TW',
           description:
-            '日和手帳 Hiyori：自由行隨行手帖。支援行程總覽大表、路線地圖導覽、隨行即時天氣、多幣別記帳換算與發票管理、行前清單待辦。',
+            '日和 Hiyori：免費、離線可用的自由行規劃與多幣別記帳手帳，整合行程路線地圖、隨行天氣、多日分攤記帳、預約憑證與 PDF 手冊。',
           theme_color: '#FAF9F6',
           background_color: '#FAF9F6',
           display: 'standalone',
@@ -53,6 +53,7 @@ export default defineConfig(({ command }) => {
           maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
           globIgnores: [
+            'og-image.png',
             'assets/aistudio/**',
             'assets/PDFExportModal-*',
             'assets/vendor-pdf-*',
