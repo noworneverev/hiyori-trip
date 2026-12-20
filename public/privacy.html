@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-TW">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>隱私權政策 · 日和 Hiyori</title>
+    <link rel="canonical" href="https://noworneverev.github.io/hiyori-trip/privacy.html" />
+    <style>
+      body {
+        margin: 0;
+        background: #fafafa;
+        color: #18181b;
+        font-family: "Inter", "Noto Sans TC", -apple-system, BlinkMacSystemFont, sans-serif;
+        line-height: 1.75;
+      }
+      main {
+        max-width: 680px;
+        margin: 0 auto;
+        padding: 48px 20px 64px;
+      }
+      h1 { font-size: 24px; margin: 0 0 8px; letter-spacing: -0.02em; }
+      h2 { font-size: 16px; margin: 28px 0 8px; }
+      p, li { font-size: 14px; color: #3f3f46; }
+      .meta { font-size: 12px; color: #71717a; margin-bottom: 28px; }
+      a { color: #18181b; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>隱私權政策</h1>
+      <p class="meta">日和 Hiyori（https://noworneverev.github.io/hiyori-trip/）· 最後更新：2026-12-20</p>
+
+      <p>日和 Hiyori 是一款免費、無廣告的自由行行程規劃與旅遊記帳工具。我們重視您的隱私，僅在提供核心功能所需的最小範圍內處理資料。</p>
+
+      <h2>1. 本機優先儲存</h2>
+      <p>未登入帳號時，您的所有行程、記帳、待辦、預約憑證與相片僅保存在您瀏覽器的本機儲存空間（LocalStorage 與 IndexedDB），不會上傳至任何伺服器。</p>
+
+      <h2>2. Google 帳號登入與雲端同步</h2>
+      <p>當您主動使用 Google 登入時，我們透過 Firebase Authentication 取得您的基本帳號識別資訊（UID、顯示名稱、Email 與頭像），並將您的行程文字資料同步至 Cloud Firestore，以提供跨裝置同步與多人協作功能。</p>
+
+      <h2>3. 選配之 Google Drive 原圖備份</h2>
+      <p>若您主動授權連線 Google Drive，應用程式僅會使用 <code>drive.file</code> 權限存取由日和 Hiyori 建立之相片資料夾與檔案，不會讀取、修改或刪除您 Google Drive 中的其他檔案。存取權杖僅暫存於瀏覽器記憶體中，不會寫入資料庫。</p>
+
+      <h2>4. 第三方服務與資料不販售原則</h2>
+      <ul>
+        <li>本服務不投放廣告，亦不販售或向第三方資料仲介提供您的個人資料。</li>
+        <li>地點搜尋與天氣預報分別使用 OpenStreetMap（Nominatim / Photon）與 Open-Meteo 公開服務，僅傳送查詢關鍵字或景點座標。</li>
+      </ul>
+
+      <h2>5. 資料匯出與刪除</h2>
+      <p>您隨時可在應用程式的「設定」中匯出全部行程備份（JSON）、刪除單一旅程，或清除本機資料。若需協助刪除雲端帳號資料，請聯繫：<a href="mailto:n9102125@gmail.com">n9102125@gmail.com</a>。</p>
+
+      <p style="margin-top: 36px;"><a href="./">← 返回日和 Hiyori</a></p>
+    </main>
+  </body>
+</html>

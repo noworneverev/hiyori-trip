@@ -1,12 +1,9 @@
 {
-  "projectId": "gen-lang-client-0079857861",
-  "appId": "1:473001302440:web:ca551cf0fa8711e6c3a59d",
-  "apiKey": "AIzaSyC1YYIXABOipNFNP7DehvPFEGpcXP0xohc",
-  "authDomain": "gen-lang-client-0079857861.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-wayfarer-f99560f4-c858-4c17-888c-28d2afb94946",
-  "storageBucket": "gen-lang-client-0079857861.firebasestorage.app",
-  "messagingSenderId": "473001302440",
-  "measurementId": "",
-  "oAuthClientId": "473001302440-scf127dre1ju1f059g5taa4k7t3esu91.apps.googleusercontent.com",
-  "recaptchaSiteKey": ""
+  "projectId": "hiyori-trip",
+  "appId": "1:856878149900:web:62474809f049eae1799929",
+  "apiKey": "AIzaSyDU81lSNmhD3zoBQ0qSSzX8QcWhRbGNLag",
+  "authDomain": "hiyori-trip.firebaseapp.com",
+  "storageBucket": "hiyori-trip.firebasestorage.app",
+  "messagingSenderId": "856878149900",
+  "measurementId": "G-9HL2ZS382F"
 }
