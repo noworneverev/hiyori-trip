@@ -7,7 +7,14 @@ import {
   getStoredTrips,
   saveTrips,
 } from '../../utils/storage';
-import { auth, fetchUserTombstones, loginWithGoogleDetailed, logoutFirebase, saveTripToCloud } from '../../utils/firebase';
+import {
+  auth,
+  fetchUserTombstones,
+  loginWithGoogleDetailed,
+  logoutFirebase,
+  saveTripToCloud,
+  saveUserImageHostSettings,
+} from '../../utils/firebase';
 import { Trip } from '../../types/itinerary';
 import { Language, TRANSLATIONS } from '../../utils/i18n';
 import { onAuthStateChanged, User } from 'firebase/auth';
@@ -52,6 +59,7 @@ import {
   Image as ImageIcon,
   KeyRound,
   Check,
+  Loader2,
 } from 'lucide-react';
 
 interface SettingsModalProps {
@@ -88,15 +96,26 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   // Cloud Image Host (Default WebP / Cloudinary / Cloudflare R2) & BYOK Gemini Key
   const [isImageHostExpanded, setIsImageHostExpanded] = useState(false);
   const [imageHostConfig, setImageHostConfig] = useState<CloudImageHostConfig>(() => getCloudImageHostConfig());
-  const [imageHostSaved, setImageHostSaved] = useState(false);
+  const [imageHostSaved, setImageHostSaved] = useState<'none' | 'cloud' | 'local'>('none');
+  const [isSavingImageHost, setIsSavingImageHost] = useState(false);
   const [isByokExpanded, setIsByokExpanded] = useState(false);
   const [byokKeyInput, setByokKeyInput] = useState<string>(() => getUserGeminiApiKey());
   const [byokSaved, setByokSaved] = useState(false);
 
-  const handleSaveImageHost = () => {
+  const handleSaveImageHost = async () => {
     saveCloudImageHostConfig(imageHostConfig);
-    setImageHostSaved(true);
-    setTimeout(() => setImageHostSaved(false), 2200);
+    if (currentUser) {
+      setIsSavingImageHost(true);
+      try {
+        const synced = await saveUserImageHostSettings(currentUser.uid, imageHostConfig);
+        setImageHostSaved(synced ? 'cloud' : 'local');
+      } finally {
+        setIsSavingImageHost(false);
+      }
+    } else {
+      setImageHostSaved('local');
+    }
+    setTimeout(() => setImageHostSaved('none'), 2600);
   };
 
   const handleSaveByokKey = () => {
@@ -123,9 +142,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       setCurrentUser(user);
       if (user) setIsLoggingIn(false);
     });
+    const onImageHostChanged = () => {
+      setImageHostConfig(getCloudImageHostConfig());
+    };
+    window.addEventListener('hiyori_image_host_changed', onImageHostChanged);
     return () => {
       active = false;
       unsubscribe();
+      window.removeEventListener('hiyori_image_host_changed', onImageHostChanged);
     };
   }, []);
 
@@ -412,8 +436,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           header={isZh ? '圖床與 AI 設定' : 'Image Host & AI'}
           footer={
             isZh
-              ? '預設以 2K WebP 同步並於本機保留原圖；如需跨裝置檢視原圖，可連線 Google Drive、Cloudflare R2 或 Cloudinary。API Key 僅存於本機。'
-              : 'Syncs as 2K WebP with local originals. Connect Google Drive, Cloudflare R2, or Cloudinary for cross-device originals. API key stays local.'
+              ? '圖片圖床設定會私密同步到你登入的 Google 帳號（換裝置自動套用，不公開）；Gemini API Key 僅存於本機。'
+              : 'Image host settings sync privately to your signed-in account across your devices; Gemini API key stays local.'
           }
         >
           <IosDisclosureRow
@@ -496,13 +520,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
               <button
                 type="button"
+                disabled={isSavingImageHost}
                 onClick={handleSaveImageHost}
-                className="w-full min-h-[40px] rounded-xl bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
+                className="w-full min-h-[40px] rounded-xl bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-50"
               >
-                {imageHostSaved ? (
+                {isSavingImageHost ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>{isZh ? '同步中...' : 'Saving...'}</span>
+                  </>
+                ) : imageHostSaved === 'cloud' ? (
                   <>
                     <Check className="w-4 h-4" />
-                    <span>{isZh ? '已儲存圖床設定' : 'Image host saved'}</span>
+                    <span>{isZh ? '已儲存並同步至你的帳號' : 'Saved & synced to account'}</span>
+                  </>
+                ) : imageHostSaved === 'local' ? (
+                  <>
+                    <Check className="w-4 h-4" />
+                    <span>{isZh ? '已儲存於本機' : 'Saved locally'}</span>
                   </>
                 ) : (
                   <span>{isZh ? '套用圖床設定' : 'Save Image Host'}</span>

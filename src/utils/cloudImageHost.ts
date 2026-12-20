@@ -67,16 +67,15 @@ export function getCloudImageHostConfig(): CloudImageHostConfig {
 export function saveCloudImageHostConfig(config: CloudImageHostConfig): void {
   if (typeof window === 'undefined') return;
   try {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({
-        provider: config.provider,
-        cloudinaryCloudName: config.cloudinaryCloudName.trim(),
-        cloudinaryUploadPreset: config.cloudinaryUploadPreset.trim(),
-        r2UploadEndpoint: config.r2UploadEndpoint.trim(),
-        r2AuthToken: config.r2AuthToken.trim(),
-      })
-    );
+    const normalized: CloudImageHostConfig = {
+      provider: config.provider,
+      cloudinaryCloudName: config.cloudinaryCloudName.trim(),
+      cloudinaryUploadPreset: config.cloudinaryUploadPreset.trim(),
+      r2UploadEndpoint: config.r2UploadEndpoint.trim(),
+      r2AuthToken: config.r2AuthToken.trim(),
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+    window.dispatchEvent(new CustomEvent('hiyori_image_host_changed', { detail: normalized }));
   } catch {
     // Ignore storage quota errors
   }

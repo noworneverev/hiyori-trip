@@ -13,6 +13,11 @@ import {
   resetAllLocalData,
 } from './utils/storage';
 import { rebindTripMediaIds, garbageCollectOrphanedMedia } from './utils/image';
+import {
+  getCloudImageHostConfig,
+  isExternalCloudImageHostReady,
+  saveCloudImageHostConfig,
+} from './utils/cloudImageHost';
 import { idbDeleteMediaByTrip } from './utils/indexedDb';
 import { formatDateSlash, getTodayLocal, findInsertionPosition } from './utils/date';
 import { isValidCoordinate } from './utils/geo';
@@ -42,6 +47,8 @@ import {
   mergeSingleTrip,
   fetchUserTombstones,
   subscribeUserTombstones,
+  fetchUserImageHostSettings,
+  saveUserImageHostSettings,
   SnapshotMeta,
 } from './utils/firebase';
 import {
@@ -730,6 +737,21 @@ export default function App() {
         } catch {}
       }
       if (!isEffectMounted || currentUserRef.current?.uid !== user.uid) return;
+
+      // Sync private per-user image host settings (e.g. Cloudinary) across own signed-in devices
+      fetchUserImageHostSettings(user.uid)
+        .then((cloudImgCfg) => {
+          if (!isEffectMounted || currentUserRef.current?.uid !== user.uid) return;
+          if (cloudImgCfg) {
+            saveCloudImageHostConfig(cloudImgCfg);
+          } else {
+            const localImgCfg = getCloudImageHostConfig();
+            if (isExternalCloudImageHostReady(localImgCfg)) {
+              saveUserImageHostSettings(user.uid, localImgCfg).catch(() => {});
+            }
+          }
+        })
+        .catch(() => {});
 
       let cloudTombstones: Record<string, number> = {};
       let tombstonesFromServerReady = false;
@@ -1973,16 +1995,16 @@ export default function App() {
 
   return (
     <div className="min-h-dvh flex flex-col bg-white dark:bg-[#0A0A0B] text-zinc-900 dark:text-zinc-100 transition-colors overflow-x-clip">
-      {/* Persistent iOS Safe-Area Status Bar Scrim */}
+      {/* Persistent iOS Safe-Area Status Bar Scrim (Crisp solid surface, zero translucent blur haze) */}
       <div
         aria-hidden="true"
-        className="sm:hidden fixed top-0 inset-x-0 h-[env(safe-area-inset-top,0px)] bg-white/95 dark:bg-[#0A0A0B]/95 backdrop-blur-xl z-[46] pointer-events-none"
+        className="sm:hidden fixed top-0 inset-x-0 h-[env(safe-area-inset-top,0px)] bg-white dark:bg-[#0A0A0B] z-[46] pointer-events-none"
       />
 
       {/* Minimalist Top Navigation Bar */}
       <header
-        className={`sticky top-0 z-40 bg-white/95 dark:bg-[#0A0A0B]/95 backdrop-blur-xl border-b border-zinc-200/80 dark:border-zinc-800/80 pt-[env(safe-area-inset-top,0px)] max-sm:transition-transform max-sm:duration-300 max-sm:ease-[cubic-bezier(0.32,0.72,0,1)] ios-chrome ${
-          isNavHidden ? 'max-sm:-translate-y-full' : 'max-sm:translate-y-0'
+        className={`sticky top-0 z-40 bg-white dark:bg-[#0A0A0B] border-b border-zinc-200/80 dark:border-zinc-800/80 pt-[env(safe-area-inset-top,0px)] max-sm:transition-transform max-sm:duration-300 max-sm:ease-[cubic-bezier(0.32,0.72,0,1)] ios-chrome ${
+          isNavHidden ? 'max-sm:-translate-y-full' : ''
         }`}
       >
         <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2 sm:gap-4">
@@ -2777,7 +2799,7 @@ export default function App() {
       <nav
         aria-label={isZh ? '主要分頁導覽' : 'Primary navigation'}
         style={{ position: 'fixed', zIndex: 45 }}
-        className="sm:hidden fixed bottom-0 inset-x-0 bg-white/95 dark:bg-[#0C0C0E]/95 backdrop-blur-2xl border-t border-zinc-200/80 dark:border-zinc-800/80 grid grid-cols-5 items-stretch h-[calc(3.6rem+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)] px-1 ios-chrome"
+        className="sm:hidden fixed bottom-0 inset-x-0 bg-white dark:bg-[#0A0A0B] border-t border-zinc-200/80 dark:border-zinc-800/80 grid grid-cols-5 items-stretch h-[calc(3.6rem+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)] px-1 ios-chrome"
       >
         {(
           [

@@ -128,6 +128,21 @@ service cloud.firestore {
              data.updatedAt is number;
     }
 
+    function isValidImageHostSetting(data, userId) {
+      return data.keys().hasAll(['ownerId', 'provider', 'updatedAt']) &&
+             data.keys().hasOnly([
+               'ownerId', 'provider', 'cloudinaryCloudName', 'cloudinaryUploadPreset',
+               'r2UploadEndpoint', 'r2AuthToken', 'updatedAt'
+             ]) &&
+             data.ownerId is string && data.ownerId == userId &&
+             data.provider is string && data.provider in ['default', 'cloudinary', 'r2'] &&
+             isValidOptionalString(data, 'cloudinaryCloudName', 128) &&
+             isValidOptionalString(data, 'cloudinaryUploadPreset', 128) &&
+             isValidOptionalString(data, 'r2UploadEndpoint', 500) &&
+             isValidOptionalString(data, 'r2AuthToken', 500) &&
+             data.updatedAt is number;
+    }
+
     function isValidSharedTrip(data) {
       return isValidTripPayload(data) &&
              data.keys().hasOnly([
@@ -212,6 +227,15 @@ service cloud.firestore {
       allow create, update: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(metaId) &&
                              isValidTombstoneMeta(incoming(), userId);
       allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(metaId);
+    }
+
+    // 2.5 Private User Settings (Owner-only synced image host config across own devices)
+    match /users/{userId}/settings/{settingId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(settingId);
+      allow list: if false;
+      allow create, update: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(settingId) &&
+                             isValidImageHostSetting(incoming(), userId);
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(settingId);
     }
 
     // 3. Public Shared Trips Collection (Anyone with link can read; only verified owner can write/delete)

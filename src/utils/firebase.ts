@@ -41,6 +41,7 @@ import {
   idbGetSyncQueue,
   idbSetMeta,
 } from './indexedDb';
+import { CloudImageHostConfig, CloudImageProvider } from './cloudImageHost';
 import {
   MEDIA_PREFIX,
   extractInlineImagesToMediaRefs,
@@ -785,6 +786,61 @@ export async function fetchUserTombstones(userId: string): Promise<Record<string
   } catch (err) {
     console.warn('[Firestore] fetchUserTombstones warning:', err);
     return null;
+  }
+}
+
+// 6.5 Private User Image Host Settings (Synced across owner's signed-in devices only)
+export async function fetchUserImageHostSettings(
+  userId: string
+): Promise<CloudImageHostConfig | null> {
+  if (!userId) return null;
+  const path = `users/${userId}/settings/imageHost`;
+  const docRef = doc(db, path);
+  try {
+    const snap =
+      typeof navigator === 'undefined' || navigator.onLine !== false
+        ? await getDocFromServer(docRef).catch(() => getDoc(docRef))
+        : await getDoc(docRef);
+    if (!snap.exists()) return null;
+    const data = snap.data();
+    const provider: CloudImageProvider =
+      data?.provider === 'cloudinary' || data?.provider === 'r2' ? data.provider : 'default';
+    return {
+      provider,
+      cloudinaryCloudName: String(data?.cloudinaryCloudName || '').trim(),
+      cloudinaryUploadPreset: String(data?.cloudinaryUploadPreset || '').trim(),
+      r2UploadEndpoint: String(data?.r2UploadEndpoint || '').trim(),
+      r2AuthToken: String(data?.r2AuthToken || '').trim(),
+    };
+  } catch (err) {
+    console.warn('[Firestore] fetchUserImageHostSettings warning:', err);
+    return null;
+  }
+}
+
+export async function saveUserImageHostSettings(
+  userId: string,
+  config: CloudImageHostConfig
+): Promise<boolean> {
+  if (!userId) return false;
+  const path = `users/${userId}/settings/imageHost`;
+  try {
+    await setDoc(
+      doc(db, path),
+      sanitizeForFirestore({
+        ownerId: userId,
+        provider: config.provider,
+        cloudinaryCloudName: config.cloudinaryCloudName.trim(),
+        cloudinaryUploadPreset: config.cloudinaryUploadPreset.trim(),
+        r2UploadEndpoint: config.r2UploadEndpoint.trim(),
+        r2AuthToken: config.r2AuthToken.trim(),
+        updatedAt: Date.now(),
+      })
+    );
+    return true;
+  } catch (err) {
+    console.warn('[Firestore] saveUserImageHostSettings warning:', err);
+    return false;
   }
 }
 
