@@ -123,23 +123,36 @@ export async function extractPhotoExifMetadata(file: File): Promise<PhotoExifMet
   };
 }
 
+export interface PreparedLocalPhoto {
+  id: string;
+  fileName: string;
+  compressedDataUrl: string;
+  takenDate: string;
+  hasExifDate: boolean;
+  lat?: number;
+  lng?: number;
+  hasGps: boolean;
+  rawFile: File;
+  originalBytes?: number;
+  originalWidth?: number;
+  originalHeight?: number;
+  originalMimeType?: string;
+}
+
 /**
- * Extract EXIF metadata and compress image with a SINGLE bitmap decode (cuts iOS RAM spike in half).
+ * Local-only EXIF extraction & compression (ZERO network upload during preview selection).
+ * External cloud upload (Cloudinary / R2 / Drive) runs only when the user confirms Save.
  */
-export async function processPhotoWithExif(
-  file: File,
-  tripId: string
-): Promise<ProcessedBatchPhoto> {
+export async function preparePhotoWithExif(file: File): Promise<PreparedLocalPhoto> {
   const [exif, compressed] = await Promise.all([
     extractPhotoExifMetadata(file),
     compressImageFileWithMeta(file),
   ]);
-  const mediaRef = await storePhotoWithOriginal(tripId, file, compressed.dataUrl);
 
   return {
     id: `photo-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     fileName: file.name,
-    mediaRef,
+    compressedDataUrl: compressed.dataUrl,
     takenDate: exif.takenDate,
     hasExifDate: exif.hasExifDate,
     lat: exif.lat,
@@ -150,5 +163,32 @@ export async function processPhotoWithExif(
     originalWidth: compressed.originalWidth || undefined,
     originalHeight: compressed.originalHeight || undefined,
     originalMimeType: file.type || undefined,
+  };
+}
+
+/**
+ * Extract EXIF metadata and compress image with a SINGLE bitmap decode (cuts iOS RAM spike in half).
+ */
+export async function processPhotoWithExif(
+  file: File,
+  tripId: string
+): Promise<ProcessedBatchPhoto> {
+  const prepared = await preparePhotoWithExif(file);
+  const mediaRef = await storePhotoWithOriginal(tripId, file, prepared.compressedDataUrl);
+
+  return {
+    id: prepared.id,
+    fileName: prepared.fileName,
+    mediaRef,
+    takenDate: prepared.takenDate,
+    hasExifDate: prepared.hasExifDate,
+    lat: prepared.lat,
+    lng: prepared.lng,
+    hasGps: prepared.hasGps,
+    rawFile: prepared.rawFile,
+    originalBytes: prepared.originalBytes,
+    originalWidth: prepared.originalWidth,
+    originalHeight: prepared.originalHeight,
+    originalMimeType: prepared.originalMimeType,
   };
 }

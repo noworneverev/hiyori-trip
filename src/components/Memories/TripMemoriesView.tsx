@@ -5,25 +5,36 @@ import { useModalLayer, useHasActiveModalLayer } from '../../hooks/useModalHisto
 import { Trip, TripMemoryItem, ItineraryItem } from '../../types/itinerary';
 import { formatDateSlash, formatMonthDaySlash, getDayOfWeek } from '../../utils/date';
 import { Language } from '../../utils/i18n';
-import { processPhotoWithExif } from '../../utils/exif';
+import { preparePhotoWithExif } from '../../utils/exif';
 import { searchLocationOSM } from '../../utils/geo';
 import { canUploadImages, canSyncCloudMediaToFirestore } from '../../utils/userPermissions';
 import { sanitizeExternalUrl } from '../../utils/url';
 import {
   downloadLocalOriginalMedia,
-  extractMediaId,
   garbageCollectOrphanedMedia,
   isMediaRef,
   LocalOriginalMediaInfo,
   resolveMediaSrc,
   resolveOriginalMediaObjectUrl,
+  storePhotoWithOriginalDetailed,
 } from '../../utils/image';
-import { getPhotoWallSrc } from '../../utils/cloudImageHost';
-import { idbDeleteMedia } from '../../utils/indexedDb';
+import {
+  CloudImageHostConfig,
+  getCloudImageHostConfig,
+  getPhotoWallSrc,
+  isExternalCloudImageHostReady,
+} from '../../utils/cloudImageHost';
+import {
+  isDuplicateMemoryPhoto,
+  matchPhotoToTrip,
+  resolveSmartMemoryLabels,
+  suggestBestTripForBatch,
+} from '../../utils/memoryMatching';
 import { getStoredTrips } from '../../utils/storage';
 import { enqueueTripSave, getPendingQueue } from '../../utils/syncManager';
 import {
   auth,
+  checkUserTripPermission,
   connectGoogleDrive,
   getDriveAccessToken,
   hasDriveAccessToken,
@@ -83,6 +94,7 @@ import {
   HardDrive,
   MoreHorizontal,
   SlidersHorizontal,
+  ArrowRight,
 } from 'lucide-react';
 
 interface TripMemoriesViewProps {
@@ -128,13 +140,14 @@ const isLikelyDirectImageUrl = (url?: string): boolean => {
 };
 
 export interface PendingMemoryUpload {
-  mediaRef: string;
+  id: string;
+  compressedDataUrl: string;
   takenDate: string;
   hasExifDate: boolean;
   lat?: number;
   lng?: number;
   hasGps: boolean;
-  rawFile?: File;
+  rawFile: File;
   originalBytes?: number;
   originalWidth?: number;
   originalHeight?: number;
@@ -164,9 +177,13 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
   const [lightboxMemory, setLightboxMemory] = useState<TripMemoryItem | null>(null);
   const [saveSuccessToast, setSaveSuccessToast] = useState(false);
   const [toastMessage, setToastMessage] = useState('相片已同步至雲端');
+  const [toastTone, setToastTone] = useState<'success' | 'warning'>('success');
+  const [toastActionTripId, setToastActionTripId] = useState<string | null>(null);
   const [isSavingMemory, setIsSavingMemory] = useState(false);
+  const [saveUploadProgress, setSaveUploadProgress] = useState<{ done: number; total: number; label: string } | null>(null);
   const [isDraggingUpload, setIsDraggingUpload] = useState(false);
   const [currentUser, setCurrentUser] = useState<User | null>(auth.currentUser);
+  const [imageHostConfig, setImageHostConfig] = useState<CloudImageHostConfig>(() => getCloudImageHostConfig());
   const [isGlobalSyncing, setIsGlobalSyncing] = useState<boolean>(false);
   const [syncingMemIds, setSyncingMemIds] = useState<Set<string>>(new Set());
   const [confirmDeleteMemId, setConfirmDeleteMemId] = useState<string | null>(null);
@@ -188,12 +205,28 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
   const [editingMemory, setEditingMemory] = useState<TripMemoryItem | null>(null);
   const [editCaption, setEditCaption] = useState('');
   const [editLocation, setEditLocation] = useState('');
+  const [editTargetTripId, setEditTargetTripId] = useState<string>(trip.id);
+  const [editSpotId, setEditSpotId] = useState<string>('');
   const [editDayNumber, setEditDayNumber] = useState<number | 'all'>('all');
   const [editDate, setEditDate] = useState('');
   const [editGoogleUrl, setEditGoogleUrl] = useState('');
-  const [editPicker, setEditPicker] = useState<'none' | 'day'>('none');
+  const [editPicker, setEditPicker] = useState<'none' | 'trip' | 'spot' | 'day'>('none');
 
-  // Sync default tab & reset upload state when switching trips (Apple Photos: Gallery first!)
+  // Editable trips available for multi-trip target selection & cross-trip photo moving
+  const editableTrips = useMemo(() => {
+    const map = new Map<string, Trip>();
+    map.set(trip.id, trip);
+    (allTrips || []).forEach((tr) => {
+      if (!tr?.id || map.has(tr.id)) return;
+      const perm = checkUserTripPermission(tr, currentUser);
+      if (!tr.isCollaborative || perm.canEdit) {
+        map.set(tr.id, tr);
+      }
+    });
+    return Array.from(map.values());
+  }, [allTrips, trip, currentUser]);
+
+  // Sync default tab & cleanly isolate ALL modal/upload/lightbox states when switching trips
   useEffect(() => {
     if (initialSpotId) {
       setViewMode('itinerary');
@@ -203,15 +236,29 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
     setSelectedDayFilter('all');
     setShowDayFilterBar(false);
     setShowMoreMenu(false);
+    setLightboxMemory(null);
+    setEditingMemory(null);
+    setConfirmDeleteMemId(null);
+    setConfirmDeleteSpotPhoto(null);
+    setPendingDriveDeleteMem(null);
+    setShowUploadModal(false);
+    setUploadTargetTripId(trip.id);
+    setUploadImagePreviews([]);
+    setUploadSpotId('');
+    setUploadCaption('');
+    setUploadGooglePhotosUrl('');
+    setCustomLocationName('');
     setCustomDayNumber('all');
     setCustomDate('');
-    setEditingMemory(null);
+    setUploadLimitWarning(null);
+    setActiveUploadPicker('none');
+    setToastActionTripId(null);
     setHasPendingSyncForTrip(
       getPendingQueue().some((q) => q.trip?.id === trip.id || q.tripId === trip.id)
     );
   }, [trip.id, trip.tripMode, initialSpotId]);
 
-  // Monitor online status, Firebase Auth State & Drive token changes
+  // Monitor online status, Firebase Auth State, Drive token & Cloud Image Host changes
   useEffect(() => {
     const onOnline = () => setIsOnline(true);
     const onOffline = () => setIsOnline(false);
@@ -223,12 +270,15 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
       setDriveConnected(hasDriveAccessToken());
     });
     const syncDrive = () => setDriveConnected(hasDriveAccessToken());
+    const syncHost = () => setImageHostConfig(getCloudImageHostConfig());
     window.addEventListener('hiyori_drive_auth_changed', syncDrive);
+    window.addEventListener('hiyori_image_host_changed', syncHost);
     return () => {
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
       unsubscribe();
       window.removeEventListener('hiyori_drive_auth_changed', syncDrive);
+      window.removeEventListener('hiyori_image_host_changed', syncHost);
     };
   }, []);
 
@@ -403,6 +453,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
   });
 
   // Form State for uploading new memory photo
+  const [uploadTargetTripId, setUploadTargetTripId] = useState<string>(trip.id);
   const [uploadSpotId, setUploadSpotId] = useState<string>(initialSpotId || '');
   const [isCustomSpot, setIsCustomSpot] = useState<boolean>(!initialSpotId);
   const hasActiveModal = useHasActiveModalLayer();
@@ -415,26 +466,37 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
   const [uploadBatchProgress, setUploadBatchProgress] = useState<{ done: number; total: number } | null>(null);
   const [uploadLimitWarning, setUploadLimitWarning] = useState<string | null>(null);
   const [isProcessingImage, setIsProcessingImage] = useState(false);
-  const [activeUploadPicker, setActiveUploadPicker] = useState<'none' | 'spot' | 'day'>('none');
+  const [activeUploadPicker, setActiveUploadPicker] = useState<'none' | 'trip' | 'spot' | 'day'>('none');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const closeUploadModalAndCleanup = (skipMediaDelete = false) => {
-    if (!skipMediaDelete) {
-      setUploadImagePreviews((prev) => {
-        prev.forEach((p) => {
-          if (p.mediaRef && isMediaRef(p.mediaRef)) {
-            idbDeleteMedia(extractMediaId(p.mediaRef)).catch(() => {});
-          }
-        });
-        return [];
+  const uploadTargetTrip = useMemo(
+    () => editableTrips.find((tr) => tr.id === uploadTargetTripId) || trip,
+    [editableTrips, uploadTargetTripId, trip]
+  );
+
+  const uploadTargetSpots = useMemo(() => {
+    const list: { spot: ItineraryItem; dayNumber: number; date: string }[] = [];
+    (uploadTargetTrip.days || []).forEach((day) => {
+      (day.items || []).forEach((item) => {
+        list.push({ spot: item, dayNumber: day.dayNumber, date: day.date });
       });
-    } else {
-      setUploadImagePreviews([]);
-    }
+    });
+    return list;
+  }, [uploadTargetTrip.days]);
+
+  const suggestedTripMatch = useMemo(
+    () => suggestBestTripForBatch(uploadImagePreviews, uploadTargetTrip, editableTrips),
+    [uploadImagePreviews, uploadTargetTrip, editableTrips]
+  );
+
+  const closeUploadModalAndCleanup = () => {
+    setUploadImagePreviews([]);
     setUploadBatchProgress(null);
+    setSaveUploadProgress(null);
     setUploadLimitWarning(null);
     setUploadCaption('');
     setUploadSpotId('');
+    setUploadTargetTripId(trip.id);
     setUploadGooglePhotosUrl('');
     setIsCustomSpot(false);
     setCustomLocationName('');
@@ -561,16 +623,16 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
 
   const handleTriggerUpload = (spotId?: string, isCustom = false) => {
     if (!canEdit) return;
-    if (requireAuth && !requireAuth(() => {
+    const openUpload = () => {
+      setUploadTargetTripId(trip.id);
       setUploadSpotId(spotId || '');
       setIsCustomSpot(isCustom);
       setShowUploadModal(true);
-    }, lang === 'zh' ? '上傳打卡相片' : 'Upload photo')) {
+    };
+    if (requireAuth && !requireAuth(openUpload, lang === 'zh' ? '上傳打卡相片' : 'Upload photo')) {
       return;
     }
-    setUploadSpotId(spotId || '');
-    setIsCustomSpot(isCustom);
-    setShowUploadModal(true);
+    openUpload();
   };
 
   // Visited-only filter state for itinerary retrospection
@@ -776,6 +838,8 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
     setEditingMemory(mem);
     setEditCaption(rawCaption === titleFallback ? '' : rawCaption);
     setEditLocation(mem.location || mem.spotTitle || '');
+    setEditTargetTripId(trip.id);
+    setEditSpotId(mem.spotId || '');
     setEditDayNumber(mem.dayNumber && trip.days.some((d) => d.dayNumber === mem.dayNumber) ? mem.dayNumber : 'all');
     setEditDate(mem.date || '');
     setEditGoogleUrl(mem.googlePhotosUrl || '');
@@ -785,40 +849,149 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
   const handleSaveEditedMemory = (e: React.FormEvent) => {
     e.preventDefault();
     if (!canEdit || !editingMemory) return;
+    const now = Date.now();
     const safeUrl = sanitizeExternalUrl(editGoogleUrl) || undefined;
-    const nextDayNum = editDayNumber === 'all' ? undefined : Number(editDayNumber);
-    const matchedDay = nextDayNum ? trip.days.find((d) => d.dayNumber === nextDayNum) : undefined;
-    const nextDate = editDate || matchedDay?.date || editingMemory.date;
+    const destTrip = editableTrips.find((tr) => tr.id === editTargetTripId) || trip;
+    const isMovingTrip = destTrip.id !== trip.id;
+
+    const destSpots = (destTrip.days || []).flatMap((d) =>
+      (d.items || []).map((it) => ({ spot: it, dayNumber: d.dayNumber, date: d.date }))
+    );
+    const chosenSpotObj = editSpotId ? destSpots.find((s) => s.spot.id === editSpotId) : undefined;
+    const nextDayNum = chosenSpotObj
+      ? chosenSpotObj.dayNumber
+      : editDayNumber === 'all'
+      ? undefined
+      : Number(editDayNumber);
+    const matchedDay = nextDayNum
+      ? (destTrip.days || []).find((d) => d.dayNumber === nextDayNum)
+      : undefined;
+    const nextDate = editDate || chosenSpotObj?.date || matchedDay?.date || editingMemory.date;
     const nextCaption = editCaption.trim();
-    const nextLocation = editLocation.trim() || editingMemory.location || trip.destination;
+    const nextLocation =
+      editLocation.trim() ||
+      chosenSpotObj?.spot.locationName ||
+      chosenSpotObj?.spot.title ||
+      editingMemory.location ||
+      destTrip.destination;
+    const nextSpotTitle = chosenSpotObj ? chosenSpotObj.spot.title : nextLocation;
 
     const updatedFields: Partial<TripMemoryItem> = {
       caption: nextCaption,
       location: nextLocation,
-      spotTitle: editingMemory.spotId ? editingMemory.spotTitle : nextLocation,
+      spotId: chosenSpotObj?.spot.id,
+      spotTitle: nextSpotTitle,
       dayNumber: nextDayNum,
       date: nextDate,
       googlePhotosUrl: safeUrl,
     };
 
+    if (isMovingTrip) {
+      // 1) Remove memory from source trip (with tombstone so cloud sync will not resurrect it)
+      const sourceDeletedIds: Record<string, number> = { ...(trip.deletedItemIds || {}) };
+      if (!editingMemory.id.startsWith('spot-mem-')) {
+        sourceDeletedIds[editingMemory.id] = now;
+      }
+      const sourceMemories = (trip.memories || []).filter((m) => m.id !== editingMemory.id);
+      const sourceDays = (trip.days || []).map((d) => ({
+        ...d,
+        items: (d.items || []).map((item) => {
+          if (item.id !== editingMemory.spotId) return item;
+          const nextPhotos = (item.memoryPhotos || []).filter((p) => p !== editingMemory.imageUrl);
+          return {
+            ...item,
+            memoryPhotos: nextPhotos.length > 0 ? nextPhotos : undefined,
+          };
+        }),
+      }));
+      onUpdateTrip({
+        ...trip,
+        days: sourceDays,
+        memories: sourceMemories,
+        deletedItemIds: sourceDeletedIds,
+        updatedAt: now,
+      });
+
+      // 2) Add moved memory to destination trip
+      const movedMem: TripMemoryItem = {
+        ...editingMemory,
+        ...updatedFields,
+        id: `mem-move-${now}-${Math.random().toString(36).slice(2, 6)}`,
+      };
+      const destDays = chosenSpotObj
+        ? (destTrip.days || []).map((d) => ({
+            ...d,
+            items: (d.items || []).map((item) => {
+              if (item.id !== chosenSpotObj.spot.id) return item;
+              const existing = item.memoryPhotos || [];
+              const merged = existing.includes(movedMem.imageUrl)
+                ? existing
+                : [...existing, movedMem.imageUrl].slice(0, 3);
+              return {
+                ...item,
+                completed: true,
+                memoryPhotos: merged,
+                memoryNotes: nextCaption || item.memoryNotes,
+                googlePhotosUrl: safeUrl ?? item.googlePhotosUrl,
+              };
+            }),
+          }))
+        : destTrip.days;
+
+      onUpdateTrip({
+        ...destTrip,
+        days: destDays,
+        memories: [movedMem, ...(destTrip.memories || [])],
+        updatedAt: now,
+      });
+
+      if (lightboxMemory?.id === editingMemory.id) {
+        setLightboxMemory(null);
+      }
+      setEditingMemory(null);
+      setToastTone('success');
+      setToastActionTripId(destTrip.id);
+      setToastMessage(`已移至「${destTrip.title}」`);
+      setSaveSuccessToast(true);
+      setTimeout(() => setSaveSuccessToast(false), 4500);
+      return;
+    }
+
+    // Same-trip edit: sync spot linkage cleanly if spotId changed
     const existsInMemories = (trip.memories || []).some((m) => m.id === editingMemory.id);
     const updatedMemories = existsInMemories
       ? (trip.memories || []).map((m) => (m.id === editingMemory.id ? { ...m, ...updatedFields } : m))
-      : [{ ...editingMemory, ...updatedFields, id: `mem-${Date.now()}-${Math.random().toString(36).slice(2, 6)}` }, ...(trip.memories || [])];
+      : [{ ...editingMemory, ...updatedFields, id: `mem-${now}-${Math.random().toString(36).slice(2, 6)}` }, ...(trip.memories || [])];
 
+    const oldSpotId = editingMemory.spotId;
+    const newSpotId = chosenSpotObj?.spot.id;
     let updatedDays = trip.days;
-    if (editingMemory.spotId) {
+    if (oldSpotId || newSpotId) {
       updatedDays = trip.days.map((d) => ({
         ...d,
-        items: d.items.map((item) =>
-          item.id === editingMemory.spotId
-            ? {
-                ...item,
-                memoryNotes: nextCaption,
-                googlePhotosUrl: safeUrl ?? item.googlePhotosUrl,
-              }
-            : item
-        ),
+        items: d.items.map((item) => {
+          if (oldSpotId && item.id === oldSpotId && oldSpotId !== newSpotId) {
+            const remaining = (item.memoryPhotos || []).filter((p) => p !== editingMemory.imageUrl);
+            return {
+              ...item,
+              memoryPhotos: remaining.length > 0 ? remaining : undefined,
+            };
+          }
+          if (newSpotId && item.id === newSpotId) {
+            const existing = item.memoryPhotos || [];
+            const merged = existing.includes(editingMemory.imageUrl)
+              ? existing
+              : [...existing, editingMemory.imageUrl].slice(0, 3);
+            return {
+              ...item,
+              completed: true,
+              memoryPhotos: merged.length > 0 ? merged : undefined,
+              memoryNotes: nextCaption || item.memoryNotes,
+              googlePhotosUrl: safeUrl ?? item.googlePhotosUrl,
+            };
+          }
+          return item;
+        }),
       }));
     }
 
@@ -826,13 +999,15 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
       ...trip,
       days: updatedDays,
       memories: updatedMemories,
-      updatedAt: Date.now(),
+      updatedAt: now,
     });
 
     if (lightboxMemory?.id === editingMemory.id) {
       setLightboxMemory({ ...lightboxMemory, ...updatedFields });
     }
     setEditingMemory(null);
+    setToastTone('success');
+    setToastActionTripId(null);
     setToastMessage('已更新相片資訊');
     setSaveSuccessToast(true);
     setTimeout(() => setSaveSuccessToast(false), 2400);
@@ -920,14 +1095,15 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
     }
   };
 
-  // Shared file ingestion for both <input type="file"> and desktop drag-and-drop
+  // Shared file ingestion for both <input type="file"> and desktop drag-and-drop.
+  // Local-only EXIF extraction & compression: ZERO cloud upload until user confirms Save!
   const processUploadFiles = async (rawFiles: File[]) => {
     const files = rawFiles.filter(
       (f) => f && (f.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|heic|heif|avif)$/i.test(f.name || ''))
     );
     if (files.length === 0) return;
 
-    const matchedSpotObj = !isCustomSpot && uploadSpotId ? allSpots.find((s) => s.spot.id === uploadSpotId) : null;
+    const matchedSpotObj = !isCustomSpot && uploadSpotId ? uploadTargetSpots.find((s) => s.spot.id === uploadSpotId) : null;
     const existingCount = matchedSpotObj?.spot.memoryPhotos?.length || 0;
     const currentNewCount = uploadImagePreviews.length;
     const batchMax = isCustomSpot ? 24 : 3;
@@ -975,24 +1151,31 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
       setUploadBatchProgress({ done: 0, total: filesToProcess.length });
       const processedList: PendingMemoryUpload[] = [];
       const failedNames: string[] = [];
+      let alreadyInTripCount = 0;
+      const existingTargetMems = uploadTargetTrip.memories || [];
 
       for (let i = 0; i < filesToProcess.length; i++) {
         const file = filesToProcess[i];
         try {
-          const processed = await processPhotoWithExif(file, trip.id);
-          processedList.push({
-            mediaRef: processed.mediaRef,
-            takenDate: processed.takenDate,
-            hasExifDate: processed.hasExifDate,
-            lat: processed.lat,
-            lng: processed.lng,
-            hasGps: processed.hasGps,
-            rawFile: processed.rawFile,
-            originalBytes: processed.originalBytes,
-            originalWidth: processed.originalWidth,
-            originalHeight: processed.originalHeight,
-            originalMimeType: processed.originalMimeType,
-          });
+          const prepared = await preparePhotoWithExif(file);
+          if (isDuplicateMemoryPhoto(prepared, existingTargetMems)) {
+            alreadyInTripCount++;
+          } else {
+            processedList.push({
+              id: prepared.id,
+              compressedDataUrl: prepared.compressedDataUrl,
+              takenDate: prepared.takenDate,
+              hasExifDate: prepared.hasExifDate,
+              lat: prepared.lat,
+              lng: prepared.lng,
+              hasGps: prepared.hasGps,
+              rawFile: prepared.rawFile,
+              originalBytes: prepared.originalBytes,
+              originalWidth: prepared.originalWidth,
+              originalHeight: prepared.originalHeight,
+              originalMimeType: prepared.originalMimeType,
+            });
+          }
         } catch (fileErr) {
           console.warn(`Skipped photo "${file.name}":`, fileErr);
           failedNames.push(file.name);
@@ -1000,6 +1183,9 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
         setUploadBatchProgress({ done: i + 1, total: filesToProcess.length });
       }
 
+      if (alreadyInTripCount > 0) {
+        warnings.push(`已略過 ${alreadyInTripCount} 張此旅程中已存在的相同相片`);
+      }
       if (failedNames.length > 0) {
         warnings.push(
           `${failedNames.length} 張相片格式不支援或超過 25MB 已略過（${failedNames.slice(0, 2).join('、')}${failedNames.length > 2 ? '…' : ''}）`
@@ -1038,13 +1224,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
   };
 
   const handleRemovePreview = (index: number) => {
-    setUploadImagePreviews((prev) => {
-      const target = prev[index];
-      if (target?.mediaRef && isMediaRef(target.mediaRef)) {
-        idbDeleteMedia(extractMediaId(target.mediaRef)).catch(() => {});
-      }
-      return prev.filter((_, idx) => idx !== index);
-    });
+    setUploadImagePreviews((prev) => prev.filter((_, idx) => idx !== index));
     setUploadLimitWarning(null);
   };
 
@@ -1137,7 +1317,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
     ).catch(() => {});
   };
 
-  // Submit and save new memories or update Google Photos link
+  // Submit and save new memories (performs deferred Cloudinary/R2 upload ONLY on confirm)
   const handleSaveMemory = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canEdit) return;
@@ -1146,59 +1326,104 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
     const hasGoogleUrl = Boolean(safeGoogleUrl);
     if (!hasNewPhotos && !hasGoogleUrl && !uploadCaption.trim()) return;
 
+    const targetTrip = uploadTargetTrip;
+    const targetSpots = uploadTargetSpots;
     const isCustom = isCustomSpot || !uploadSpotId;
-    const matchedSpotObj = !isCustom ? allSpots.find((s) => s.spot.id === uploadSpotId) : null;
+    const matchedSpotObj = !isCustom ? targetSpots.find((s) => s.spot.id === uploadSpotId) : null;
 
     const chosenDayNum = !isCustom
       ? matchedSpotObj?.dayNumber
-      : (customDayNumber !== 'all' ? Number(customDayNumber) : undefined);
+      : customDayNumber !== 'all'
+      ? Number(customDayNumber)
+      : undefined;
 
     const chosenDate = !isCustom
       ? matchedSpotObj?.date
-      : (customDate || (chosenDayNum ? trip.days.find((d) => d.dayNumber === chosenDayNum)?.date : undefined));
-
-    const finalTitle = isCustom
-      ? (customLocationName.trim() || '未指定景點')
-      : (matchedSpotObj?.spot.title || '行程景點');
-
-    const finalLocation = isCustom
-      ? (customLocationName.trim() || trip.destination)
-      : (matchedSpotObj?.spot.locationName || matchedSpotObj?.spot.title || trip.destination);
+      : customDate || (chosenDayNum ? (targetTrip.days || []).find((d) => d.dayNumber === chosenDayNum)?.date : undefined);
 
     const now = Date.now();
-    let updatedMemories = [...(trip.memories || [])];
-    let nextDriveFolderId = trip.driveFolderId;
+    let updatedMemories = [...(targetTrip.memories || [])];
+    let nextDriveFolderId = targetTrip.driveFolderId;
 
-    let didSave = false;
     let driveUploadedCount = 0;
     let driveAttemptedCount = 0;
     let driveFailedCount = 0;
+    let externalUploadedCount = 0;
+    let firstExternalError: string | undefined;
+    const autoLinkedSpotPhotos = new Map<string, string[]>();
+
     setIsSavingMemory(true);
     try {
-      let createdMemoryEntries: Array<{ idx: number; memId: string }> = [];
-      if (hasNewPhotos) {
-        const newMemories: TripMemoryItem[] = uploadImagePreviews.map((preview, idx) => {
-          const photoDate = isCustom
-            ? (customDate || preview.takenDate || chosenDate)
-            : chosenDate;
-          const matchedDayByDate =
-            !isCustom
-              ? chosenDayNum
-              : chosenDayNum ?? (photoDate ? trip.days.find((d) => d.date === photoDate)?.dayNumber : undefined);
-          const memId = `mem-${now}-${idx}-${Math.random().toString(36).slice(2, 7)}`;
-          createdMemoryEntries.push({ idx, memId });
+      const createdMemoryEntries: Array<{ idx: number; memId: string; uploadedToExternal: boolean }> = [];
+      const storedRefsForExplicitSpot: string[] = [];
 
-          return {
+      if (hasNewPhotos) {
+        const hostReady = isExternalCloudImageHostReady(imageHostConfig);
+        const progressLabel = hostReady
+          ? imageHostConfig.provider === 'cloudinary'
+            ? '上傳原圖'
+            : '上傳'
+          : '儲存';
+        setSaveUploadProgress({ done: 0, total: uploadImagePreviews.length, label: progressLabel });
+
+        const newMemories: TripMemoryItem[] = [];
+        for (let idx = 0; idx < uploadImagePreviews.length; idx++) {
+          const preview = uploadImagePreviews[idx];
+          const stored = await storePhotoWithOriginalDetailed(
+            targetTrip.id,
+            preview.rawFile,
+            preview.compressedDataUrl
+          );
+          if (stored.uploadedToExternal) {
+            externalUploadedCount++;
+          } else if (stored.externalError && !firstExternalError) {
+            firstExternalError = stored.externalError;
+          }
+          setSaveUploadProgress({ done: idx + 1, total: uploadImagePreviews.length, label: progressLabel });
+
+          const photoMatch = matchPhotoToTrip(preview, targetTrip);
+          const photoDate = isCustom
+            ? customDate || (preview.hasExifDate ? preview.takenDate : undefined) || chosenDate || photoMatch.matchedDayDate
+            : chosenDate;
+          const matchedDayByDate = !isCustom
+            ? chosenDayNum
+            : chosenDayNum ?? photoMatch.matchedDayNumber;
+
+          const smartLabels = resolveSmartMemoryLabels({
+            isCustom,
+            customLocationName,
+            explicitSpot: matchedSpotObj?.spot,
+            autoMatchedSpot: isCustom ? photoMatch.matchedSpot : undefined,
+            matchedDayTheme:
+              (matchedDayByDate
+                ? (targetTrip.days || []).find((d) => d.dayNumber === matchedDayByDate)?.theme?.trim()
+                : undefined) || photoMatch.matchedDayTheme,
+            tripDestination: targetTrip.destination,
+            tripTitle: targetTrip.title,
+          });
+
+          const memId = `mem-${now}-${idx}-${Math.random().toString(36).slice(2, 7)}`;
+          createdMemoryEntries.push({ idx, memId, uploadedToExternal: stored.uploadedToExternal });
+          storedRefsForExplicitSpot.push(stored.ref);
+
+          // If GPS auto-matched an itinerary spot during custom batch upload, also link photo to that spot if space permits
+          if (isCustom && smartLabels.spotId) {
+            const list = autoLinkedSpotPhotos.get(smartLabels.spotId) || [];
+            list.push(stored.ref);
+            autoLinkedSpotPhotos.set(smartLabels.spotId, list);
+          }
+
+          newMemories.push({
             id: memId,
-            imageUrl: preview.mediaRef,
-            caption: uploadCaption.trim() || finalTitle,
-            spotId: !isCustom ? uploadSpotId : undefined,
-            spotTitle: finalTitle,
+            imageUrl: stored.ref,
+            caption: uploadCaption.trim(),
+            spotId: smartLabels.spotId,
+            spotTitle: smartLabels.spotTitle,
             dayNumber: matchedDayByDate,
             date: photoDate,
             lat: preview.lat,
             lng: preview.lng,
-            location: finalLocation,
+            location: smartLabels.location,
             googlePhotosUrl: safeGoogleUrl || undefined,
             driveFolderId: nextDriveFolderId,
             originalBytes: preview.originalBytes,
@@ -1206,11 +1431,18 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
             originalHeight: preview.originalHeight,
             originalMimeType: preview.originalMimeType,
             createdAt: now + idx * 50,
-          };
-        });
+          });
+        }
+        setSaveUploadProgress(null);
         updatedMemories = [...newMemories, ...updatedMemories];
       } else if (!isCustom && uploadSpotId) {
-        // User updated caption or Google Photos link on an existing itinerary spot (no new files)
+        const smartLabels = resolveSmartMemoryLabels({
+          isCustom: false,
+          customLocationName: '',
+          explicitSpot: matchedSpotObj?.spot,
+          tripDestination: targetTrip.destination,
+          tripTitle: targetTrip.title,
+        });
         const spotMems = updatedMemories.filter((m) => m.spotId === uploadSpotId);
         if (spotMems.length > 0) {
           updatedMemories = updatedMemories.map((m) =>
@@ -1226,41 +1458,46 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
           updatedMemories.unshift({
             id: `mem-gphoto-${now}`,
             imageUrl: safeGoogleUrl,
-            caption: uploadCaption.trim() || finalTitle,
+            caption: uploadCaption.trim(),
             spotId: uploadSpotId,
-            spotTitle: finalTitle,
+            spotTitle: smartLabels.spotTitle,
             dayNumber: chosenDayNum,
             date: chosenDate,
-            location: finalLocation,
+            location: smartLabels.location,
             googlePhotosUrl: safeGoogleUrl,
             createdAt: now,
           });
         }
       } else if (hasGoogleUrl && safeGoogleUrl && isLikelyDirectImageUrl(safeGoogleUrl)) {
-        // Custom snap with direct image URL
+        const smartLabels = resolveSmartMemoryLabels({
+          isCustom: true,
+          customLocationName,
+          tripDestination: targetTrip.destination,
+          tripTitle: targetTrip.title,
+        });
         updatedMemories.unshift({
           id: `mem-custom-gphoto-${now}`,
           imageUrl: safeGoogleUrl,
-          caption: uploadCaption.trim() || finalTitle,
+          caption: uploadCaption.trim(),
           dayNumber: chosenDayNum,
           date: chosenDate,
-          location: finalLocation,
+          location: smartLabels.location,
+          spotTitle: smartLabels.spotTitle,
           googlePhotosUrl: safeGoogleUrl,
           createdAt: now,
         });
       }
 
-      // Also update spot in trip.days if not custom
-      let updatedDays = trip.days;
-      if (!isCustom && uploadSpotId) {
-        updatedDays = trip.days.map((d) => ({
+      // Sync spot.memoryPhotos for explicitly selected spot or GPS-auto-matched spots
+      let updatedDays = targetTrip.days;
+      if ((!isCustom && uploadSpotId) || autoLinkedSpotPhotos.size > 0) {
+        updatedDays = (targetTrip.days || []).map((d) => ({
           ...d,
-          items: d.items.map((item) => {
-            if (item.id === uploadSpotId) {
+          items: (d.items || []).map((item) => {
+            if (!isCustom && item.id === uploadSpotId) {
               const existing = item.memoryPhotos || [];
-              const newMediaRefs = uploadImagePreviews.map((p) => p.mediaRef);
               const merged = hasNewPhotos
-                ? [...existing, ...newMediaRefs].slice(0, 3)
+                ? [...existing, ...storedRefsForExplicitSpot].slice(0, 3)
                 : existing;
               return {
                 ...item,
@@ -1270,14 +1507,24 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                 googlePhotosUrl: safeGoogleUrl || item.googlePhotosUrl || undefined,
               };
             }
+            const autoRefs = autoLinkedSpotPhotos.get(item.id);
+            if (autoRefs && autoRefs.length > 0) {
+              const existing = item.memoryPhotos || [];
+              const merged = [...existing, ...autoRefs].slice(0, 3);
+              return {
+                ...item,
+                completed: true,
+                memoryPhotos: merged.length > 0 ? merged : undefined,
+              };
+            }
             return item;
           }),
         }));
       }
 
       // Backfill centroid destinationLat / destinationLng if missing and uploaded photos have GPS
-      let nextDestLat = trip.destinationLat;
-      let nextDestLng = trip.destinationLng;
+      let nextDestLat = targetTrip.destinationLat;
+      let nextDestLng = targetTrip.destinationLng;
       if ((typeof nextDestLat !== 'number' || typeof nextDestLng !== 'number') && hasNewPhotos) {
         const gpsList = uploadImagePreviews.filter(
           (p) => typeof p.lat === 'number' && typeof p.lng === 'number'
@@ -1292,9 +1539,9 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
         }
       }
 
-      // 1) Persist compressed media:// memories immediately (optimistic local save so uploads never lose photos)
+      // 1) Persist memories immediately
       const baseSavedTrip: Trip = {
-        ...trip,
+        ...targetTrip,
         days: updatedDays,
         memories: updatedMemories,
         destinationLat: nextDestLat,
@@ -1303,12 +1550,13 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
         updatedAt: Date.now(),
       };
       await onUpdateTrip(baseSavedTrip);
-      didSave = true;
 
-      // 2) Sequentially back up originals to Google Drive if connected (with 1 auto-reauth retry on token expiry)
+      // 2) Back up originals to Google Drive ONLY for photos not already hosted on an external HD CDN (avoids double upload!)
       if (hasNewPhotos) {
         let driveToken = getDriveAccessToken();
-        const rawEntries = createdMemoryEntries.filter((entry) => Boolean(uploadImagePreviews[entry.idx]?.rawFile));
+        const rawEntries = createdMemoryEntries.filter(
+          (entry) => !entry.uploadedToExternal && Boolean(uploadImagePreviews[entry.idx]?.rawFile)
+        );
         if (driveToken && rawEntries.length > 0) {
           driveAttemptedCount = rawEntries.length;
           setDriveUploadProgress({ done: 0, total: rawEntries.length });
@@ -1325,8 +1573,8 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
               const runUpload = (tokenToUse: string) =>
                 uploadOriginalPhotoToDrive(preview.rawFile!, {
                   token: tokenToUse,
-                  tripId: trip.id,
-                  tripTitle: trip.title,
+                  tripId: targetTrip.id,
+                  tripTitle: targetTrip.title,
                   existingFolderId: nextDriveFolderId,
                   takenDate: isCustom
                     ? customDate || preview.takenDate || chosenDate
@@ -1395,30 +1643,59 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
         }
       }
 
-      if (driveAttemptedCount > 0 && driveFailedCount > 0) {
+      const savedToDifferentTrip = targetTrip.id !== trip.id;
+      setToastActionTripId(savedToDifferentTrip ? targetTrip.id : null);
+
+      if (firstExternalError) {
+        setToastTone('warning');
+        setToastMessage(`${firstExternalError}（已暫存於本機 2K）`);
+      } else if (externalUploadedCount > 0) {
+        setToastTone('success');
+        const hostName = imageHostConfig.provider === 'cloudinary' ? 'Cloudinary' : '雲端圖床';
+        setToastMessage(
+          savedToDifferentTrip
+            ? `已上傳 ${externalUploadedCount} 張原圖至「${targetTrip.title}」（${hostName}）`
+            : `已上傳 ${externalUploadedCount} 張原圖至 ${hostName}`
+        );
+      } else if (driveAttemptedCount > 0 && driveFailedCount > 0) {
+        setToastTone('warning');
         setToastMessage(
           `已儲存，Drive 原圖完成 ${driveUploadedCount}/${driveAttemptedCount} 張（${driveFailedCount} 張待重試）`
         );
       } else if (driveAttemptedCount > 0 && driveUploadedCount === driveAttemptedCount) {
-        setToastMessage('相片與 Drive 原圖已備份');
+        setToastTone('success');
+        setToastMessage(
+          savedToDifferentTrip
+            ? `已儲存至「${targetTrip.title}」並備份 Drive 原圖`
+            : '相片與 Drive 原圖已備份'
+        );
+      } else if (savedToDifferentTrip) {
+        setToastTone('success');
+        setToastMessage(`已儲存至「${targetTrip.title}」`);
       } else if (auth.currentUser && isOnline) {
+        setToastTone('success');
         setToastMessage('已儲存，同步中');
       } else if (auth.currentUser && !isOnline) {
+        setToastTone('success');
         setToastMessage('已存於本機，連線後同步');
       } else {
+        setToastTone('success');
         setToastMessage('已存於本機，登入可跨裝置同步');
       }
       setSaveSuccessToast(true);
-      setTimeout(() => setSaveSuccessToast(false), 3800);
+      setTimeout(() => setSaveSuccessToast(false), firstExternalError || savedToDifferentTrip ? 5500 : 3800);
     } catch (err) {
       console.error('Failed to save memory:', err);
+      setToastTone('warning');
+      setToastActionTripId(null);
       setToastMessage('儲存失敗，請確認後重試');
       setSaveSuccessToast(true);
       setTimeout(() => setSaveSuccessToast(false), 3500);
     } finally {
       setIsSavingMemory(false);
+      setSaveUploadProgress(null);
       setDriveUploadProgress(null);
-      closeUploadModalAndCleanup(didSave);
+      closeUploadModalAndCleanup();
     }
   };
 
@@ -1753,18 +2030,45 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
 
       {/* Global Cloud/Local Save Toast */}
       {saveSuccessToast && (
-        <div className="p-3 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 font-medium text-xs flex items-center justify-between gap-2 shadow-lg animate-in fade-in slide-in-from-top duration-200">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400 dark:text-emerald-600 shrink-0" />
-            <span>{toastMessage}</span>
+        <div
+          className={`p-3 rounded-xl font-medium text-xs flex items-center justify-between gap-2 shadow-lg animate-in fade-in slide-in-from-top duration-200 ${
+            toastTone === 'warning'
+              ? 'bg-amber-950 text-amber-100 border border-amber-800/70'
+              : 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950'
+          }`}
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            {toastTone === 'warning' ? (
+              <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+            ) : (
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 dark:text-emerald-600 shrink-0" />
+            )}
+            <span className="leading-snug">{toastMessage}</span>
           </div>
-          <button
-            type="button"
-            onClick={() => setSaveSuccessToast(false)}
-            className="text-zinc-400 hover:text-white dark:hover:text-zinc-900 p-1 rounded-lg cursor-pointer"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {toastActionTripId && onSelectTrip && (
+              <button
+                type="button"
+                onClick={() => {
+                  const target = toastActionTripId;
+                  setSaveSuccessToast(false);
+                  setToastActionTripId(null);
+                  onSelectTrip(target);
+                }}
+                className="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 dark:bg-black/10 dark:hover:bg-black/20 font-semibold text-[11px] inline-flex items-center gap-1 cursor-pointer transition"
+              >
+                <span>前往查看</span>
+                <ArrowRight className="w-3 h-3" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setSaveSuccessToast(false)}
+              className="opacity-70 hover:opacity-100 p-1 rounded-lg cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
       )}
 
@@ -2679,7 +2983,9 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
             }}
             rightLabel={
               isSavingMemory
-                ? driveUploadProgress
+                ? saveUploadProgress
+                  ? `${saveUploadProgress.label} ${saveUploadProgress.done}/${saveUploadProgress.total}`
+                  : driveUploadProgress
                   ? `Drive ${driveUploadProgress.done}/${driveUploadProgress.total}`
                   : '儲存中...'
                 : '儲存'
@@ -2716,8 +3022,9 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                 {/* Existing Spot Photos Management */}
                 {!isCustomSpot &&
                   uploadSpotId &&
+                  uploadTargetTrip.id === trip.id &&
                   (() => {
-                    const currentSpot = allSpots.find((s) => s.spot.id === uploadSpotId)?.spot;
+                    const currentSpot = uploadTargetSpots.find((s) => s.spot.id === uploadSpotId)?.spot;
                     const existingPhotos = currentSpot?.memoryPhotos || [];
                     if (existingPhotos.length === 0) return null;
                     return (
@@ -2791,47 +3098,88 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                   </div>
                 )}
 
+                {/* Smart Cross-Trip Mismatch Suggestion Banner */}
+                {suggestedTripMatch && (
+                  <div className="p-3 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-zinc-800 dark:text-zinc-100 text-[11px] flex items-center justify-between gap-2.5">
+                    <div className="flex items-start gap-2 min-w-0">
+                      <Compass className="w-3.5 h-3.5 text-zinc-600 dark:text-zinc-300 shrink-0 mt-0.5" />
+                      <span className="leading-relaxed">
+                        這批相片拍攝{suggestedTripMatch.reason === 'date' ? '日期' : '位置'}符合「
+                        <strong className="font-semibold">{suggestedTripMatch.trip.title}</strong>」
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUploadTargetTripId(suggestedTripMatch.trip.id);
+                        setUploadSpotId('');
+                        setCustomDayNumber('all');
+                        setActiveUploadPicker('none');
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 font-semibold text-[11px] shrink-0 cursor-pointer transition"
+                    >
+                      改存至此旅程
+                    </button>
+                  </div>
+                )}
+
                 {/* Previews Grid or Upload Dropzone */}
                 {uploadImagePreviews.length > 0 ? (
                   <div className="space-y-2.5">
                     <div className="grid grid-cols-3 gap-2 max-h-64 overflow-y-auto pr-0.5">
-                      {uploadImagePreviews.map((preview, idx) => (
-                        <div
-                          key={idx}
-                          className="relative aspect-square rounded-2xl overflow-hidden border-2 border-teal-600 shadow-xs group"
-                        >
-                          <MediaImage
-                            tripId={trip.id}
-                            ownerId={trip.ownerId}
-                            collabId={trip.collabId}
-                            src={preview.mediaRef}
-                            alt={`預覽 ${idx + 1}`}
-                            className="w-full h-full object-cover"
-                          />
-                          <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-teal-700/90 text-[9px] text-white font-bold font-mono tabular-nums">
-                            #{idx + 1}
-                          </span>
-                          {(preview.hasGps || preview.hasExifDate) && (
-                            <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded-md bg-slate-900/75 text-[9px] text-white font-mono tabular-nums flex items-center gap-1 backdrop-blur-xs">
-                              {preview.hasGps && <MapPin className="w-2.5 h-2.5 text-teal-300 shrink-0" />}
-                              <span>{preview.takenDate.slice(5)}</span>
-                            </span>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => handleRemovePreview(idx)}
-                            className="absolute top-1 right-1 w-9 h-9 sm:w-7 sm:h-7 flex items-center justify-center rounded-full bg-slate-900/80 text-white hover:bg-rose-600 transition shadow-sm cursor-pointer"
-                            title="移除此張"
+                      {uploadImagePreviews.map((preview, idx) => {
+                        const matchInfo = isCustomSpot ? matchPhotoToTrip(preview, uploadTargetTrip) : null;
+                        const badgeText = matchInfo?.matchedSpot
+                          ? `D${matchInfo.matchedDayNumber || ''}·${matchInfo.matchedSpot.title}`
+                          : matchInfo?.matchedDayNumber
+                          ? `D${matchInfo.matchedDayNumber} · ${preview.takenDate.slice(5)}`
+                          : preview.hasExifDate
+                          ? preview.takenDate.slice(5)
+                          : '';
+                        return (
+                          <div
+                            key={preview.id}
+                            className="relative aspect-square rounded-xl overflow-hidden border border-zinc-300 dark:border-zinc-700 group bg-zinc-100 dark:bg-zinc-900"
                           >
-                            <X className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      ))}
+                            <img
+                              src={preview.compressedDataUrl}
+                              alt={`預覽 ${idx + 1}`}
+                              className="w-full h-full object-cover"
+                            />
+                            <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-zinc-950/80 text-[9px] text-white font-semibold font-mono tabular-nums">
+                              #{idx + 1}
+                            </span>
+                            {badgeText && (
+                              <span
+                                className={`absolute bottom-1 left-1 right-1 px-1.5 py-0.5 rounded-md text-[9px] font-mono tabular-nums flex items-center gap-1 truncate ${
+                                  matchInfo?.dateOutsideTrip
+                                    ? 'bg-amber-950/90 text-amber-200'
+                                    : 'bg-zinc-950/80 text-white'
+                                }`}
+                                title={badgeText}
+                              >
+                                {(preview.hasGps || matchInfo?.matchedSpot) && (
+                                  <MapPin className="w-2.5 h-2.5 shrink-0 opacity-80" />
+                                )}
+                                <span className="truncate">{badgeText}</span>
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => handleRemovePreview(idx)}
+                              className="absolute top-1 right-1 w-8 h-8 sm:w-6 sm:h-6 flex items-center justify-center rounded-full bg-zinc-950/80 text-white hover:bg-rose-600 transition cursor-pointer"
+                              title="移除此張"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        );
+                      })}
 
                       {(() => {
                         const curSpot =
                           !isCustomSpot && uploadSpotId
-                            ? allSpots.find((s) => s.spot.id === uploadSpotId)?.spot
+                            ? uploadTargetSpots.find((s) => s.spot.id === uploadSpotId)?.spot
                             : null;
                         const existingCount = curSpot?.memoryPhotos?.length || 0;
                         const cap = isCustomSpot ? 24 : 3;
@@ -2844,16 +3192,16 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                             >
                               {isProcessingImage && uploadBatchProgress ? (
                                 <>
-                                  <Loader2 className="w-5 h-5 text-teal-600 animate-spin mb-1" />
-                                  <span className="text-[10px] font-bold font-mono tabular-nums text-teal-700 dark:text-teal-300">
+                                  <Loader2 className="w-5 h-5 text-zinc-600 dark:text-zinc-300 animate-spin mb-1" />
+                                  <span className="text-[10px] font-semibold font-mono tabular-nums text-zinc-700 dark:text-zinc-300">
                                     {uploadBatchProgress.done}/{uploadBatchProgress.total}
                                   </span>
                                 </>
                               ) : (
                                 <>
-                                  <Plus className="w-5 h-5 text-teal-600 mb-1" />
-                                  <span className="text-[10px] font-bold text-teal-700 dark:text-teal-300">
-                                    ＋加照片
+                                  <Plus className="w-5 h-5 text-zinc-500 dark:text-zinc-400 mb-1" />
+                                  <span className="text-[10px] font-semibold text-zinc-600 dark:text-zinc-300">
+                                    新增相片
                                   </span>
                                 </>
                               )}
@@ -2864,6 +3212,30 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                       })()}
                     </div>
 
+                    {/* Auto-match Summary Strip (helps user verify EXIF day & GPS spot matching before Save) */}
+                    {isCustomSpot && (() => {
+                      const matches = uploadImagePreviews.map((p) => matchPhotoToTrip(p, uploadTargetTrip));
+                      const spotMatched = matches.filter((m) => Boolean(m.matchedSpot)).length;
+                      const dayMatched = matches.filter((m) => Boolean(m.matchedDayNumber)).length;
+                      const outsideCount = matches.filter((m) => m.dateOutsideTrip).length;
+                      if (spotMatched === 0 && dayMatched === 0 && outsideCount === 0) return null;
+                      return (
+                        <div className="text-[11px] text-zinc-500 dark:text-zinc-400 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                          {dayMatched > 0 && (
+                            <span>自動歸類 {dayMatched}/{uploadImagePreviews.length} 張至對應天數</span>
+                          )}
+                          {spotMatched > 0 && (
+                            <span>· GPS 自動匹配 {spotMatched} 處景點</span>
+                          )}
+                          {outsideCount > 0 && (
+                            <span className="text-amber-600 dark:text-amber-400">
+                              · {outsideCount} 張日期超出「{uploadTargetTrip.title}」
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })()}
+
                     <div className="flex items-center justify-between text-[11px]">
                       <button
                         type="button"
@@ -2872,13 +3244,13 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                           if (isProcessingImage) return true;
                           const curSpot =
                             !isCustomSpot && uploadSpotId
-                              ? allSpots.find((s) => s.spot.id === uploadSpotId)?.spot
+                              ? uploadTargetSpots.find((s) => s.spot.id === uploadSpotId)?.spot
                               : null;
                           const existingCount = curSpot?.memoryPhotos?.length || 0;
                           const cap = isCustomSpot ? 24 : 3;
                           return (isCustomSpot ? 0 : existingCount) + uploadImagePreviews.length >= cap;
                         })()}
-                        className="min-h-[36px] text-teal-700 dark:text-teal-400 font-bold hover:underline disabled:opacity-40 disabled:hover:no-underline cursor-pointer"
+                        className="min-h-[36px] text-zinc-800 dark:text-zinc-200 font-semibold hover:underline disabled:opacity-40 disabled:hover:no-underline cursor-pointer"
                       >
                         {isProcessingImage && uploadBatchProgress
                           ? `正在讀取拍攝日期與 GPS (${uploadBatchProgress.done}/${uploadBatchProgress.total})...`
@@ -2887,17 +3259,10 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                       <button
                         type="button"
                         onClick={() => {
-                          setUploadImagePreviews((prev) => {
-                            prev.forEach((p) => {
-                              if (p.mediaRef && isMediaRef(p.mediaRef)) {
-                                idbDeleteMedia(extractMediaId(p.mediaRef)).catch(() => {});
-                              }
-                            });
-                            return [];
-                          });
+                          setUploadImagePreviews([]);
                           setUploadLimitWarning(null);
                         }}
-                        className="min-h-[36px] text-rose-600 font-semibold hover:underline cursor-pointer"
+                        className="min-h-[36px] text-rose-600 dark:text-rose-400 font-semibold hover:underline cursor-pointer"
                       >
                         清空已選
                       </button>
@@ -2907,7 +3272,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                   (() => {
                     const curSpot =
                       !isCustomSpot && uploadSpotId
-                        ? allSpots.find((s) => s.spot.id === uploadSpotId)?.spot
+                        ? uploadTargetSpots.find((s) => s.spot.id === uploadSpotId)?.spot
                         : null;
                     const existingCount = curSpot?.memoryPhotos?.length || 0;
                     if (!isCustomSpot && uploadSpotId && existingCount >= 3) {
@@ -2970,25 +3335,45 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
 
             {/* Association Mode & Spot/Day Selection Group */}
             <IosInsetGroup header="時間與地點">
+              {editableTrips.length > 1 && (
+                <IosDisclosureRow
+                  label="目標旅程"
+                  value={uploadTargetTrip.title}
+                  valueAccent={uploadTargetTrip.id !== trip.id}
+                  expanded={activeUploadPicker === 'trip'}
+                  onToggle={() => setActiveUploadPicker((prev) => (prev === 'trip' ? 'none' : 'trip'))}
+                >
+                  <div className="max-h-48 overflow-y-auto divide-y divide-zinc-200/70 dark:divide-zinc-800">
+                    {editableTrips.map((tr) => (
+                      <IosCheckmarkRow
+                        key={tr.id}
+                        label={tr.title}
+                        subtitle={`${tr.destination} · ${formatDateSlash(tr.startDate)}`}
+                        selected={uploadTargetTrip.id === tr.id}
+                        onSelect={() => {
+                          setUploadTargetTripId(tr.id);
+                          setUploadSpotId('');
+                          setCustomDayNumber('all');
+                          setActiveUploadPicker('none');
+                        }}
+                      />
+                    ))}
+                  </div>
+                </IosDisclosureRow>
+              )}
+
               {/* iOS Segmented Mode Switcher */}
               <div className="px-3.5 py-2.5">
-                <div className="grid grid-cols-2 p-1 rounded-xl bg-[#F4F4F5] dark:bg-slate-900 gap-1">
+                <div className="grid grid-cols-2 p-1 rounded-xl bg-zinc-100 dark:bg-zinc-900 gap-1">
                   <button
                     type="button"
                     onClick={() => {
                       setIsCustomSpot(false);
                       setActiveUploadPicker('none');
-                      const matched = uploadSpotId ? allSpots.find((s) => s.spot.id === uploadSpotId) : null;
+                      const matched = uploadSpotId ? uploadTargetSpots.find((s) => s.spot.id === uploadSpotId) : null;
                       const existingCount = matched?.spot.memoryPhotos?.length || 0;
                       const maxAllowed = Math.max(0, 3 - existingCount);
                       if (uploadImagePreviews.length > maxAllowed) {
-                        const dropped = uploadImagePreviews.slice(maxAllowed);
-                        dropped.forEach((p) => {
-                          if (isMediaRef(p.mediaRef)) {
-                            const mid = extractMediaId(p.mediaRef);
-                            if (mid) idbDeleteMedia(mid).catch(() => {});
-                          }
-                        });
                         setUploadImagePreviews((prev) => prev.slice(0, maxAllowed));
                         setUploadLimitWarning(
                           `單一行程景點最多保留 3 張相片，已保留前 ${maxAllowed} 張（大量相片請改用「自訂地點」）。`
@@ -3028,14 +3413,14 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                   label="對應行程景點"
                   value={(() => {
                     if (!uploadSpotId) return '不指定景點';
-                    const matched = allSpots.find((s) => s.spot.id === uploadSpotId);
+                    const matched = uploadTargetSpots.find((s) => s.spot.id === uploadSpotId);
                     return matched ? `Day ${matched.dayNumber} · ${matched.spot.title}` : '不指定景點';
                   })()}
                   valueAccent={Boolean(uploadSpotId)}
                   expanded={activeUploadPicker === 'spot'}
                   onToggle={() => setActiveUploadPicker((prev) => (prev === 'spot' ? 'none' : 'spot'))}
                 >
-                  <div className="max-h-56 overflow-y-auto divide-y divide-[#E4E4E7]/65 dark:divide-slate-800/70">
+                  <div className="max-h-56 overflow-y-auto divide-y divide-zinc-200/70 dark:divide-zinc-800">
                     <IosCheckmarkRow
                       label="不指定景點"
                       selected={!uploadSpotId}
@@ -3044,7 +3429,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                         setActiveUploadPicker('none');
                       }}
                     />
-                    {allSpots.map((item) => (
+                    {uploadTargetSpots.map((item) => (
                       <IosCheckmarkRow
                         key={item.spot.id}
                         label={item.spot.title}
@@ -3063,17 +3448,17 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                   <div className="px-4 py-2.5 flex items-center justify-between gap-3 min-h-[48px]">
                     <label
                       htmlFor="mem-custom-loc"
-                      className="text-xs font-semibold text-slate-600 dark:text-slate-400 shrink-0"
+                      className="text-xs font-semibold text-zinc-600 dark:text-zinc-400 shrink-0"
                     >
-                      拍攝地點 *
+                      拍攝地點
                     </label>
                     <input
                       id="mem-custom-loc"
                       type="text"
                       value={customLocationName}
                       onChange={(e) => setCustomLocationName(e.target.value)}
-                      placeholder="例：街角咖啡店、道地拉麵攤..."
-                      className="flex-1 min-w-0 text-right bg-transparent text-[16px] sm:text-xs font-medium text-slate-900 dark:text-white outline-none placeholder:text-slate-400"
+                      placeholder="留空將自動依 GPS 匹配景點"
+                      className="flex-1 min-w-0 text-right bg-transparent text-[16px] sm:text-xs font-medium text-zinc-900 dark:text-white outline-none placeholder:text-zinc-400"
                     />
                   </div>
 
@@ -3081,7 +3466,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                     label="歸屬日程天數"
                     value={(() => {
                       if (customDayNumber === 'all') return '自動依照片日期 / 全行程';
-                      const matchedDay = trip.days.find((d) => d.dayNumber === customDayNumber);
+                      const matchedDay = (uploadTargetTrip.days || []).find((d) => d.dayNumber === customDayNumber);
                       return matchedDay
                         ? `Day ${matchedDay.dayNumber} (${formatMonthDaySlash(matchedDay.date)})`
                         : `Day ${customDayNumber}`;
@@ -3090,7 +3475,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                     expanded={activeUploadPicker === 'day'}
                     onToggle={() => setActiveUploadPicker((prev) => (prev === 'day' ? 'none' : 'day'))}
                   >
-                    <div className="max-h-52 overflow-y-auto divide-y divide-[#E4E4E7]/65 dark:divide-slate-800/70">
+                    <div className="max-h-52 overflow-y-auto divide-y divide-zinc-200/70 dark:divide-zinc-800">
                       <IosCheckmarkRow
                         label="自動依照片日期 / 全行程"
                         subtitle="多天批次上傳時自動對應行程天數"
@@ -3100,7 +3485,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                           setActiveUploadPicker('none');
                         }}
                       />
-                      {trip.days.map((d) => (
+                      {(uploadTargetTrip.days || []).map((d) => (
                         <IosCheckmarkRow
                           key={d.dayNumber}
                           label={`Day ${d.dayNumber} (${formatMonthDaySlash(d.date)})`}
@@ -3183,49 +3568,58 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                 />
               </div>
             </IosInsetGroup>
-            {/* Quiet Footer Cloud & Drive Row */}
-            <div className="px-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500 dark:text-zinc-400">
-              <div className="flex items-center gap-1.5 min-w-0">
-                <HardDrive className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">
-                  {!currentUser
-                    ? '本機模式（原圖保存於本機）'
-                    : driveConnected
-                      ? 'Google Drive 已連線 · 保留原圖'
-                      : '雲端同步 2K · 本機保留原圖'}
-                </span>
-              </div>
-              {!currentUser ? (
-                <button
-                  type="button"
-                  onClick={loginWithGoogle}
-                  className="text-zinc-800 dark:text-zinc-200 font-semibold hover:underline cursor-pointer shrink-0"
-                >
-                  登入備份
-                </button>
-              ) : !driveConnected ? (
-                <button
-                  type="button"
-                  disabled={isConnectingDrive}
-                  onClick={async () => {
-                    setIsConnectingDrive(true);
-                    try {
-                      const token = await connectGoogleDrive();
-                      const ok = Boolean(token) || hasDriveAccessToken();
-                      setDriveConnected(ok);
-                      if (!ok) {
-                        setUploadLimitWarning('Google Drive 未完成授權，原圖將保留於本機。');
-                      }
-                    } finally {
-                      setIsConnectingDrive(false);
-                    }
-                  }}
-                  className="text-zinc-800 dark:text-zinc-200 font-semibold hover:underline cursor-pointer shrink-0 disabled:opacity-50"
-                >
-                  {isConnectingDrive ? '授權中...' : '連線 Drive 原圖'}
-                </button>
-              ) : null}
-            </div>
+            {/* Honest Storage Destination Footer */}
+            {(() => {
+              const externalHostActive = isExternalCloudImageHostReady(imageHostConfig);
+              return (
+                <div className="px-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500 dark:text-zinc-400">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <HardDrive className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">
+                      {externalHostActive
+                        ? imageHostConfig.provider === 'cloudinary'
+                          ? 'Cloudinary 原圖託管 · 跨裝置原畫質'
+                          : 'Cloudflare R2 原圖託管 · 跨裝置原畫質'
+                        : !currentUser
+                        ? '本機模式（原圖保存於本機）'
+                        : driveConnected
+                        ? 'Google Drive 已連線 · 保留原圖'
+                        : '雲端同步 2K · 本機保留原圖'}
+                    </span>
+                  </div>
+                  {!externalHostActive && !currentUser ? (
+                    <button
+                      type="button"
+                      onClick={loginWithGoogle}
+                      className="text-zinc-800 dark:text-zinc-200 font-semibold hover:underline cursor-pointer shrink-0"
+                    >
+                      登入備份
+                    </button>
+                  ) : !externalHostActive && !driveConnected ? (
+                    <button
+                      type="button"
+                      disabled={isConnectingDrive}
+                      onClick={async () => {
+                        setIsConnectingDrive(true);
+                        try {
+                          const token = await connectGoogleDrive();
+                          const ok = Boolean(token) || hasDriveAccessToken();
+                          setDriveConnected(ok);
+                          if (!ok) {
+                            setUploadLimitWarning('Google Drive 未完成授權，原圖將保留於本機。');
+                          }
+                        } finally {
+                          setIsConnectingDrive(false);
+                        }
+                      }}
+                      className="text-zinc-800 dark:text-zinc-200 font-semibold hover:underline cursor-pointer shrink-0 disabled:opacity-50"
+                    >
+                      {isConnectingDrive ? '授權中...' : '連線 Drive 原圖'}
+                    </button>
+                  ) : null}
+                </div>
+              );
+            })()}
           </form>
         </IosModalSheet>
       )}
@@ -3721,72 +4115,150 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
             onSubmit={handleSaveEditedMemory}
             className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y p-4 space-y-5 text-xs pb-[max(1.5rem,env(safe-area-inset-bottom,0px))]"
           >
-            <IosInsetGroup header="地點與時間">
-              <div className="px-4 py-2.5 flex items-center justify-between gap-3 min-h-[48px]">
-                <label htmlFor="edit-mem-loc" className="text-xs font-semibold text-slate-600 dark:text-slate-400 shrink-0">
-                  地點名稱
-                </label>
-                <input
-                  id="edit-mem-loc"
-                  type="text"
-                  value={editLocation}
-                  onChange={(e) => setEditLocation(e.target.value)}
-                  placeholder="輸入地點名稱"
-                  className="flex-1 min-w-0 text-right bg-transparent text-[16px] sm:text-xs font-medium text-slate-900 dark:text-white outline-none placeholder:text-slate-400"
-                />
-              </div>
+            {(() => {
+              const editDestTrip = editableTrips.find((tr) => tr.id === editTargetTripId) || trip;
+              const editDestSpots = (editDestTrip.days || []).flatMap((d) =>
+                (d.items || []).map((it) => ({ spot: it, dayNumber: d.dayNumber, date: d.date }))
+              );
+              return (
+                <IosInsetGroup header="旅程、景點與時間">
+                  {editableTrips.length > 1 && (
+                    <IosDisclosureRow
+                      label="所屬旅程"
+                      value={editDestTrip.title}
+                      valueAccent={editDestTrip.id !== trip.id}
+                      expanded={editPicker === 'trip'}
+                      onToggle={() => setEditPicker((p) => (p === 'trip' ? 'none' : 'trip'))}
+                    >
+                      <div className="max-h-48 overflow-y-auto divide-y divide-zinc-200/70 dark:divide-zinc-800">
+                        {editableTrips.map((tr) => (
+                          <IosCheckmarkRow
+                            key={tr.id}
+                            label={tr.title}
+                            subtitle={`${tr.destination} · ${formatDateSlash(tr.startDate)}`}
+                            selected={editDestTrip.id === tr.id}
+                            onSelect={() => {
+                              setEditTargetTripId(tr.id);
+                              setEditSpotId('');
+                              const matchingDay = editDate
+                                ? (tr.days || []).find((d) => d.date === editDate)
+                                : undefined;
+                              setEditDayNumber(matchingDay ? matchingDay.dayNumber : 'all');
+                              setEditPicker('none');
+                            }}
+                          />
+                        ))}
+                      </div>
+                    </IosDisclosureRow>
+                  )}
 
-              <IosDisclosureRow
-                label="歸屬日程"
-                value={
-                  editDayNumber === 'all'
-                    ? '不指定天數'
-                    : (() => {
-                        const matched = trip.days.find((d) => d.dayNumber === editDayNumber);
-                        return matched ? `Day ${matched.dayNumber} (${formatMonthDaySlash(matched.date)})` : `Day ${editDayNumber}`;
-                      })()
-                }
-                valueAccent={editDayNumber !== 'all'}
-                expanded={editPicker === 'day'}
-                onToggle={() => setEditPicker((p) => (p === 'day' ? 'none' : 'day'))}
-              >
-                <div className="max-h-48 overflow-y-auto divide-y divide-[#E4E4E7]/65 dark:divide-slate-800/70">
-                  <IosCheckmarkRow
-                    label="不指定天數"
-                    selected={editDayNumber === 'all'}
-                    onSelect={() => {
-                      setEditDayNumber('all');
-                      setEditPicker('none');
-                    }}
-                  />
-                  {trip.days.map((d) => (
-                    <IosCheckmarkRow
-                      key={d.dayNumber}
-                      label={`Day ${d.dayNumber} (${formatMonthDaySlash(d.date)})`}
-                      selected={editDayNumber === d.dayNumber}
-                      onSelect={() => {
-                        setEditDayNumber(d.dayNumber);
-                        setEditDate(d.date);
-                        setEditPicker('none');
-                      }}
+                  {editDestSpots.length > 0 && (
+                    <IosDisclosureRow
+                      label="對應行程景點"
+                      value={(() => {
+                        if (!editSpotId) return '不指定景點';
+                        const found = editDestSpots.find((s) => s.spot.id === editSpotId);
+                        return found ? `Day ${found.dayNumber} · ${found.spot.title}` : '不指定景點';
+                      })()}
+                      valueAccent={Boolean(editSpotId)}
+                      expanded={editPicker === 'spot'}
+                      onToggle={() => setEditPicker((p) => (p === 'spot' ? 'none' : 'spot'))}
+                    >
+                      <div className="max-h-52 overflow-y-auto divide-y divide-zinc-200/70 dark:divide-zinc-800">
+                        <IosCheckmarkRow
+                          label="不指定景點"
+                          selected={!editSpotId}
+                          onSelect={() => {
+                            setEditSpotId('');
+                            setEditPicker('none');
+                          }}
+                        />
+                        {editDestSpots.map((s) => (
+                          <IosCheckmarkRow
+                            key={s.spot.id}
+                            label={s.spot.title}
+                            subtitle={`Day ${s.dayNumber} · ${formatMonthDaySlash(s.date)}`}
+                            selected={editSpotId === s.spot.id}
+                            onSelect={() => {
+                              setEditSpotId(s.spot.id);
+                              setEditDayNumber(s.dayNumber);
+                              setEditDate(s.date);
+                              setEditLocation(s.spot.locationName || s.spot.title);
+                              setEditPicker('none');
+                            }}
+                          />
+                        ))}
+                      </div>
+                    </IosDisclosureRow>
+                  )}
+
+                  <div className="px-4 py-2.5 flex items-center justify-between gap-3 min-h-[48px]">
+                    <label htmlFor="edit-mem-loc" className="text-xs font-semibold text-zinc-600 dark:text-zinc-400 shrink-0">
+                      地點名稱
+                    </label>
+                    <input
+                      id="edit-mem-loc"
+                      type="text"
+                      value={editLocation}
+                      onChange={(e) => setEditLocation(e.target.value)}
+                      placeholder="輸入地點名稱"
+                      className="flex-1 min-w-0 text-right bg-transparent text-[16px] sm:text-xs font-medium text-zinc-900 dark:text-white outline-none placeholder:text-zinc-400"
                     />
-                  ))}
-                </div>
-              </IosDisclosureRow>
+                  </div>
 
-              <div className="px-4 py-2.5 flex items-center justify-between gap-3 min-h-[48px]">
-                <label htmlFor="edit-mem-date" className="text-xs font-semibold text-slate-600 dark:text-slate-400 shrink-0">
-                  拍攝日期
-                </label>
-                <input
-                  id="edit-mem-date"
-                  type="date"
-                  value={editDate}
-                  onChange={(e) => setEditDate(e.target.value)}
-                  className="bg-transparent text-right text-[16px] sm:text-xs font-mono tabular-nums text-slate-900 dark:text-white outline-none"
-                />
-              </div>
-            </IosInsetGroup>
+                  <IosDisclosureRow
+                    label="歸屬日程"
+                    value={
+                      editDayNumber === 'all'
+                        ? '不指定天數'
+                        : (() => {
+                            const matched = (editDestTrip.days || []).find((d) => d.dayNumber === editDayNumber);
+                            return matched ? `Day ${matched.dayNumber} (${formatMonthDaySlash(matched.date)})` : `Day ${editDayNumber}`;
+                          })()
+                    }
+                    valueAccent={editDayNumber !== 'all'}
+                    expanded={editPicker === 'day'}
+                    onToggle={() => setEditPicker((p) => (p === 'day' ? 'none' : 'day'))}
+                  >
+                    <div className="max-h-48 overflow-y-auto divide-y divide-zinc-200/70 dark:divide-zinc-800">
+                      <IosCheckmarkRow
+                        label="不指定天數"
+                        selected={editDayNumber === 'all'}
+                        onSelect={() => {
+                          setEditDayNumber('all');
+                          setEditPicker('none');
+                        }}
+                      />
+                      {(editDestTrip.days || []).map((d) => (
+                        <IosCheckmarkRow
+                          key={d.dayNumber}
+                          label={`Day ${d.dayNumber} (${formatMonthDaySlash(d.date)})`}
+                          selected={editDayNumber === d.dayNumber}
+                          onSelect={() => {
+                            setEditDayNumber(d.dayNumber);
+                            setEditDate(d.date);
+                            setEditPicker('none');
+                          }}
+                        />
+                      ))}
+                    </div>
+                  </IosDisclosureRow>
+
+                  <div className="px-4 py-2.5 flex items-center justify-between gap-3 min-h-[48px]">
+                    <label htmlFor="edit-mem-date" className="text-xs font-semibold text-zinc-600 dark:text-zinc-400 shrink-0">
+                      拍攝日期
+                    </label>
+                    <input
+                      id="edit-mem-date"
+                      type="date"
+                      value={editDate}
+                      onChange={(e) => setEditDate(e.target.value)}
+                      className="bg-transparent text-right text-[16px] sm:text-xs font-mono tabular-nums text-zinc-900 dark:text-white outline-none"
+                    />
+                  </div>
+                </IosInsetGroup>
+              );
+            })()}
 
             <IosInsetGroup header="文字說明與相簿連結">
               <div className="px-4 py-3 space-y-1.5">
@@ -3818,49 +4290,32 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                 />
               </div>
             </IosInsetGroup>
-            {/* Quiet Footer Cloud & Drive Row */}
-            <div className="px-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500 dark:text-zinc-400">
-              <div className="flex items-center gap-1.5 min-w-0">
-                <HardDrive className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">
-                  {!currentUser
-                    ? '本機模式（原圖保存於本機）'
-                    : driveConnected
-                      ? 'Google Drive 已連線 · 保留原圖'
-                      : '雲端同步 2K · 本機保留原圖'}
-                </span>
-              </div>
-              {!currentUser ? (
-                <button
-                  type="button"
-                  onClick={loginWithGoogle}
-                  className="text-zinc-800 dark:text-zinc-200 font-semibold hover:underline cursor-pointer shrink-0"
-                >
-                  登入備份
-                </button>
-              ) : !driveConnected ? (
-                <button
-                  type="button"
-                  disabled={isConnectingDrive}
-                  onClick={async () => {
-                    setIsConnectingDrive(true);
-                    try {
-                      const token = await connectGoogleDrive();
-                      const ok = Boolean(token) || hasDriveAccessToken();
-                      setDriveConnected(ok);
-                      if (!ok) {
-                        setUploadLimitWarning('Google Drive 未完成授權，原圖將保留於本機。');
-                      }
-                    } finally {
-                      setIsConnectingDrive(false);
-                    }
-                  }}
-                  className="text-zinc-800 dark:text-zinc-200 font-semibold hover:underline cursor-pointer shrink-0 disabled:opacity-50"
-                >
-                  {isConnectingDrive ? '授權中...' : '連線 Drive 原圖'}
-                </button>
-              ) : null}
-            </div>
+            {/* Honest Storage Status Footer in Edit Modal */}
+            {(() => {
+              const externalHostActive = isExternalCloudImageHostReady(imageHostConfig);
+              const isThisPhotoExternal =
+                Boolean(editingMemory.imageUrl) && /^https?:\/\//i.test(editingMemory.imageUrl);
+              return (
+                <div className="px-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500 dark:text-zinc-400">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <HardDrive className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">
+                      {isThisPhotoExternal
+                        ? '雲端原圖託管 · 跨裝置原畫質'
+                        : externalHostActive
+                        ? imageHostConfig.provider === 'cloudinary'
+                          ? '已啟用 Cloudinary 原圖託管'
+                          : '已啟用 Cloudflare R2 原圖託管'
+                        : !currentUser
+                        ? '本機模式（原圖保存於本機）'
+                        : driveConnected
+                        ? 'Google Drive 已連線 · 保留原圖'
+                        : '雲端同步 2K · 本機保留原圖'}
+                    </span>
+                  </div>
+                </div>
+              );
+            })()}
           </form>
         </IosModalSheet>
       )}

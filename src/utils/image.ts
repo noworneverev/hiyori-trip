@@ -1,5 +1,9 @@
 import { Trip } from '../types/itinerary';
-import { tryUploadFileToExternalImageHost, tryUploadToExternalImageHost } from './cloudImageHost';
+import {
+  tryUploadFileToExternalImageHostDetailed,
+  tryUploadToExternalImageHost,
+  tryUploadToExternalImageHostDetailed,
+} from './cloudImageHost';
 import {
   MediaRecord,
   getMemoryCachedMedia,
@@ -359,33 +363,55 @@ export async function storeImageAsMediaRef(tripId: string, dataUrl: string): Pro
   return `${MEDIA_PREFIX}${id}`;
 }
 
+export interface StorePhotoResult {
+  ref: string;
+  uploadedToExternal: boolean;
+  externalError?: string;
+  fellBackToCompressedExternal?: boolean;
+}
+
 /**
- * Stores a travel photo while preserving original quality:
- * 1. If Cloudflare R2 or Cloudinary is configured, uploads the untouched raw File directly.
- * 2. Otherwise saves the crisp 2K WebP for cloud sync AND retains the raw File Blob in
- *    IndexedDB `media_originals` so opening the photo on this device renders lossless original quality.
+ * Stores a travel photo while preserving original quality and surfacing detailed external host status:
+ * 1. If Cloudinary or Cloudflare R2 is configured, uploads the untouched raw File directly.
+ *    If the raw file fails due to host size cap (e.g. >10 MB), falls back to uploading crisp 2K WebP.
+ * 2. Otherwise (or if external upload fails), saves the crisp 2K WebP locally for sync AND retains
+ *    the raw File Blob in IndexedDB `media_originals` so opening on this device renders original quality.
  */
-export async function storePhotoWithOriginal(
+export async function storePhotoWithOriginalDetailed(
   tripId: string,
-  file: File,
+  file: File | undefined,
   compressedDataUrl: string
-): Promise<string> {
+): Promise<StorePhotoResult> {
+  let externalError: string | undefined;
+
   if (file) {
-    const hostedOriginalUrl = await tryUploadFileToExternalImageHost(tripId, file);
-    if (hostedOriginalUrl) {
-      return hostedOriginalUrl;
+    const rawResult = await tryUploadFileToExternalImageHostDetailed(tripId, file);
+    if (rawResult.url) {
+      return { ref: rawResult.url, uploadedToExternal: true };
     }
-    // If raw file exceeded host's single-file limit (e.g. >10 MB on Cloudinary free tier),
-    // fall back to uploading the crisp 2K WebP so it still syncs via the configured CDN.
-    if (isInlineDataImage(compressedDataUrl)) {
-      const hostedCompressedUrl = await tryUploadToExternalImageHost(tripId, compressedDataUrl);
-      if (hostedCompressedUrl) {
-        return hostedCompressedUrl;
+    externalError = rawResult.error;
+
+    // Only attempt compressed fallback on Cloudinary/R2 if the error wasn't an auth/preset config error
+    // (or try compressed when file size exceeded limit)
+    const isLikelySizeOrFormatError =
+      Boolean(file.size > 9 * 1024 * 1024) ||
+      Boolean(externalError && externalError.includes('上限'));
+    if (isLikelySizeOrFormatError && isInlineDataImage(compressedDataUrl)) {
+      const compressedResult = await tryUploadToExternalImageHostDetailed(tripId, compressedDataUrl);
+      if (compressedResult.url) {
+        return {
+          ref: compressedResult.url,
+          uploadedToExternal: true,
+          fellBackToCompressedExternal: true,
+        };
       }
+      externalError = compressedResult.error || externalError;
     }
   }
 
-  if (!isInlineDataImage(compressedDataUrl)) return compressedDataUrl;
+  if (!isInlineDataImage(compressedDataUrl)) {
+    return { ref: compressedDataUrl, uploadedToExternal: false, externalError };
+  }
 
   const id = createMediaId();
   const mimeMatch = compressedDataUrl.match(/^data:([^;]+);/);
@@ -418,7 +444,20 @@ export async function storePhotoWithOriginal(
     }
   }
 
-  return `${MEDIA_PREFIX}${id}`;
+  return {
+    ref: `${MEDIA_PREFIX}${id}`,
+    uploadedToExternal: false,
+    externalError,
+  };
+}
+
+export async function storePhotoWithOriginal(
+  tripId: string,
+  file: File,
+  compressedDataUrl: string
+): Promise<string> {
+  const res = await storePhotoWithOriginalDetailed(tripId, file, compressedDataUrl);
+  return res.ref;
 }
 
 export interface LocalOriginalMediaInfo {

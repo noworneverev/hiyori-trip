@@ -115,22 +115,45 @@ export function getPhotoWallSrc(src?: string): string {
   return src;
 }
 
+export interface ExternalUploadResult {
+  url: string | null;
+  error?: string;
+  provider: CloudImageProvider;
+}
+
+function formatCloudinaryErrorMessage(rawMessage?: string, status?: number): string {
+  const msg = (rawMessage || '').trim();
+  const lower = msg.toLowerCase();
+  if (lower.includes('unsigned')) {
+    return 'Cloudinary Upload Preset 未設為 Unsigned（請至 Cloudinary Settings → Upload 將 Signing Mode 改為 Unsigned）';
+  }
+  if (lower.includes('upload preset') && (lower.includes('not found') || lower.includes('must be specified'))) {
+    return '找不到指定的 Cloudinary Upload Preset，請檢查設定頁名稱是否拼寫正確';
+  }
+  if (lower.includes('invalid cloud_name') || lower.includes('cloud_name') || status === 401) {
+    return 'Cloudinary Cloud Name 無效，請檢查設定頁填寫是否正確';
+  }
+  if (lower.includes('file size too large') || lower.includes('maximum')) {
+    return '單張原圖超過 Cloudinary 免費版 10 MB 上限';
+  }
+  return msg ? `Cloudinary 上傳失敗：${msg}` : `Cloudinary 上傳失敗（HTTP ${status || '網路錯誤'}）`;
+}
+
 /**
  * Attempts to upload the untouched original File directly to the configured external cloud host
  * (Cloudinary or Cloudflare R2 Worker) with ZERO client-side downscaling or recompression.
- * Returns a public full-resolution HTTPS URL on success, or null if unconfigured / offline / failed.
+ * Returns detailed status including human-readable error message when upload fails.
  */
-export async function tryUploadFileToExternalImageHost(
+export async function tryUploadFileToExternalImageHostDetailed(
   tripId: string,
   file: File
-): Promise<string | null> {
-  if (!file) return null;
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-    return null;
-  }
+): Promise<ExternalUploadResult> {
   const config = getCloudImageHostConfig();
-  if (!isExternalCloudImageHostReady(config)) {
-    return null;
+  if (!file || !isExternalCloudImageHostReady(config)) {
+    return { url: null, provider: config.provider };
+  }
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return { url: null, provider: config.provider, error: '目前離線，已先儲存於本機' };
   }
 
   const controller = new AbortController();
@@ -149,13 +172,22 @@ export async function tryUploadFileToExternalImageHost(
         body: formData,
         signal: controller.signal,
       });
-      if (!res.ok) return null;
-      const payload = await res.json();
+      const payload = await res.json().catch(() => null);
+      if (!res.ok) {
+        return {
+          url: null,
+          provider: 'cloudinary',
+          error: formatCloudinaryErrorMessage(payload?.error?.message, res.status),
+        };
+      }
       if (typeof payload?.secure_url === 'string' && payload.secure_url.startsWith('https://')) {
         // Keep full original dimensions; let Cloudinary serve optimal lossless/high-quality format
-        return payload.secure_url.replace('/upload/', '/upload/f_auto,q_auto:best/');
+        return {
+          url: payload.secure_url.replace('/upload/', '/upload/f_auto,q_auto:best/'),
+          provider: 'cloudinary',
+        };
       }
-      return null;
+      return { url: null, provider: 'cloudinary', error: 'Cloudinary 未回傳有效圖片網址' };
     }
 
     if (config.provider === 'r2') {
@@ -175,43 +207,63 @@ export async function tryUploadFileToExternalImageHost(
         body: formData,
         signal: controller.signal,
       });
-      if (!res.ok) return null;
       const payload = await res.json().catch(() => null);
+      if (!res.ok) {
+        return {
+          url: null,
+          provider: 'r2',
+          error: `Cloudflare R2 上傳失敗（HTTP ${res.status}）`,
+        };
+      }
       const url = payload?.url || payload?.publicUrl || payload?.secure_url;
       if (typeof url === 'string' && /^https?:\/\//i.test(url)) {
-        return url;
+        return { url, provider: 'r2' };
       }
-      return null;
+      return { url: null, provider: 'r2', error: 'R2 Worker 未回傳有效圖片網址' };
     }
 
-    return null;
+    return { url: null, provider: config.provider };
   } catch (err) {
-    console.warn('[CloudImageHost] Original file upload failed, falling back to local media ref:', err);
-    return null;
+    console.warn('[CloudImageHost] Original file upload failed, falling back:', err);
+    return {
+      url: null,
+      provider: config.provider,
+      error:
+        err instanceof DOMException && err.name === 'AbortError'
+          ? '圖床上傳逾時，請檢查網路後重試'
+          : '無法連線至圖片圖床，請檢查設定或網路',
+    };
   } finally {
     window.clearTimeout(timer);
   }
 }
 
+export async function tryUploadFileToExternalImageHost(
+  tripId: string,
+  file: File
+): Promise<string | null> {
+  const result = await tryUploadFileToExternalImageHostDetailed(tripId, file);
+  return result.url;
+}
+
 /**
  * Attempts to upload a compressed image dataUrl to the configured external cloud host
- * (Cloudinary or Cloudflare R2 Worker). Returns a public HTTPS URL on success,
- * or null if unconfigured / offline / upload fails (allowing seamless local+Firestore fallback).
+ * (Cloudinary or Cloudflare R2 Worker) with detailed diagnostics on failure.
  */
-export async function tryUploadToExternalImageHost(
+export async function tryUploadToExternalImageHostDetailed(
   tripId: string,
   dataUrl: string
-): Promise<string | null> {
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-    return null;
-  }
+): Promise<ExternalUploadResult> {
   const config = getCloudImageHostConfig();
   if (!isExternalCloudImageHostReady(config)) {
-    return null;
+    return { url: null, provider: config.provider };
+  }
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return { url: null, provider: config.provider, error: '目前離線，已先儲存於本機' };
   }
 
   const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), 15000);
+  const timer = window.setTimeout(() => controller.abort(), 20000);
 
   try {
     if (config.provider === 'cloudinary') {
@@ -226,12 +278,21 @@ export async function tryUploadToExternalImageHost(
         body: formData,
         signal: controller.signal,
       });
-      if (!res.ok) return null;
-      const payload = await res.json();
-      if (typeof payload?.secure_url === 'string' && payload.secure_url.startsWith('https://')) {
-        return payload.secure_url.replace('/upload/', '/upload/f_auto,q_auto:good/');
+      const payload = await res.json().catch(() => null);
+      if (!res.ok) {
+        return {
+          url: null,
+          provider: 'cloudinary',
+          error: formatCloudinaryErrorMessage(payload?.error?.message, res.status),
+        };
       }
-      return null;
+      if (typeof payload?.secure_url === 'string' && payload.secure_url.startsWith('https://')) {
+        return {
+          url: payload.secure_url.replace('/upload/', '/upload/f_auto,q_auto:good/'),
+          provider: 'cloudinary',
+        };
+      }
+      return { url: null, provider: 'cloudinary', error: 'Cloudinary 未回傳有效圖片網址' };
     }
 
     if (config.provider === 'r2') {
@@ -252,20 +313,41 @@ export async function tryUploadToExternalImageHost(
         body: formData,
         signal: controller.signal,
       });
-      if (!res.ok) return null;
       const payload = await res.json().catch(() => null);
+      if (!res.ok) {
+        return {
+          url: null,
+          provider: 'r2',
+          error: `Cloudflare R2 上傳失敗（HTTP ${res.status}）`,
+        };
+      }
       const url = payload?.url || payload?.publicUrl || payload?.secure_url;
       if (typeof url === 'string' && /^https?:\/\//i.test(url)) {
-        return url;
+        return { url, provider: 'r2' };
       }
-      return null;
+      return { url: null, provider: 'r2', error: 'R2 Worker 未回傳有效圖片網址' };
     }
 
-    return null;
+    return { url: null, provider: config.provider };
   } catch (err) {
     console.warn('[CloudImageHost] External upload failed, falling back to local media ref:', err);
-    return null;
+    return {
+      url: null,
+      provider: config.provider,
+      error:
+        err instanceof DOMException && err.name === 'AbortError'
+          ? '圖床上傳逾時，請檢查網路後重試'
+          : '無法連線至圖片圖床，請檢查設定或網路',
+    };
   } finally {
     window.clearTimeout(timer);
   }
+}
+
+export async function tryUploadToExternalImageHost(
+  tripId: string,
+  dataUrl: string
+): Promise<string | null> {
+  const result = await tryUploadToExternalImageHostDetailed(tripId, dataUrl);
+  return result.url;
 }

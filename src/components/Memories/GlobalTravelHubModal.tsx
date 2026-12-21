@@ -464,7 +464,10 @@ export const GlobalTravelHubModal: React.FC<GlobalTravelHubModalProps> = ({
     >();
     uniqueTrips.forEach((tr) => {
       (tr.memories || []).forEach((mem) => {
-        if (mem.imageUrl && mem.driveFileId) {
+        if (
+          mem.imageUrl &&
+          (mem.driveFileId || mem.originalBytes || (mem.originalWidth && mem.originalHeight))
+        ) {
           map.set(`${tr.id}::${mem.imageUrl}`, {
             driveFileId: mem.driveFileId,
             originalBytes: mem.originalBytes,
@@ -1057,8 +1060,8 @@ export const GlobalTravelHubModal: React.FC<GlobalTravelHubModalProps> = ({
                     onClick={() => setViewMode(tab.id)}
                     className={`min-h-[38px] px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 flex items-center gap-1.5 transition cursor-pointer ${
                       active
-                        ? 'bg-white dark:bg-slate-700 text-teal-800 dark:text-teal-200 shadow-2xs'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                        ? 'bg-white dark:bg-zinc-700 text-zinc-950 dark:text-white shadow-2xs'
+                        : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
                     }`}
                   >
                     <Icon className="w-3.5 h-3.5 shrink-0" />

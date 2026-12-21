@@ -31,7 +31,11 @@ export const TravelHubGalleryView: React.FC<TravelHubGalleryViewProps> = ({
 
   const visiblePhotos = useMemo(() => {
     if (!featuredOnly) return photos;
-    return photos.filter((p) => Boolean(p.caption && p.caption.trim()));
+    return photos.filter((p) => {
+      const cap = (p.caption || '').trim();
+      const title = (p.spotTitle || '').trim();
+      return Boolean(cap && cap !== title);
+    });
   }, [photos, featuredOnly]);
 
   const distinctTripsCount = useMemo(() => {
@@ -136,13 +140,17 @@ export const TravelHubGalleryView: React.FC<TravelHubGalleryViewProps> = ({
         </div>
       ) : (
       <div className="columns-2 sm:columns-3 xl:columns-4 gap-3 sm:gap-4 space-y-3 sm:space-y-4">
-        {visiblePhotos.map((photo, idx) => (
+        {visiblePhotos.map((photo, idx) => {
+          const cap = (photo.caption || '').trim();
+          const title = (photo.spotTitle || '').trim();
+          const showDistinctCaption = Boolean(cap && cap !== title);
+          return (
           <div
             key={photo.id}
             onClick={() => onOpenLightbox(visiblePhotos, idx, false)}
-            className="break-inside-avoid group relative rounded-2xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 cursor-pointer transition hover:border-teal-500/70"
+            className="break-inside-avoid group relative rounded-2xl overflow-hidden bg-white dark:bg-[#111113] border border-zinc-200/80 dark:border-zinc-800 cursor-pointer transition hover:border-zinc-400 dark:hover:border-zinc-600"
           >
-            <div className="relative overflow-hidden bg-slate-100 dark:bg-slate-800">
+            <div className="relative overflow-hidden bg-zinc-100 dark:bg-zinc-900">
               <MediaImage
                 src={getPhotoWallSrc(photo.url)}
                 tripId={photo.tripId}
@@ -153,10 +161,10 @@ export const TravelHubGalleryView: React.FC<TravelHubGalleryViewProps> = ({
                 className="w-full h-auto object-cover group-hover:scale-[1.03] transition-transform duration-300"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex flex-col justify-end p-3">
-                <span className="text-[11px] font-mono text-teal-200 tabular-nums">
+                <span className="text-[11px] font-mono text-zinc-300 tabular-nums">
                   {photo.date ? formatDateSlash(photo.date) : ''} · {photo.tripDestination}
                 </span>
-                <p className="text-xs font-bold text-white line-clamp-1 mt-0.5">
+                <p className="text-xs font-semibold text-white line-clamp-1 mt-0.5">
                   {photo.spotTitle}
                 </p>
               </div>
@@ -165,12 +173,12 @@ export const TravelHubGalleryView: React.FC<TravelHubGalleryViewProps> = ({
             {/* Clean Editorial Caption Strip */}
             <div className="p-3 space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <h4 className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
+                <h4 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate">
                   {photo.spotTitle}
                 </h4>
               </div>
 
-              <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between gap-2">
+              <div className="text-[11px] text-zinc-500 dark:text-zinc-400 flex items-center justify-between gap-2">
                 <span className="truncate flex items-center gap-1">
                   <MapPin className="w-3 h-3 shrink-0 opacity-70" />
                   <span className="truncate">{photo.tripDestination}</span>
@@ -182,9 +190,9 @@ export const TravelHubGalleryView: React.FC<TravelHubGalleryViewProps> = ({
                 )}
               </div>
 
-              {photo.caption && (
-                <p className="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-2 pt-1 border-t border-slate-100 dark:border-slate-800/80">
-                  {photo.caption}
+              {showDistinctCaption && (
+                <p className="text-[11px] text-zinc-600 dark:text-zinc-300 line-clamp-2 pt-1 border-t border-zinc-100 dark:border-zinc-800/80">
+                  {cap}
                 </p>
               )}
 
@@ -195,7 +203,7 @@ export const TravelHubGalleryView: React.FC<TravelHubGalleryViewProps> = ({
                   onSelectTrip(photo.tripId, photo.spotId);
                   onCloseHub();
                 }}
-                className="pt-1 text-[11px] font-semibold text-teal-700 dark:text-teal-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                className="pt-1 text-[11px] font-medium text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white inline-flex items-center gap-1 cursor-pointer transition"
               >
                 <Camera className="w-3 h-3" />
                 <span className="truncate max-w-[140px]">{photo.tripTitle}</span>
@@ -203,7 +211,8 @@ export const TravelHubGalleryView: React.FC<TravelHubGalleryViewProps> = ({
               </button>
             </div>
           </div>
-        ))}
+          );
+        })}
       </div>
       )}
     </div>

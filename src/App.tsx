@@ -1391,14 +1391,15 @@ export default function App() {
       setMemoriesSpotId(undefined);
       setIsPickMode(false);
       resetSavedScrollPosition(0);
+      const prevTrip = tripsRef.current.find((tr) => tr.id === currentTripId);
       const found = tripsRef.current.find((tr) => tr.id === id);
       if (found?.tripMode === 'memory') {
         switchTab('memories');
-      } else if (found && activeTab === 'memories') {
+      } else if (prevTrip?.tripMode === 'memory' && found && activeTab === 'memories') {
         switchTab('timeline');
       }
     },
-    [activeTab, switchTab]
+    [activeTab, currentTripId, switchTab]
   );
 
   const currentTrip = trips.find((tr) => tr.id === currentTripId) || trips[0] || PRESET_TRIPS[0];
