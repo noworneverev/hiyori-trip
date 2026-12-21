@@ -1743,7 +1743,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
             }`}>
               {hasInitialCash
                 ? formatCurrencyAmount(remainingCash, initialCashCur)
-                : <span className="text-sm font-normal text-zinc-400 dark:text-zinc-500">設定現金</span>}
+                : <span className="text-sm font-medium text-zinc-500 dark:text-zinc-300">設定現金</span>}
             </div>
             {hasInitialCash ? (
               <div className="mt-1.5 space-y-1">
@@ -1758,7 +1758,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
                 </div>
               </div>
             ) : (
-              <span className="text-[11px] text-zinc-400 dark:text-zinc-500 mt-0.5">
+              <span className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
                 追蹤現金餘額
               </span>
             )}
@@ -2823,11 +2823,11 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
           ratesVersion={ratesVersion}
         />
 
-        {/* Compact Search & Filter Action Bar (Wraps cleanly at 150% mobile scale) */}
-        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+        {/* Compact Search & Filter Action Bar (Fits cleanly on 1 row on 390px mobile) */}
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2">
           {/* Instant Search Bar */}
-          <div className="relative flex-1 min-w-[200px]">
-            <div className="flex items-center gap-2 px-3 min-h-[42px] sm:min-h-[38px] rounded-lg bg-zinc-50 dark:bg-zinc-900/70 border border-zinc-200/80 dark:border-zinc-800 focus-within:border-zinc-400 dark:focus-within:border-zinc-600 transition">
+          <div className="relative flex-1 min-w-[130px]">
+            <div className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 min-h-[42px] sm:min-h-[38px] rounded-lg bg-zinc-50 dark:bg-zinc-900/70 border border-zinc-200/80 dark:border-zinc-800 focus-within:border-zinc-400 dark:focus-within:border-zinc-600 transition">
               <Search className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
               <input
                 type="text"
@@ -2854,7 +2854,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
             <button
               type="button"
               onClick={() => setShowCategoryManageModal(true)}
-              className="min-h-[42px] sm:min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 shrink-0 border cursor-pointer bg-white dark:bg-[#0A0A0B] border-zinc-200/90 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-900"
+              className="min-h-[42px] sm:min-h-[38px] px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 shrink-0 border cursor-pointer bg-white dark:bg-[#0A0A0B] border-zinc-200/90 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-900 whitespace-nowrap"
               title="新增、修改或還原記帳類別"
             >
               <Tag className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
@@ -2866,7 +2866,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
           <button
             type="button"
             onClick={() => setShowFilterDrawer(true)}
-            className={`min-h-[42px] sm:min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 shrink-0 border cursor-pointer ${
+            className={`min-h-[42px] sm:min-h-[38px] px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 shrink-0 border cursor-pointer whitespace-nowrap ${
               activeFilterCount > 0
                 ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 border-zinc-900 dark:border-zinc-100'
                 : 'bg-white dark:bg-[#0A0A0B] border-zinc-200/90 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-900'
@@ -3053,7 +3053,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
             )}
           </div>
         ) : (
-          <div className="space-y-6 pt-1">
+          <div className="space-y-6 pt-1 pb-24 sm:pb-6">
             {canEdit && !hasSeenSwipeHint && (
               <div className="md:hidden flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 text-xs text-zinc-600 dark:text-zinc-300">
                 <div className="flex items-center gap-2 min-w-0">
@@ -3522,7 +3522,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
               </div>
 
               <div className="px-4 py-2.5 flex items-center gap-1.5 flex-wrap bg-[#FAFAFA]/60 dark:bg-slate-900/30">
-                <span className="text-[11px] text-slate-400 font-semibold mr-1">快選：</span>
+                <span className="text-[11px] text-slate-400 font-semibold mr-0.5 shrink-0">快選：</span>
                 {(cashInputCur === 'JPY'
                   ? [30000, 50000, 100000, 150000, 200000]
                   : cashInputCur === 'TWD'
@@ -3533,7 +3533,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
                     key={quickVal}
                     type="button"
                     onClick={() => setCashInputAmt(String(quickVal))}
-                    className="min-h-[32px] px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 text-teal-800 dark:text-teal-300 border border-[#E4E4E7] dark:border-slate-700 hover:border-teal-600 font-mono tabular-nums text-[11px] font-bold transition cursor-pointer"
+                    className="min-h-[30px] px-2 py-1 rounded-lg bg-white dark:bg-slate-800 text-zinc-800 dark:text-zinc-200 border border-[#E4E4E7] dark:border-slate-700 hover:border-zinc-500 font-mono tabular-nums text-[11px] font-semibold whitespace-nowrap transition cursor-pointer"
                   >
                     {quickVal.toLocaleString()}
                   </button>

@@ -160,7 +160,7 @@ export const AppMenu: React.FC<AppMenuProps> = ({
   const scaleLabel = `${currentScaleOption.label} ${currentScaleOption.badge}`;
 
   const renderGroupedSections = () => (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {/* Section 1: Display & Reading Preferences */}
       <IosInsetGroup header={isZh ? '顯示偏好' : 'Display'}>
         <IosToggleRow
@@ -501,8 +501,8 @@ export const AppMenu: React.FC<AppMenuProps> = ({
 
       {/* Desktop Popover Menu */}
       {isOpen && !isMobile && (
-        <div className="absolute right-0 top-full mt-2 w-[min(92vw,24rem)] max-h-[84dvh] flex flex-col overflow-hidden bg-[#FAFAFA] dark:bg-[#0C0C0E] rounded-2xl shadow-2xl border border-zinc-200 dark:border-zinc-800 z-50 animate-in fade-in zoom-in-95 duration-150 text-xs">
-          <div className="px-4 py-3 border-b border-[#E4E4E7] dark:border-slate-800 bg-white/90 dark:bg-[#161618]/90 flex items-center justify-between shrink-0">
+        <div className="absolute right-0 top-full mt-2 w-[min(92vw,24rem)] max-h-[calc(100dvh-5rem)] flex flex-col overflow-hidden bg-[#FAFAFA] dark:bg-[#0C0C0E] rounded-2xl shadow-2xl border border-zinc-200 dark:border-zinc-800 z-50 animate-in fade-in zoom-in-95 duration-150 text-xs">
+          <div className="px-4 py-2.5 border-b border-[#E4E4E7] dark:border-slate-800 bg-white/90 dark:bg-[#161618]/90 flex items-center justify-between shrink-0">
             <div>
               <p className="font-bold text-xs text-slate-900 dark:text-slate-100">
                 {isZh ? '功能與設定' : 'Menu & Settings'}
@@ -521,7 +521,7 @@ export const AppMenu: React.FC<AppMenuProps> = ({
               <Github className="w-4 h-4" />
             </a>
           </div>
-          <div className="p-3 overflow-y-auto overscroll-contain flex-1">
+          <div className="p-2.5 pb-3.5 overflow-y-auto overscroll-contain flex-1">
             {renderGroupedSections()}
           </div>
         </div>

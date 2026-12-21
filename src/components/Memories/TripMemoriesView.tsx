@@ -4434,6 +4434,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
 
       {/* ================= 7. UNIFIED BOTTOM-RIGHT FLOATING (+) UPLOAD BUTTON ================= */}
       {canShowUploadAction &&
+        allMemories.length > 0 &&
         !hasActiveModal &&
         !showUploadModal &&
         !lightboxMemory &&

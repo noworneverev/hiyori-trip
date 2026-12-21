@@ -2026,7 +2026,7 @@ export default function App() {
                 onClick={() => setShowTripSwitcher(!showTripSwitcher)}
                 aria-expanded={showTripSwitcher}
                 aria-haspopup="listbox"
-                className="w-full sm:w-auto flex items-center justify-between sm:justify-start gap-1.5 h-10 sm:h-9 px-2.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800/75 text-xs font-medium text-zinc-800 dark:text-zinc-100 transition sm:max-w-[300px] lg:max-w-[420px] cursor-pointer active:scale-[0.99]"
+                className="w-full sm:w-auto flex items-center justify-between sm:justify-start gap-1.5 h-10 sm:h-9 px-2.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800/75 text-xs font-medium text-zinc-800 dark:text-zinc-100 transition sm:max-w-[360px] lg:max-w-[520px] cursor-pointer active:scale-[0.99]"
                 title={isZh ? '切換旅程' : 'Switch Trip'}
               >
                 <span className="flex items-center gap-2 min-w-0">
@@ -2035,8 +2035,12 @@ export default function App() {
                     <span className="block truncate font-semibold text-[13px] text-zinc-900 dark:text-zinc-100">
                       {currentTrip.title}
                     </span>
-                    <span className="block truncate text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400">
-                      {currentTrip.destination} · {formatDateSlash(currentTrip.startDate).slice(5)}–{formatDateSlash(currentTrip.endDate).slice(5)}
+                    <span className="flex items-center gap-1 text-[11px] text-zinc-500 dark:text-zinc-400 min-w-0">
+                      <span className="truncate">{currentTrip.destination}</span>
+                      <span aria-hidden="true" className="shrink-0">·</span>
+                      <span className="shrink-0 font-mono tabular-nums">
+                        {formatDateSlash(currentTrip.startDate).slice(5)}–{formatDateSlash(currentTrip.endDate).slice(5)}
+                      </span>
                     </span>
                   </span>
                 </span>
@@ -2179,7 +2183,7 @@ export default function App() {
                 }
 
                 return (
-                  <div className="absolute left-0 top-full mt-1.5 w-[348px] max-h-[80dvh] flex flex-col bg-[#FAFAFA] dark:bg-[#0C0C0E] rounded-2xl shadow-xl border border-zinc-200 dark:border-zinc-800 p-2.5 z-50 animate-in fade-in zoom-in-95 duration-150">
+                  <div className="absolute left-0 top-full mt-1.5 w-[min(92vw,440px)] max-h-[80dvh] flex flex-col bg-[#FAFAFA] dark:bg-[#0C0C0E] rounded-2xl shadow-xl border border-zinc-200 dark:border-zinc-800 p-2.5 z-50 animate-in fade-in zoom-in-95 duration-150">
                     <div className="px-2 pb-2 flex justify-between items-center text-[11px] font-medium text-zinc-500 dark:text-zinc-400 tabular-nums shrink-0">
                       <span>
                         {isZh ? '所有旅程' : 'All Trips'} · {trips.length}
@@ -2523,7 +2527,7 @@ export default function App() {
                 </h2>
 
                 {currentTrip.notes && (
-                  <p className="text-zinc-600 dark:text-zinc-400 text-xs sm:text-sm max-w-3xl leading-relaxed whitespace-pre-line">
+                  <p className="text-zinc-600 dark:text-zinc-400 text-xs sm:text-sm max-w-3xl max-h-44 overflow-y-auto overscroll-contain pr-2 leading-relaxed whitespace-pre-line">
                     {currentTrip.notes}
                   </p>
                 )}
@@ -2556,7 +2560,7 @@ export default function App() {
                     className="min-h-[38px] px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 font-semibold text-xs flex items-center gap-1.5 transition cursor-pointer"
                   >
                     <Edit className="w-3.5 h-3.5" />
-                    <span>{t.editTrip}</span>
+                    <span>{isZh ? '編輯旅程' : t.editTrip}</span>
                   </button>
                 )}
                 {permission.isOwner && trips.length > 1 && (

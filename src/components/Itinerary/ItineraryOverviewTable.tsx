@@ -27,7 +27,7 @@ interface ItineraryOverviewTableProps {
 const LODGING_KEYWORD_REGEX =
   /(飯店|酒店|旅館|民宿|賓館|青旅|青年旅舍|度假村|渡假村|溫泉宿|商旅|行館|hotel|hostel|ryokan|inn|resort|lodge|b&b|airbnb)/i;
 const FALSE_LODGING_PLACES_REGEX = /(新宿|原宿|指宿|宿霧|宿迁|宿遷|宿州)/;
-const NON_OVERNIGHT_LODGING_REGEX = /(早餐|午餐|晚餐|免費餐|免費晚|日歸|日帰り|泡湯|溫泉浴場|大浴場|退房|check-?out|寄放行李)/i;
+const NON_OVERNIGHT_LODGING_REGEX = /(早餐|午餐|晚餐|免費餐|免費晚|日歸|日帰り|泡湯|溫泉浴場|大浴場|大浴殿|名湯|露天風呂|貸切溫泉|溫泉街|退房|check-?out|寄放行李)/i;
 
 export const ItineraryOverviewTable: React.FC<ItineraryOverviewTableProps> = ({
   trip,
@@ -282,7 +282,7 @@ export const ItineraryOverviewTable: React.FC<ItineraryOverviewTableProps> = ({
                 onClick={() => setViewMode('table')}
                 className={`min-h-[38px] sm:min-h-[34px] px-3 py-1.5 rounded-lg font-bold transition flex items-center gap-1.5 cursor-pointer ${
                   viewMode === 'table'
-                    ? 'bg-white dark:bg-slate-800 text-teal-700 dark:text-teal-300 shadow-2xs'
+                    ? 'bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 shadow-2xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
@@ -467,7 +467,7 @@ export const ItineraryOverviewTable: React.FC<ItineraryOverviewTableProps> = ({
                               </button>
                               <button
                                 type="button"
-                                className={`px-2.5 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition cursor-pointer ${
+                                className={`px-2.5 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition cursor-pointer ${
                                   isSelected
                                     ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950'
                                     : 'bg-[#FAFAFA] dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700 group-hover:bg-zinc-900 group-hover:text-white dark:group-hover:bg-zinc-100 dark:group-hover:text-zinc-950 group-hover:border-zinc-900 dark:group-hover:border-zinc-100'

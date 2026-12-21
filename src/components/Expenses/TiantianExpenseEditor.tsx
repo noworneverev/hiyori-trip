@@ -691,7 +691,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
   // ================= SUB-PICKER PANEL VIEWS (iOS Push Lists inside Sheet) =================
   if (activePicker !== 'none') {
     return (
-      <div className="flex-1 flex flex-col min-h-0 overflow-hidden bg-[#FAFAFA] dark:bg-[#121214]">
+      <div className="flex-1 sm:min-h-[420px] flex flex-col min-h-0 overflow-hidden bg-[#FAFAFA] dark:bg-[#121214]">
         {activePicker === 'date' && (
           <>
             <IosNavBar
@@ -786,14 +786,14 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
               </IosInsetGroup>
 
               <IosInsetGroup header="快選">
-                <div className="px-4 py-3 flex flex-wrap items-center gap-2">
+                <div className="px-3.5 py-2.5 flex flex-wrap items-center gap-1.5">
                   {tripDayDates.length >= 2 && (
                     <button
                       type="button"
                       onClick={() =>
                         onChangeDraft((prev) => ({ ...prev, spreadDates: [...tripDayDates] }))
                       }
-                      className={`min-h-[34px] px-3 py-1 rounded-lg border text-xs font-medium transition cursor-pointer ${
+                      className={`min-h-[30px] px-2.5 py-1 rounded-lg border text-[11px] font-medium whitespace-nowrap transition cursor-pointer ${
                         normalizedSpreadDates.length === tripDayDates.length &&
                         tripDayDates.every((d) => normalizedSpreadDates.includes(d))
                           ? 'bg-zinc-900 dark:bg-zinc-100 border-zinc-900 dark:border-zinc-100 text-white dark:text-zinc-950 font-semibold'
@@ -816,7 +816,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                         onClick={() =>
                           onChangeDraft((prev) => ({ ...prev, spreadDates: preset }))
                         }
-                        className={`min-h-[34px] px-3 py-1 rounded-lg border text-xs font-mono tabular-nums transition cursor-pointer ${
+                        className={`min-h-[30px] px-2 py-1 rounded-lg border text-[11px] font-mono tabular-nums whitespace-nowrap transition cursor-pointer ${
                           isActive
                             ? 'bg-zinc-900 dark:bg-zinc-100 border-zinc-900 dark:border-zinc-100 text-white dark:text-zinc-950 font-semibold'
                             : 'bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 hover:border-zinc-400'
@@ -1560,13 +1560,13 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
               title="幣別"
             >
               <span>{draft.currency}</span>
+              {currencyMeta?.symbol && (
+                <span className="text-zinc-400 dark:text-zinc-500 font-normal">{currencyMeta.symbol}</span>
+              )}
               <span className="text-zinc-400">▾</span>
             </button>
 
             <div className="flex-1 min-w-0 flex items-center justify-end gap-1.5">
-              <span className="text-sm font-mono font-semibold text-slate-400 select-none">
-                {currencyMeta?.symbol}
-              </span>
               <input
                 ref={amountInputRef}
                 type="text"
@@ -1704,17 +1704,17 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
         </div>
 
         {/* 2. 品項 / 備註（緊接在金額下方，不需捲動即可輸入） */}
-        <div className="px-4 sm:px-5 py-2.5 flex items-start gap-3">
-          <span className="w-16 shrink-0 pt-1 text-xs font-medium text-slate-500 dark:text-slate-400">
+        <div className="px-4 sm:px-5 py-2.5 min-h-[46px] flex items-center justify-between gap-3">
+          <span className="w-16 shrink-0 text-xs font-medium text-slate-500 dark:text-slate-400">
             品項
           </span>
-          <textarea
-            rows={2}
+          <input
+            type="text"
             value={draft.description}
             onChange={(e) => onChangeDraft((prev) => ({ ...prev, description: e.target.value }))}
             placeholder={`品項或備註（預設：${catMeta.label}）`}
             aria-label="品項或備註"
-            className="flex-1 min-w-0 py-0.5 bg-transparent text-[16px] sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-hidden resize-none leading-snug"
+            className="flex-1 min-w-0 py-0.5 bg-transparent text-right text-[16px] sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-hidden"
           />
         </div>
 
@@ -2014,7 +2014,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                   <button
                     type="submit"
                     disabled={!canEdit || parsedAmount <= 0}
-                    className="min-h-[42px] px-5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white disabled:opacity-40 text-white dark:text-zinc-950 text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition"
+                    className="min-h-[42px] px-5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white disabled:opacity-45 disabled:cursor-not-allowed text-white dark:text-zinc-950 text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition"
                   >
                     <Check className="w-4 h-4" />
                     <span>儲存</span>
@@ -2031,7 +2031,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
                   onSave(true);
                   amountInputRef.current?.focus({ preventScroll: true });
                 }}
-                className="min-h-[46px] px-3.5 py-2.5 rounded-xl border border-zinc-300 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800 disabled:opacity-40 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition active:scale-98"
+                className="min-h-[46px] px-3.5 py-2.5 rounded-xl border border-zinc-300 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800 disabled:opacity-45 disabled:cursor-not-allowed text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition active:scale-98"
               >
                 <Plus className="w-4 h-4" />
                 <span>{lang === 'zh' || lang === 'zh-CN' ? '再記一筆' : 'Save & Add'}</span>
@@ -2039,7 +2039,7 @@ export const TiantianExpenseEditor: React.FC<TiantianExpenseEditorProps> = ({
               <button
                 type="submit"
                 disabled={!canEdit || parsedAmount <= 0}
-                className="min-h-[46px] px-3.5 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white disabled:opacity-40 text-white dark:text-zinc-950 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition active:scale-98"
+                className="min-h-[46px] px-3.5 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white disabled:opacity-45 disabled:cursor-not-allowed text-white dark:text-zinc-950 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition active:scale-98"
               >
                 <Check className="w-4 h-4" />
                 <span>{lang === 'zh' || lang === 'zh-CN' ? '儲存' : 'Save'}</span>

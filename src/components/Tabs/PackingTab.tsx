@@ -119,7 +119,7 @@ export const PackingTab: React.FC<PackingTabProps> = ({
   };
 
   return (
-    <div className="relative pb-24 max-w-2xl">
+    <div className="relative pb-32 sm:pb-20 max-w-4xl">
       {/* Open Things 3 / Apple Reminders Editorial List (No outer card box, no icon square) */}
       <div className="space-y-4">
         <div className="flex items-end justify-between gap-3 pb-3 border-b border-zinc-200/80 dark:border-zinc-800/80 flex-wrap">

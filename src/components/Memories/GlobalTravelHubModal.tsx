@@ -999,6 +999,9 @@ export const GlobalTravelHubModal: React.FC<GlobalTravelHubModalProps> = ({
 
   const modalTree = (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="所有足跡"
       className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/75 backdrop-blur-sm sm:p-4 overflow-hidden"
       onClick={onClose}
     >
@@ -1106,7 +1109,7 @@ export const GlobalTravelHubModal: React.FC<GlobalTravelHubModalProps> = ({
         {/* Desktop Workbench Body (Left Filter Rail + Main Stage) */}
         <div className="flex-1 min-h-0 flex overflow-hidden">
           {viewMode !== 'review' && (
-            <aside className="hidden lg:flex flex-col w-[288px] shrink-0 border-r border-[#E4E4E7] dark:border-slate-800 bg-[#FAFAFA] dark:bg-[#121214] p-4 overflow-y-auto justify-between gap-6">
+            <aside className="hidden lg:flex flex-col w-[288px] shrink-0 border-r border-[#E4E4E7] dark:border-slate-800 bg-[#FAFAFA] dark:bg-[#121214] p-4 overflow-y-auto justify-start gap-6">
               {renderFilterControls()}
 
               {/* Compact Summary Ledger */}
@@ -1148,6 +1151,9 @@ export const GlobalTravelHubModal: React.FC<GlobalTravelHubModalProps> = ({
                     })
                   }
                   onCloseHub={onClose}
+                  isCompletedFilterActive={filterCompletedOnly}
+                  hasUnvisitedSpots={filterCompletedOnly && allFlattenedSpots.length > 0}
+                  onShowAllSpots={() => setFilterCompletedOnly(false)}
                 />
               )}
 
@@ -1163,6 +1169,7 @@ export const GlobalTravelHubModal: React.FC<GlobalTravelHubModalProps> = ({
                   }
                   onSelectTrip={onSelectTrip}
                   onCloseHub={onClose}
+                  hasActiveFilters={activeFilterCount > 0}
                   onResetFilters={handleResetFilters}
                 />
               )}

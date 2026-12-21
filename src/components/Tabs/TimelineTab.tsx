@@ -1738,7 +1738,6 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
         <Suspense fallback={<LazyPanelFallback height={320} />}>
           <ItineraryOverviewTable
             trip={trip}
-            selectedDayNumber={selectedDayNumber}
             onSelectDay={(dayNum) => {
               handleSelectDay(dayNum);
               setTimelineViewMode('daily');
@@ -1751,12 +1750,12 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
         /* Wanderlog-style Unscheduled Wishlist / Rainy-Day Backup Pool Split View */
         <div
           className={
-            isMapExpanded
+            isMapExpanded && wishlistItems.length > 0
               ? 'grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start'
               : 'space-y-3'
           }
         >
-          {isMapExpanded && (
+          {isMapExpanded && wishlistItems.length > 0 && (
             <div id="timeline-day-map" className="scroll-mt-28 lg:col-span-5 lg:order-2 lg:sticky lg:top-28">
               <Suspense fallback={<LazyPanelFallback height={340} />}>
                 <LeafletMap
@@ -1775,7 +1774,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
             </div>
           )}
 
-          <div className={isMapExpanded ? 'lg:col-span-7 lg:order-1 min-w-0' : 'max-w-3xl'}>
+          <div className={isMapExpanded && wishlistItems.length > 0 ? 'lg:col-span-7 lg:order-1 min-w-0' : 'max-w-3xl'}>
             {/* Editorial Wishlist Header */}
             <div className="pb-4 border-b border-zinc-200/80 dark:border-zinc-800/80 flex items-end justify-between gap-3">
               <div className="min-w-0">
@@ -2037,52 +2036,72 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                     </div>
                   </div>
                 ) : (
-                  <div className="space-y-1.5">
-                    {/* Top Row: Meta + Primary CTA (keeps title, notes & stats 100% full width on narrow mobile!) */}
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <div className="flex items-center gap-1.5 flex-wrap text-xs text-slate-500 dark:text-slate-400 min-w-0">
-                        <span className="font-extrabold font-mono tabular-nums text-teal-700 dark:text-teal-400">
-                          Day {activeDay.dayNumber}
-                        </span>
-                        <span>·</span>
-                        <span className="font-mono tabular-nums">
-                          {formatMonthDaySlash(activeDay.date)} ({getDayOfWeek(activeDay.date, lang)})
-                        </span>
+                  <div className="space-y-2">
+                    {/* Responsive Editorial Day Header: keeps Day meta + Theme together on mobile; right-aligns CTAs on desktop */}
+                    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5">
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex items-center gap-1.5 flex-wrap text-xs text-slate-500 dark:text-slate-400 min-w-0">
+                          <span className="font-extrabold font-mono tabular-nums text-zinc-900 dark:text-zinc-100">
+                            Day {activeDay.dayNumber}
+                          </span>
+                          <span>·</span>
+                          <span className="font-mono tabular-nums">
+                            {formatMonthDaySlash(activeDay.date)} ({getDayOfWeek(activeDay.date, lang)})
+                          </span>
 
-                        {activeDayWeather?.status === 'ok' && activeDayWeather.forecast && (
-                          <span
-                            className="inline-flex items-center gap-1 font-mono tabular-nums text-zinc-700 dark:text-zinc-200 font-medium whitespace-nowrap"
-                            title={`${activeDayWeather.forecast.locationName} (${activeDayWeather.forecast.source === 'archive' ? '歷史氣候' : 'Open-Meteo'})`}
-                          >
-                            <span aria-hidden="true" className="hidden sm:inline text-zinc-300 dark:text-zinc-700 mr-0.5">·</span>
-                            {renderTimelineWeatherIcon(activeDayWeather.forecast.weatherCode)}
-                            <span>
-                              {activeDayWeather.forecast.minTemp}°–{activeDayWeather.forecast.maxTemp}°
-                            </span>
-                            {activeDayWeather.forecast.rainProbability > 0 && (
-                              <span className="inline-flex items-center gap-0.5 text-zinc-500 dark:text-zinc-400 text-[11px]">
-                                <Umbrella className="w-3 h-3" />
-                                {activeDayWeather.forecast.rainProbability}%
+                          {activeDayWeather?.status === 'ok' && activeDayWeather.forecast && (
+                            <span
+                              className="inline-flex items-center gap-1 font-mono tabular-nums text-zinc-700 dark:text-zinc-200 font-medium whitespace-nowrap"
+                              title={`${activeDayWeather.forecast.locationName} (${activeDayWeather.forecast.source === 'archive' ? '歷史氣候' : 'Open-Meteo'})`}
+                            >
+                              <span aria-hidden="true" className="hidden sm:inline text-zinc-300 dark:text-zinc-700 mr-0.5">·</span>
+                              {renderTimelineWeatherIcon(activeDayWeather.forecast.weatherCode)}
+                              <span>
+                                {activeDayWeather.forecast.minTemp}°–{activeDayWeather.forecast.maxTemp}°
                               </span>
-                            )}
-                          </span>
-                        )}
+                              {activeDayWeather.forecast.rainProbability > 0 && (
+                                <span className="inline-flex items-center gap-0.5 text-zinc-500 dark:text-zinc-400 text-[11px]">
+                                  <Umbrella className="w-3 h-3" />
+                                  {activeDayWeather.forecast.rainProbability}%
+                                </span>
+                              )}
+                            </span>
+                          )}
 
-                        {activeDayWeather?.status === 'too_far_future' && (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-zinc-400 whitespace-nowrap">
-                            <span aria-hidden="true" className="hidden sm:inline text-zinc-300 dark:text-zinc-700 mr-0.5">·</span>
-                            <CloudSun className="w-3 h-3" />
-                            <span>{activeDayWeather.daysUntilForecast}天後開放預報</span>
-                          </span>
-                        )}
+                          {activeDayWeather?.status === 'too_far_future' && (
+                            <span className="inline-flex items-center gap-1 text-[11px] text-zinc-400 whitespace-nowrap">
+                              <span aria-hidden="true" className="hidden sm:inline text-zinc-300 dark:text-zinc-700 mr-0.5">·</span>
+                              <CloudSun className="w-3 h-3" />
+                              <span>{activeDayWeather.daysUntilForecast}天後開放預報</span>
+                            </span>
+                          )}
 
-                        {isWeatherLoading && !activeDayWeather && (
-                          <span className="text-[10px] text-slate-400">· 氣象更新中</span>
-                        )}
+                          {isWeatherLoading && !activeDayWeather && (
+                            <span className="text-[10px] text-slate-400">· 氣象更新中</span>
+                          )}
+                        </div>
+
+                        {/* Editorial Day Title + Subtle Edit Trigger */}
+                        <div className="flex items-center gap-1.5">
+                          <h3 className="font-semibold text-zinc-950 dark:text-white text-xl sm:text-[22px] tracking-[-0.02em] leading-snug">
+                            {activeDay.theme || t.day.replace('{n}', String(activeDay.dayNumber))}
+                          </h3>
+                          {canEdit && (
+                            <button
+                              type="button"
+                              onClick={handleStartEditDayHeader}
+                              className="w-7 h-7 rounded-lg flex items-center justify-center text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 shrink-0 transition cursor-pointer"
+                              title={isZh ? '編輯主題、備註或與其他天對調' : 'Edit theme, notes, or swap day'}
+                              aria-label="編輯當日主題"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
                       </div>
 
                       {canEdit && (
-                        <div className="flex items-center gap-1.5 shrink-0">
+                        <div className="flex items-center gap-1.5 shrink-0 sm:pt-0.5">
                           {(trip.days.length > 1 || wishlistItems.length > 0) && (
                             <button
                               type="button"
@@ -2103,24 +2122,6 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                             <span>{t.addSpot}</span>
                           </button>
                         </div>
-                      )}
-                    </div>
-
-                    {/* Full-Width Editorial Day Title + Subtle Edit Trigger */}
-                    <div className="flex items-center gap-1.5">
-                      <h3 className="font-semibold text-zinc-950 dark:text-white text-xl sm:text-[22px] tracking-[-0.02em] leading-snug">
-                        {activeDay.theme || t.day.replace('{n}', String(activeDay.dayNumber))}
-                      </h3>
-                      {canEdit && (
-                        <button
-                          type="button"
-                          onClick={handleStartEditDayHeader}
-                          className="w-7 h-7 rounded-lg flex items-center justify-center text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 shrink-0 transition cursor-pointer"
-                          title={isZh ? '編輯主題、備註或與其他天對調' : 'Edit theme, notes, or swap day'}
-                          aria-label="編輯當日主題"
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </button>
                       )}
                     </div>
 

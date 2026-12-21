@@ -763,9 +763,9 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
   return (
     <div className="space-y-5">
       {/* 1. Borderless Editorial Day Strip + Quiet Local Clock */}
-      <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-zinc-200/80 dark:border-zinc-800/80">
+      <div className="flex items-center justify-between gap-2.5 sm:gap-3 pb-2.5 border-b border-zinc-200/80 dark:border-zinc-800/80">
         <div className="relative flex-1 min-w-0">
-          <div className="flex items-center gap-1 overflow-x-auto pr-5 scrollbar-none">
+          <div className="flex items-center gap-1 overflow-x-auto pr-10 scrollbar-none">
             {trip.days.map((day) => {
               const isDayToday = normalizeDateKey(day.date) === destTodayStr;
               const isActive = day.dayNumber === selectedDayNumber;
@@ -793,13 +793,13 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
           </div>
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute right-0 top-0 bottom-0 w-6 bg-gradient-to-l from-white dark:from-[#0A0A0B] to-transparent"
+            className="pointer-events-none absolute right-0 top-0 bottom-0 w-10 bg-gradient-to-l from-white via-white/85 dark:from-[#0A0A0B] dark:via-[#0A0A0B]/85 to-transparent"
           />
         </div>
 
         {/* Quiet Destination Clock */}
         <div
-          className="flex items-center gap-1.5 text-xs font-mono tabular-nums text-zinc-500 dark:text-zinc-400 shrink-0"
+          className="flex items-center gap-1.5 pl-1 text-xs font-mono tabular-nums text-zinc-500 dark:text-zinc-400 shrink-0"
           title={destTzInfo.label}
         >
           <Clock className="w-3.5 h-3.5 text-zinc-400 dark:text-zinc-500" />

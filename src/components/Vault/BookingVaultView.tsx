@@ -198,7 +198,11 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
     if (!counterCard?.bookingCode || counterCodeIsPlaceholder) return null;
     const trimmed = counterCard.bookingCode.trim();
     if (!trimmed || trimmed.length > 180) return null;
-    return generateQrSvgPath(trimmed);
+    try {
+      return generateQrSvgPath(trimmed);
+    } catch {
+      return null;
+    }
   }, [counterCard?.bookingCode, counterCodeIsPlaceholder]);
 
   const cleanupUnsavedVoucherImages = () => {
@@ -1175,9 +1179,11 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
                             })
                           }
                           title={isZh ? '全螢幕出示給櫃檯' : 'Show fullscreen card'}
-                          className="w-10 h-10 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center text-slate-500 hover:text-teal-700 dark:text-slate-400 dark:hover:text-teal-300 hover:bg-[#FAFAFA] dark:hover:bg-slate-800 transition cursor-pointer"
+                          aria-label={isZh ? '全螢幕出示給櫃檯' : 'Show fullscreen card'}
+                          className="min-h-[36px] sm:min-h-[32px] px-2.5 rounded-lg inline-flex items-center gap-1 text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700/80 transition shrink-0 cursor-pointer"
                         >
-                          <Maximize2 className="w-4 h-4" />
+                          <Maximize2 className="w-3.5 h-3.5" />
+                          <span>{isZh ? '出示' : 'Show'}</span>
                         </button>
                         {canEdit && (
                           <>
@@ -1425,9 +1431,11 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
                         })
                       }
                       title={isZh ? '全螢幕出示給櫃檯' : 'Show fullscreen card'}
-                      className="w-10 h-10 sm:w-9 sm:h-9 -mr-1.5 rounded-lg flex items-center justify-center text-slate-500 hover:text-teal-700 hover:bg-[#FAFAFA] dark:hover:bg-slate-800 transition shrink-0 cursor-pointer"
+                      aria-label={isZh ? '全螢幕出示給櫃檯' : 'Show fullscreen card'}
+                      className="min-h-[36px] sm:min-h-[32px] px-2.5 rounded-lg inline-flex items-center gap-1 text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700/80 transition shrink-0 cursor-pointer"
                     >
-                      <Maximize2 className="w-4 h-4" />
+                      <Maximize2 className="w-3.5 h-3.5" />
+                      <span>{isZh ? '出示' : 'Show'}</span>
                     </button>
                   </div>
 

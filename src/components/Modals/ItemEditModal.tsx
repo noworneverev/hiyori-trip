@@ -828,7 +828,7 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
                     }
                   }
                 }}
-                placeholder={isZh ? '景點名稱，或貼上 Google Maps 連結' : 'Place name or Google Maps link'}
+                placeholder={isZh ? '景點名稱或貼上地圖連結' : 'Place name or Maps link'}
                 className="min-w-0 flex-1 bg-transparent text-[17px] sm:text-base font-semibold text-zinc-950 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 outline-none"
               />
               {title && (
@@ -858,7 +858,7 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
               }}
               disabled={!title.trim() || searchStatus === 'loading'}
               title={isZh ? '搜尋地點與座標' : 'Search place'}
-              className="min-h-[34px] px-2.5 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-35 text-zinc-700 dark:text-zinc-200 text-xs font-medium inline-flex items-center gap-1 shrink-0 transition cursor-pointer"
+              className="min-h-[34px] px-2.5 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-45 disabled:cursor-not-allowed text-zinc-700 dark:text-zinc-200 text-xs font-medium inline-flex items-center gap-1 shrink-0 transition cursor-pointer"
             >
               {searchStatus === 'loading' ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -996,24 +996,30 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
 
         {/* 2. Single-Tap Monochrome Category Strip */}
         <div className="px-4 sm:px-5 py-2.5">
-          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
-            {CATEGORIES.map((cat) => {
-              const active = category === cat.type;
-              return (
-                <button
-                  key={cat.type}
-                  type="button"
-                  onClick={() => setCategory(cat.type)}
-                  className={`min-h-[32px] px-3 rounded-lg text-xs shrink-0 transition cursor-pointer ${
-                    active
-                      ? 'bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 font-semibold'
-                      : 'bg-zinc-100/80 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-zinc-100 font-medium'
-                  }`}
-                >
-                  {isZh ? cat.labelZh : cat.labelEn}
-                </button>
-              );
-            })}
+          <div className="relative">
+            <div className="flex items-center gap-1.5 overflow-x-auto pr-7 scrollbar-none">
+              {CATEGORIES.map((cat) => {
+                const active = category === cat.type;
+                return (
+                  <button
+                    key={cat.type}
+                    type="button"
+                    onClick={() => setCategory(cat.type)}
+                    className={`min-h-[32px] px-3 rounded-lg text-xs shrink-0 transition cursor-pointer ${
+                      active
+                        ? 'bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 font-semibold'
+                        : 'bg-zinc-100/80 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-zinc-100 font-medium'
+                    }`}
+                  >
+                    {isZh ? cat.labelZh : cat.labelEn}
+                  </button>
+                );
+              })}
+            </div>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute right-0 top-0 bottom-0 w-7 bg-gradient-to-l from-white dark:from-[#161618] to-transparent"
+            />
           </div>
         </div>
 

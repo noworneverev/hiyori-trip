@@ -7,7 +7,6 @@ import {
   Trash2,
   ChevronDown,
   ChevronUp,
-  X,
 } from 'lucide-react';
 import { Trip, TodoItem } from '../../types/itinerary';
 import { Language } from '../../utils/i18n';
@@ -398,18 +397,18 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
             <button
               type="button"
               onClick={() => canEdit && openDetailsSheet(todo)}
-              className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-left text-xs text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 transition cursor-pointer"
+              className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-left text-xs text-slate-500 dark:text-zinc-400 hover:text-slate-700 dark:hover:text-zinc-200 transition cursor-pointer"
             >
               {todo.dueDate && (
                 <span
                   className={`inline-flex items-center gap-1 font-mono tabular-nums ${
                     !todo.completed && todo.dueDate < todayStr
-                      ? 'text-rose-500 dark:text-rose-400 font-semibold'
+                      ? 'text-rose-600 dark:text-rose-300 font-semibold'
                       : ''
                   }`}
                 >
                   <Calendar className="w-3 h-3" />
-                  <span>{todo.dueDate}</span>
+                  <span>{todo.dueDate.replace(/-/g, '/')}</span>
                 </span>
               )}
               {todo.notes && (
@@ -638,7 +637,7 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
               <IosToggleRow
                 icon={<Calendar className="w-4 h-4 text-zinc-500 dark:text-zinc-400" />}
                 label={isZh ? '到期日' : 'Due Date'}
-                subtitle={detailHasDate && detailDueDate ? detailDueDate : undefined}
+                subtitle={detailHasDate && detailDueDate ? detailDueDate.replace(/-/g, '/') : undefined}
                 checked={detailHasDate}
                 onChange={(next) => {
                   setDetailHasDate(next);
@@ -684,19 +683,6 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
                         }`}
                       >
                         出發前 1 天
-                      </button>
-                    )}
-                    {detailDueDate && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDetailHasDate(false);
-                          setDetailDueDate('');
-                        }}
-                        className="min-h-[38px] sm:min-h-[34px] px-2.5 ml-auto text-xs text-slate-500 hover:text-rose-500 flex items-center gap-1 cursor-pointer"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                        <span>清除</span>
                       </button>
                     )}
                   </div>

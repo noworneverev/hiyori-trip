@@ -18,7 +18,7 @@ export const HiyoriLogo: React.FC<HiyoriLogoProps> = ({
     <div className={`inline-flex items-center gap-2 select-none ${showText ? '' : className}`}>
       <span
         style={size ? { width: size, height: size } : undefined}
-        className={`${showText ? className : 'w-full h-full'} shrink-0 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 flex items-center justify-center`}
+        className={`${showText ? className : 'w-full h-full'} shrink-0 rounded-lg bg-zinc-900 dark:bg-zinc-800 text-white dark:text-zinc-100 border border-transparent dark:border-zinc-700/80 flex items-center justify-center`}
         aria-hidden="true"
       >
         <svg viewBox="0 0 32 32" className="w-[68%] h-[68%]" fill="none" xmlns="http://www.w3.org/2000/svg">

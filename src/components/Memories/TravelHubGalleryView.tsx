@@ -17,6 +17,7 @@ interface TravelHubGalleryViewProps {
   onOpenLightbox: (photos: GalleryPhotoItem[], index: number, autoPlay?: boolean) => void;
   onSelectTrip: (tripId: string, targetSpotId?: string) => void;
   onCloseHub: () => void;
+  hasActiveFilters?: boolean;
   onResetFilters: () => void;
 }
 
@@ -25,6 +26,7 @@ export const TravelHubGalleryView: React.FC<TravelHubGalleryViewProps> = ({
   onOpenLightbox,
   onSelectTrip,
   onCloseHub,
+  hasActiveFilters = false,
   onResetFilters,
 }) => {
   const [featuredOnly, setFeaturedOnly] = useState(false);
@@ -50,19 +52,21 @@ export const TravelHubGalleryView: React.FC<TravelHubGalleryViewProps> = ({
         </div>
         <div className="space-y-1">
           <h4 className="font-bold text-sm text-slate-800 dark:text-slate-200">
-            尚無相片
+            {hasActiveFilters ? '此篩選條件下無相片' : '尚無相片'}
           </h4>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            在行程中上傳相片後會顯示於此。
+            {hasActiveFilters ? '清除篩選條件以檢視全部相片。' : '在行程中上傳相片後會顯示於此。'}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onResetFilters}
-          className="min-h-[40px] px-4 py-2 rounded-xl bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 text-xs font-semibold transition cursor-pointer"
-        >
-          重設篩選
-        </button>
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={onResetFilters}
+            className="min-h-[40px] px-4 py-2 rounded-xl bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 text-xs font-semibold transition cursor-pointer"
+          >
+            重設篩選
+          </button>
+        )}
       </div>
     );
   }

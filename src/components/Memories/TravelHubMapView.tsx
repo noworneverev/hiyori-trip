@@ -33,6 +33,9 @@ interface TravelHubMapViewProps {
   onToggleSpotVisited?: (tripId: string, dayNumber: number, spotId: string, e: React.MouseEvent) => void;
   onOpenLightbox: (photos: GalleryPhotoItem[], index: number) => void;
   onCloseHub: () => void;
+  isCompletedFilterActive?: boolean;
+  hasUnvisitedSpots?: boolean;
+  onShowAllSpots?: () => void;
 }
 
 interface CityHotspot {
@@ -59,6 +62,9 @@ export const TravelHubMapView: React.FC<TravelHubMapViewProps> = ({
   onToggleSpotVisited,
   onOpenLightbox,
   onCloseHub,
+  isCompletedFilterActive = false,
+  hasUnvisitedSpots = false,
+  onShowAllSpots,
 }) => {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -449,23 +455,34 @@ export const TravelHubMapView: React.FC<TravelHubMapViewProps> = ({
       </div>
 
       {/* Main Map Stage + Spot Preview Card */}
-      <div className="relative rounded-2xl overflow-hidden border border-slate-200/90 dark:border-slate-800 bg-slate-100 dark:bg-slate-900">
+      <div className="relative h-[380px] sm:h-[460px] lg:h-[520px] rounded-2xl overflow-hidden border border-slate-200/90 dark:border-slate-800 bg-slate-100 dark:bg-slate-900">
         <div
           ref={mapContainerRef}
-          className="w-full h-[380px] sm:h-[460px] lg:h-[520px]"
+          className="w-full h-full"
         />
 
         {mappedSpots.length === 0 && (
-          <div className="absolute inset-0 z-[450] bg-white/92 dark:bg-slate-900/92 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center space-y-2">
-            <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
-              <MapPin className="w-6 h-6 text-teal-600 dark:text-teal-400" />
+          <div className="absolute inset-0 z-[450] bg-white/92 dark:bg-[#111113]/92 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center space-y-2.5">
+            <div className="w-12 h-12 rounded-2xl bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center">
+              <MapPin className="w-6 h-6 text-zinc-700 dark:text-zinc-300" />
             </div>
-            <p className="text-sm font-bold text-slate-900 dark:text-white">
-              目前無座標點位
+            <p className="text-sm font-semibold text-zinc-900 dark:text-white">
+              {isCompletedFilterActive && hasUnvisitedSpots ? '尚無已造訪足跡' : '目前無座標點位'}
             </p>
-            <p className="text-xs text-slate-600 dark:text-slate-300 max-w-md leading-relaxed">
-              為景點設定座標後會顯示於地圖上。
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 max-w-md leading-relaxed">
+              {isCompletedFilterActive && hasUnvisitedSpots
+                ? '目前僅顯示已打勾造訪的景點，可切換顯示全部行程座標。'
+                : '為景點設定座標後會顯示於地圖上。'}
             </p>
+            {isCompletedFilterActive && hasUnvisitedSpots && onShowAllSpots && (
+              <button
+                type="button"
+                onClick={onShowAllSpots}
+                className="mt-1 min-h-[38px] px-4 py-1.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 text-xs font-semibold transition cursor-pointer"
+              >
+                顯示全部景點
+              </button>
+            )}
           </div>
         )}
 

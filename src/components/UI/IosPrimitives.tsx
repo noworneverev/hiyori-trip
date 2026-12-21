@@ -136,7 +136,7 @@ export const IosModalSheet: React.FC<IosModalSheetProps> = ({
         ref={sheetRef}
         style={dynamicSheetStyle}
         className={`w-full ${maxWidthClass} ${bgSurfaceClass} rounded-t-[24px] sm:rounded-2xl shadow-xl border-t sm:border border-[#E4E4E7] dark:border-zinc-800 text-slate-800 dark:text-slate-100 flex flex-col will-change-transform [contain:layout_style] ${
-          fullHeightOnMobile ? 'h-[92dvh] sm:h-[min(700px,86dvh)]' : 'max-h-[92dvh] sm:max-h-[86dvh]'
+          fullHeightOnMobile ? 'h-[92dvh] sm:h-auto sm:max-h-[86dvh]' : 'max-h-[92dvh] sm:max-h-[86dvh]'
         } overflow-hidden ${
           isDraggingSheet
             ? ''
