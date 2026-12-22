@@ -26,6 +26,7 @@ import {
   LightboxPhotoState,
 } from './travelHubTypes';
 import { TravelHubMapView } from './TravelHubMapView';
+import { TravelPassportView } from './TravelPassportView';
 import { TravelHubGalleryView } from './TravelHubGalleryView';
 import { TravelHubAnalyticsView } from './TravelHubAnalyticsView';
 import { TravelHubLightbox } from './TravelHubLightbox';
@@ -34,6 +35,7 @@ import {
   ArrowRight,
   Award,
   BarChart3,
+  BookOpen,
   Calendar as CalendarIcon,
   Camera,
   Check,
@@ -991,6 +993,7 @@ export const GlobalTravelHubModal: React.FC<GlobalTravelHubModalProps> = ({
 
   const navTabs: { id: HubViewMode; label: string; shortLabel: string; icon: React.ComponentType<{ className?: string }> }[] = [
     { id: 'map', label: '足跡地圖', shortLabel: '地圖', icon: MapIcon },
+    { id: 'passport', label: '旅行護照', shortLabel: '護照', icon: BookOpen },
     { id: 'gallery', label: '相片牆', shortLabel: '相片', icon: ImageIcon },
     { id: 'calendar', label: '月曆足跡', shortLabel: '月曆', icon: CalendarIcon },
     { id: 'timeline', label: '時間軸', shortLabel: '時間軸', icon: Route },
@@ -1061,7 +1064,7 @@ export const GlobalTravelHubModal: React.FC<GlobalTravelHubModalProps> = ({
                     key={tab.id}
                     type="button"
                     onClick={() => setViewMode(tab.id)}
-                    className={`min-h-[38px] px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 flex items-center gap-1.5 transition cursor-pointer ${
+                    className={`min-h-[38px] px-2.5 xl:px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 flex items-center gap-1.5 transition cursor-pointer ${
                       active
                         ? 'bg-white dark:bg-zinc-700 text-zinc-950 dark:text-white shadow-2xs'
                         : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
@@ -1108,7 +1111,7 @@ export const GlobalTravelHubModal: React.FC<GlobalTravelHubModalProps> = ({
 
         {/* Desktop Workbench Body (Left Filter Rail + Main Stage) */}
         <div className="flex-1 min-h-0 flex overflow-hidden">
-          {viewMode !== 'review' && (
+          {viewMode !== 'review' && viewMode !== 'passport' && (
             <aside className="hidden lg:flex flex-col w-[288px] shrink-0 border-r border-[#E4E4E7] dark:border-slate-800 bg-[#FAFAFA] dark:bg-[#121214] p-4 overflow-y-auto justify-start gap-6">
               {renderFilterControls()}
 
@@ -1154,6 +1157,15 @@ export const GlobalTravelHubModal: React.FC<GlobalTravelHubModalProps> = ({
                   isCompletedFilterActive={filterCompletedOnly}
                   hasUnvisitedSpots={filterCompletedOnly && allFlattenedSpots.length > 0}
                   onShowAllSpots={() => setFilterCompletedOnly(false)}
+                />
+              )}
+
+              {viewMode === 'passport' && (
+                <TravelPassportView
+                  trips={uniqueTrips}
+                  currentUser={currentUser}
+                  onSelectTrip={onSelectTrip}
+                  onCloseHub={onClose}
                 />
               )}
 
@@ -1613,7 +1625,7 @@ export const GlobalTravelHubModal: React.FC<GlobalTravelHubModalProps> = ({
 
         {/* Mobile One-Handed Bottom Action Bar (<= 15% sticky height, >= 44px touch targets) */}
         <footer className="lg:hidden border-t border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-3 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] flex items-center justify-between gap-2 shrink-0">
-          {viewMode !== 'review' ? (
+          {viewMode !== 'review' && viewMode !== 'passport' ? (
             <button
               type="button"
               onClick={() => setShowMobileFilters(true)}
@@ -1624,6 +1636,10 @@ export const GlobalTravelHubModal: React.FC<GlobalTravelHubModalProps> = ({
                 篩選條件{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
               </span>
             </button>
+          ) : viewMode === 'passport' ? (
+            <div className="text-xs font-mono text-zinc-500 dark:text-zinc-400 px-2 truncate">
+              旅行護照 · 滑動翻頁
+            </div>
           ) : (
             <div className="text-xs font-mono text-slate-500 dark:text-slate-400 px-2 truncate">
               {reviewYear === 'all' ? '歷年總覽' : `${reviewYear} 年度`} · {displayCurrency}

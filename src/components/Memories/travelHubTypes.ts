@@ -11,7 +11,7 @@ import {
   Circle,
 } from 'lucide-react';
 
-export type HubViewMode = 'map' | 'gallery' | 'calendar' | 'timeline' | 'review';
+export type HubViewMode = 'map' | 'passport' | 'gallery' | 'calendar' | 'timeline' | 'review';
 
 export interface FlattenedSpotMemory {
   tripId: string;
