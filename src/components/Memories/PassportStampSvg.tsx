@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import {
   formatStampDateEnglish,
   PASSPORT_INK_PALETTE,
@@ -20,7 +20,7 @@ interface PassportStampSvgProps {
 
 /**
  * Handcrafted customs / railway rubber-stamp SVG artwork.
- * Clean geometric line-art, authentic vintage ink tones, zero clip-art or emoji clutter.
+ * Subtle micro-ink edge grain on cotton paper, authentic vintage ink tones, zero clip-art.
  */
 export const PassportStampSvg: React.FC<PassportStampSvgProps> = ({
   regionCode,
@@ -33,14 +33,43 @@ export const PassportStampSvg: React.FC<PassportStampSvgProps> = ({
   ghost = false,
   className = 'w-full h-auto',
 }) => {
+  const uid = useId().replace(/:/g, '');
+  const inkFilterId = `ink-${uid}`;
   const color = ghost ? '#8C8476' : PASSPORT_INK_PALETTE[ink]?.hex || '#1E3A5F';
   const formattedDate = formatStampDateEnglish(date);
   const code = (regionCode || 'HIY').toUpperCase().slice(0, 4);
   const country = (countryLabel || 'HIYORI').toUpperCase().slice(0, 16);
   const city = (destination || '').slice(0, 11);
   const daysTag = `${days}D`;
-  const strokeOpacity = ghost ? 0.42 : 0.88;
+  const strokeOpacity = ghost ? 0.4 : 0.86;
   const dashAttr = ghost ? '4 3' : undefined;
+
+  // Subtle organic rubber-stamp ink texture (keeps text razor-legible while removing sterile vector edge)
+  const renderInkFilterDef = () =>
+    ghost ? null : (
+      <defs>
+        <filter id={inkFilterId} x="-6%" y="-6%" width="112%" height="112%">
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="0.68"
+            numOctaves="2"
+            seed="7"
+            result="noise"
+          />
+          <feDisplacementMap
+            in="SourceGraphic"
+            in2="noise"
+            scale="0.85"
+            xChannelSelector="R"
+            yChannelSelector="G"
+          />
+        </filter>
+      </defs>
+    );
+
+  const inkGroupProps = ghost
+    ? { style: { color, opacity: strokeOpacity } }
+    : { style: { color, opacity: strokeOpacity }, filter: `url(#${inkFilterId})` };
 
   if (shape === 'circle') {
     return (
@@ -51,7 +80,8 @@ export const PassportStampSvg: React.FC<PassportStampSvgProps> = ({
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
       >
-        <g style={{ color, opacity: strokeOpacity }}>
+        {renderInkFilterDef()}
+        <g {...inkGroupProps}>
           {/* Outer double ring (clean vintage Japanese railway / eki-stamp framing) */}
           <circle cx="90" cy="90" r="82" stroke="currentColor" strokeWidth="2.8" strokeDasharray={dashAttr} />
           <circle cx="90" cy="90" r="74" stroke="currentColor" strokeWidth="1" strokeDasharray={ghost ? '3 3' : '2.5 2'} />
@@ -145,7 +175,8 @@ export const PassportStampSvg: React.FC<PassportStampSvgProps> = ({
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
       >
-        <g style={{ color, opacity: strokeOpacity }}>
+        {renderInkFilterDef()}
+        <g {...inkGroupProps}>
           <ellipse cx="105" cy="72" rx="98" ry="64" stroke="currentColor" strokeWidth="2.8" strokeDasharray={dashAttr} />
           <ellipse cx="105" cy="72" rx="90" ry="56" stroke="currentColor" strokeWidth="1.1" />
           <ellipse cx="105" cy="72" rx="84" ry="50" stroke="currentColor" strokeWidth="0.9" strokeDasharray="2 3" />
@@ -223,7 +254,8 @@ export const PassportStampSvg: React.FC<PassportStampSvgProps> = ({
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
       >
-        <g style={{ color, opacity: strokeOpacity }}>
+        {renderInkFilterDef()}
+        <g {...inkGroupProps}>
           {/* Chamfered octagonal customs border */}
           <polygon
             points="32,8 158,8 182,32 182,118 158,142 32,142 8,118 8,32"
@@ -305,7 +337,8 @@ export const PassportStampSvg: React.FC<PassportStampSvgProps> = ({
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
     >
-      <g style={{ color, opacity: strokeOpacity }}>
+      {renderInkFilterDef()}
+      <g {...inkGroupProps}>
         <rect
           x="7"
           y="7"

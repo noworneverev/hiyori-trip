@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { User } from 'firebase/auth';
 import { Trip } from '../../types/itinerary';
 import { formatDateSlash, getTodayLocal } from '../../utils/date';
@@ -45,7 +45,16 @@ interface TravelPassportViewProps {
   onCloseHub: () => void;
 }
 
+interface PageTurnState {
+  from: number;
+  to: number;
+  direction: 'forward' | 'backward';
+  nonce: number;
+}
+
 const STAMPS_PER_PAGE = 4;
+const DESKTOP_TURN_MS = 560;
+const MOBILE_TURN_MS = 440;
 
 export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
   trips,
@@ -56,6 +65,8 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
   const isMobile = useIsMobileViewport();
   const [passportState, setPassportState] = useState<PassportState>(() => loadPassportState());
   const [pageIdx, setPageIdx] = useState<number>(0);
+  const [pageTurn, setPageTurn] = useState<PageTurnState | null>(null);
+  const [bookTransition, setBookTransition] = useState<'open' | 'close' | null>(null);
   const [justStampedId, setJustStampedId] = useState<string | null>(null);
   const [inspectStampId, setInspectStampId] = useState<string | null>(null);
   const [showAddStamp, setShowAddStamp] = useState(false);
@@ -73,8 +84,16 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
   const [newShape, setNewShape] = useState<PassportStampShape>('rect');
   const [newInk, setNewInk] = useState<PassportStampInk>('vermilion');
 
-  // Touch swipe tracking for mobile booklet flipping
   const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
+  const turnTimerRef = useRef<number | null>(null);
+  const bookAnimTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (turnTimerRef.current) window.clearTimeout(turnTimerRef.current);
+      if (bookAnimTimerRef.current) window.clearTimeout(bookAnimTimerRef.current);
+    };
+  }, []);
 
   const updateState = (updater: (prev: PassportState) => PassportState) => {
     setPassportState((prev) => {
@@ -104,7 +123,7 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
     [allStamps, inspectStampId]
   );
 
-  // Aggregate passport summary stats (from stamped entries + trips)
+  // Aggregate passport summary stats
   const summaryStats = useMemo(() => {
     const regions = new Set<string>();
     let totalDays = 0;
@@ -136,7 +155,7 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
     };
   }, [stampedStamps, trips]);
 
-  // Split stamps into physical 4-slot passport pages (minimum 2 pages so desktop spread 2 always has Left + Right pages)
+  // Split stamps into physical 4-slot pages (minimum 2 pages; even count on desktop)
   const stampPages = useMemo<ResolvedPassportStamp[][]>(() => {
     const pages: ResolvedPassportStamp[][] = [];
     for (let i = 0; i < allStamps.length; i += STAMPS_PER_PAGE) {
@@ -151,8 +170,6 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
     return pages;
   }, [allStamps, isMobile]);
 
-  // Build navigable views: Desktop = Spreads (0: Cover, 1: Bio Spread, 2+: 2-page Stamp Spreads);
-  // Mobile = Single Pages (0: Cover, 1: Bio Page, 2+: Individual Stamp Pages)
   const navItems = useMemo(() => {
     const items: Array<{ idx: number; label: string }> = [
       { idx: 0, label: '封面' },
@@ -174,12 +191,94 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
 
   const maxPageIdx = navItems.length - 1;
   const safePageIdx = Math.min(pageIdx, maxPageIdx);
+  const displayedPageIdx = pageTurn ? pageTurn.to : safePageIdx;
 
   useEffect(() => {
     if (pageIdx > maxPageIdx) {
       setPageIdx(maxPageIdx);
+      setPageTurn(null);
     }
   }, [pageIdx, maxPageIdx]);
+
+  // Clear any mid-flight turn if viewport switches between desktop spread and mobile single-page
+  useEffect(() => {
+    if (turnTimerRef.current) {
+      window.clearTimeout(turnTimerRef.current);
+      turnTimerRef.current = null;
+    }
+    setPageTurn(null);
+  }, [isMobile]);
+
+  // Real physical 3D page turn coordinator
+  const navigateToPage = useCallback(
+    (rawTarget: number) => {
+      const target = Math.max(0, Math.min(maxPageIdx, rawTarget));
+      const current = pageTurn ? pageTurn.to : safePageIdx;
+      if (target === current) return;
+
+      if (turnTimerRef.current) {
+        window.clearTimeout(turnTimerRef.current);
+        turnTimerRef.current = null;
+      }
+      if (bookAnimTimerRef.current) {
+        window.clearTimeout(bookAnimTimerRef.current);
+        bookAnimTimerRef.current = null;
+      }
+
+      const prefersReducedMotion =
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+      triggerHaptic(8);
+
+      if (prefersReducedMotion) {
+        setPageTurn(null);
+        setBookTransition(null);
+        setPageIdx(target);
+        return;
+      }
+
+      // Opening from closed cover -> inside booklet
+      if (current === 0 && target >= 1) {
+        setPageTurn(null);
+        setPageIdx(target);
+        setBookTransition('open');
+        bookAnimTimerRef.current = window.setTimeout(() => setBookTransition(null), 450);
+        return;
+      }
+
+      // Closing inside booklet -> closed cover
+      if (current >= 1 && target === 0) {
+        setPageTurn(null);
+        setPageIdx(0);
+        setBookTransition('close');
+        bookAnimTimerRef.current = window.setTimeout(() => setBookTransition(null), 430);
+        return;
+      }
+
+      // Open page-to-page true 3D hinged leaf flip
+      setBookTransition(null);
+      if (pageTurn) {
+        // Snap previous target first so the new turn launches cleanly from `current`
+        setPageIdx(current);
+      }
+      const direction: 'forward' | 'backward' = target > current ? 'forward' : 'backward';
+      setPageTurn({
+        from: current,
+        to: target,
+        direction,
+        nonce: Date.now(),
+      });
+
+      const duration = isMobile ? MOBILE_TURN_MS : DESKTOP_TURN_MS;
+      turnTimerRef.current = window.setTimeout(() => {
+        setPageIdx(target);
+        setPageTurn(null);
+        turnTimerRef.current = null;
+      }, duration);
+    },
+    [maxPageIdx, pageTurn, safePageIdx, isMobile]
+  );
 
   // Keyboard arrow flipping when no sub-modal is open
   useEffect(() => {
@@ -189,17 +288,16 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
       if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
       if (e.key === 'ArrowRight') {
         e.preventDefault();
-        setPageIdx((p) => Math.min(maxPageIdx, p + 1));
+        navigateToPage(displayedPageIdx + 1);
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
-        setPageIdx((p) => Math.max(0, p - 1));
+        navigateToPage(displayedPageIdx - 1);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [maxPageIdx, showAddStamp, showSettings, inspectStampId]);
+  }, [displayedPageIdx, navigateToPage, showAddStamp, showSettings, inspectStampId]);
 
-  // Clear stamp-press animation highlight after settling
   useEffect(() => {
     if (!justStampedId) return;
     const timer = window.setTimeout(() => setJustStampedId(null), 950);
@@ -232,7 +330,6 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
     ]
   );
 
-  // Tactile stamping ritual for an unstamped trip
   const handleStampTrip = (stamp: ResolvedPassportStamp) => {
     if (!stamp.tripId) return;
     triggerHaptic(18);
@@ -348,14 +445,17 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
     setShowAddStamp(false);
     setJustStampedId(created.id);
 
-    // Jump straight to the passport page where the newly stamped entry lands
     const nextResolved = resolveAllPassportStamps(trips, nextState);
     const newIndex = nextResolved.findIndex((s) => s.id === created.id);
-    if (newIndex >= 0) {
-      const stampPageZeroBased = Math.floor(newIndex / STAMPS_PER_PAGE);
-      setPageIdx(isMobile ? 2 + stampPageZeroBased : 2 + Math.floor(stampPageZeroBased / 2));
-    } else {
-      setPageIdx(2);
+    const targetPage =
+      newIndex >= 0
+        ? isMobile
+          ? 2 + Math.floor(newIndex / STAMPS_PER_PAGE)
+          : 2 + Math.floor(Math.floor(newIndex / STAMPS_PER_PAGE) / 2)
+        : 2;
+
+    if (targetPage !== displayedPageIdx) {
+      navigateToPage(targetPage);
     }
   };
 
@@ -371,44 +471,73 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
     const dx = e.changedTouches[0].clientX - start.x;
     const dy = e.changedTouches[0].clientY - start.y;
     if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-      if (dx < 0 && safePageIdx < maxPageIdx) setPageIdx((p) => Math.min(maxPageIdx, p + 1));
-      if (dx > 0 && safePageIdx > 0) setPageIdx((p) => Math.max(0, p - 1));
+      if (dx < 0 && displayedPageIdx < maxPageIdx) navigateToPage(displayedPageIdx + 1);
+      if (dx > 0 && displayedPageIdx > 0) navigateToPage(displayedPageIdx - 1);
     }
   };
+
+  // Delicate paper corner ornaments & inner spine curvature shading shared across all inside pages
+  const renderPageSpineEffects = (side: 'left' | 'right' | 'single') => (
+    <>
+      {side === 'left' && (
+        <>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-stone-950/[0.15] via-stone-900/[0.045] to-transparent"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 right-8 w-8 bg-gradient-to-l from-white/[0.22] to-transparent"
+          />
+        </>
+      )}
+      {side === 'right' && (
+        <>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-0 w-12 bg-gradient-to-r from-stone-950/[0.15] via-stone-900/[0.045] to-transparent"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-8 w-8 bg-gradient-to-r from-white/[0.22] to-transparent"
+          />
+        </>
+      )}
+      {side === 'single' && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-0 w-6 bg-gradient-to-r from-stone-950/[0.1] to-transparent"
+        />
+      )}
+      {/* Subtle archival paper security frame hairlines */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-2.5 border border-stone-400/20 rounded-[10px]"
+      />
+    </>
+  );
 
   // Render a single archival passport stamp page (4 slots in 2x2 grid)
   const renderStampPage = (
     stamps: ResolvedPassportStamp[],
     pageNumber: number,
     side: 'left' | 'right' | 'single',
-    showAddSlot: boolean
+    showAddSlot: boolean,
+    interactive = true
   ) => {
-    const slotsCount = STAMPS_PER_PAGE;
     return (
       <div
-        className={`passport-paper relative flex flex-col justify-between p-4 sm:p-6 min-h-[370px] sm:min-h-[455px] text-stone-800 select-none overflow-hidden ${
+        className={`passport-paper relative flex flex-col justify-between p-4 sm:p-6 min-h-[370px] sm:min-h-[455px] h-full text-stone-800 select-none overflow-hidden ${
           side === 'left'
-            ? 'rounded-l-[14px] border-r border-stone-300/60'
+            ? 'rounded-l-[12px] border-r border-stone-400/35'
             : side === 'right'
-              ? 'rounded-r-[14px]'
-              : 'rounded-[16px]'
+              ? 'rounded-r-[12px]'
+              : 'rounded-[14px]'
         }`}
       >
-        {/* Subtle book-spine shadow gradient */}
-        {side === 'left' && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-0 w-9 bg-gradient-to-l from-stone-900/[0.11] via-stone-900/[0.03] to-transparent"
-          />
-        )}
-        {side === 'right' && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 left-0 w-9 bg-gradient-to-r from-stone-900/[0.11] via-stone-900/[0.03] to-transparent"
-          />
-        )}
+        {renderPageSpineEffects(side)}
 
-        {/* Delicate archival security watermark */}
+        {/* Delicate archival security compass watermark */}
         <svg
           aria-hidden="true"
           viewBox="0 0 220 220"
@@ -422,23 +551,25 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
           <line x1="110" y1="14" x2="110" y2="206" stroke="currentColor" strokeWidth="0.7" />
         </svg>
 
-        {/* Top hairline header */}
-        <div className="relative z-10 flex items-center justify-between text-[10px] font-mono tracking-[0.22em] text-stone-400 pb-2 border-b border-stone-300/55">
+        {/* Top security header */}
+        <div className="relative z-10 flex items-center justify-between text-[10px] font-mono tracking-[0.22em] text-stone-400 pb-2 border-b border-stone-400/35">
           <span>VISAS · 出入境紀錄</span>
           <span>HIYORI</span>
         </div>
 
         {/* 2x2 Stamp Grid */}
         <div className="relative z-10 flex-1 grid grid-cols-2 gap-3 sm:gap-4 py-4 place-items-center">
-          {Array.from({ length: slotsCount }).map((_, idx) => {
+          {Array.from({ length: STAMPS_PER_PAGE }).map((_, idx) => {
             const stamp = stamps[idx];
             if (stamp) {
-              const isJustStamped = justStampedId === stamp.id;
+              const isJustStamped = interactive && justStampedId === stamp.id;
               return (
                 <button
                   key={stamp.id}
                   type="button"
+                  disabled={!interactive}
                   onClick={() => {
+                    if (!interactive) return;
                     if (!stamp.isStamped) {
                       handleStampTrip(stamp);
                     } else {
@@ -450,7 +581,7 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
                       ? `${stamp.title} · 查看或調整印章`
                       : `${stamp.title} · 點擊蓋上護照印章`
                   }
-                  className="group relative w-full max-w-[168px] flex flex-col items-center justify-center p-1.5 rounded-xl focus-visible:outline-2 focus-visible:outline-stone-500 cursor-pointer transition-transform duration-150 hover:scale-[1.03] active:scale-[0.97]"
+                  className="group relative w-full max-w-[168px] flex flex-col items-center justify-center p-1.5 rounded-xl focus-visible:outline-2 focus-visible:outline-stone-500 cursor-pointer transition-transform duration-150 hover:scale-[1.03] active:scale-[0.97] disabled:pointer-events-none"
                 >
                   <div
                     style={{
@@ -487,15 +618,15 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
               );
             }
 
-            // Show ONE subtle manual stamp invitation in the very first empty slot of the final page
             const isFirstEmptySlot = showAddSlot && idx === stamps.length;
             if (isFirstEmptySlot) {
               return (
                 <button
                   key={`add-slot-${pageNumber}-${idx}`}
                   type="button"
-                  onClick={openAddManualStamp}
-                  className="w-full max-w-[152px] aspect-[4/3] rounded-xl border border-stone-400/35 hover:border-stone-500/65 bg-stone-200/20 hover:bg-stone-200/45 flex flex-col items-center justify-center gap-1.5 text-stone-500 hover:text-stone-800 transition cursor-pointer"
+                  disabled={!interactive}
+                  onClick={() => interactive && openAddManualStamp()}
+                  className="w-full max-w-[152px] aspect-[4/3] rounded-xl border border-stone-400/35 hover:border-stone-500/65 bg-stone-300/15 hover:bg-stone-300/35 flex flex-col items-center justify-center gap-1.5 text-stone-500 hover:text-stone-800 transition cursor-pointer disabled:pointer-events-none"
                 >
                   <Plus className="w-4 h-4" />
                   <span className="text-[11px] font-medium">手動補蓋印章</span>
@@ -513,9 +644,9 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
           })}
         </div>
 
-        {/* Bottom page folio number */}
+        {/* Bottom page folio */}
         <div
-          className={`relative z-10 flex items-center text-[10px] font-mono tabular-nums tracking-[0.2em] text-stone-400 pt-2 border-t border-stone-300/50 ${
+          className={`relative z-10 flex items-center text-[10px] font-mono tabular-nums tracking-[0.2em] text-stone-400 pt-2 border-t border-stone-400/30 ${
             side === 'right' ? 'justify-end' : side === 'left' ? 'justify-start' : 'justify-between'
           }`}
         >
@@ -526,19 +657,14 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
     );
   };
 
-  // Render the Biodata Page (used as Right page on Desktop Spread 1, or full Page 1 on Mobile)
+  // Render the Biodata Page
   const renderBioDataPage = (isRightOfSpread: boolean) => (
     <div
-      className={`passport-paper relative flex flex-col justify-between p-4 sm:p-6 min-h-[370px] sm:min-h-[455px] text-stone-800 overflow-hidden ${
-        isRightOfSpread ? 'rounded-r-[14px]' : 'rounded-[16px]'
+      className={`passport-paper relative flex flex-col justify-between p-4 sm:p-6 min-h-[370px] sm:min-h-[455px] h-full text-stone-800 overflow-hidden ${
+        isRightOfSpread ? 'rounded-r-[12px]' : 'rounded-[14px]'
       }`}
     >
-      {isRightOfSpread && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 w-9 bg-gradient-to-r from-stone-900/[0.11] via-stone-900/[0.03] to-transparent"
-        />
-      )}
+      {renderPageSpineEffects(isRightOfSpread ? 'right' : 'single')}
 
       {/* Subtle watermark */}
       <svg
@@ -553,7 +679,6 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
       </svg>
 
       <div className="relative z-10 space-y-4">
-        {/* Top Official Masthead */}
         <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-stone-400/45">
           <div>
             <div className="text-[10px] font-mono tracking-[0.22em] text-stone-500">
@@ -571,10 +696,8 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
           </div>
         </div>
 
-        {/* Portrait / Monogram + Holder Biodata */}
-        <div className="flex items-start gap-4">
-          {/* Portrait frame */}
-          <div className="w-[84px] h-[106px] sm:w-[92px] sm:h-[116px] shrink-0 rounded-lg border border-stone-400/55 bg-stone-200/60 overflow-hidden flex flex-col items-center justify-center relative">
+        <div className="flex items-start gap-3.5">
+          <div className="w-[80px] h-[102px] sm:w-[84px] sm:h-[106px] shrink-0 rounded-lg border border-stone-400/55 bg-stone-200/60 overflow-hidden flex flex-col items-center justify-center relative shadow-2xs">
             {currentUser?.photoURL ? (
               <img
                 src={currentUser.photoURL}
@@ -594,35 +717,34 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
             <div className="absolute inset-0 ring-1 ring-inset ring-black/10 pointer-events-none" />
           </div>
 
-          {/* Fields */}
           <div className="flex-1 min-w-0 space-y-2.5 text-xs">
-            <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
-              <div>
-                <div className="text-[8.5px] sm:text-[9px] font-mono tracking-[0.12em] text-stone-400 whitespace-nowrap">TYPE / 種類</div>
+            <div className="grid grid-cols-2 gap-x-2">
+              <div className="min-w-0">
+                <div className="text-[8.5px] font-mono tracking-[0.06em] text-stone-400 whitespace-nowrap">TYPE / 種類</div>
                 <div className="font-mono font-bold text-stone-900">P</div>
               </div>
-              <div>
-                <div className="text-[8.5px] sm:text-[9px] font-mono tracking-[0.12em] text-stone-400 whitespace-nowrap">CODE / 代碼</div>
+              <div className="min-w-0">
+                <div className="text-[8.5px] font-mono tracking-[0.06em] text-stone-400 whitespace-nowrap">CODE / 代碼</div>
                 <div className="font-mono font-bold text-stone-900">{passportState.nationalityCode}</div>
               </div>
             </div>
 
-            <div>
-              <div className="text-[8.5px] sm:text-[9px] font-mono tracking-[0.12em] text-stone-400 whitespace-nowrap">HOLDER / 持照人</div>
+            <div className="min-w-0">
+              <div className="text-[8.5px] font-mono tracking-[0.06em] text-stone-400 whitespace-nowrap">HOLDER / 持照人</div>
               <div className="font-semibold text-sm text-stone-950 truncate mt-0.5">
                 {holderDisplayName}
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
-              <div>
-                <div className="text-[8.5px] sm:text-[9px] font-mono tracking-[0.12em] text-stone-400 whitespace-nowrap">ISSUED / 發照年</div>
+            <div className="grid grid-cols-2 gap-x-2">
+              <div className="min-w-0">
+                <div className="text-[8.5px] font-mono tracking-[0.06em] text-stone-400 whitespace-nowrap">ISSUED / 發照</div>
                 <div className="font-mono tabular-nums font-semibold text-stone-800">
                   {summaryStats.issueYear}
                 </div>
               </div>
-              <div>
-                <div className="text-[8.5px] sm:text-[9px] font-mono tracking-[0.12em] text-stone-400 whitespace-nowrap">STAMPS / 印章</div>
+              <div className="min-w-0">
+                <div className="text-[8.5px] font-mono tracking-[0.06em] text-stone-400 whitespace-nowrap">STAMPS / 印章</div>
                 <div className="font-mono tabular-nums font-semibold text-stone-800">
                   {summaryStats.stampedCount} 枚
                 </div>
@@ -631,8 +753,7 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
           </div>
         </div>
 
-        {/* Compact Travel Record Strip */}
-        <div className="grid grid-cols-3 gap-2 pt-2 border-t border-stone-300/60 font-mono tabular-nums">
+        <div className="grid grid-cols-3 gap-2 pt-2 border-t border-stone-400/35 font-mono tabular-nums">
           <div className="rounded-lg bg-stone-900/[0.04] px-2.5 py-2">
             <div className="text-[9px] font-sans text-stone-500">造訪地區</div>
             <div className="text-sm font-bold text-stone-900 mt-0.5">{summaryStats.regionsCount}</div>
@@ -660,8 +781,8 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
       </div>
 
       {/* Bottom ICAO Machine Readable Zone (MRZ) */}
-      <div className="relative z-10 mt-4 pt-3 border-t border-stone-300/70">
-        <div className="rounded-md bg-stone-900/[0.045] px-2 sm:px-2.5 py-2 font-mono text-[8.5px] sm:text-[10px] leading-[1.5] tracking-[0.015em] sm:tracking-[0.055em] text-stone-700 overflow-x-auto scrollbar-none select-all">
+      <div className="relative z-10 mt-4 pt-3 border-t border-stone-400/40">
+        <div className="rounded-md bg-stone-900/[0.045] px-2 py-2 font-mono text-[8.5px] sm:text-[8.75px] leading-[1.55] tracking-[0.015em] sm:tracking-[0.02em] text-stone-700 overflow-x-auto scrollbar-none select-all">
           <div className="whitespace-nowrap">{mrzLine1}</div>
           <div className="whitespace-nowrap">{mrzLine2}</div>
         </div>
@@ -669,15 +790,12 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
     </div>
   );
 
-  // Desktop Left Page of Spread 1 (Inside Front Cover / Editorial Preface)
-  const renderPrefaceLeftPage = () => (
-    <div className="passport-paper relative flex flex-col justify-between p-6 min-h-[455px] rounded-l-[14px] border-r border-stone-300/60 text-stone-800 overflow-hidden select-none">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 right-0 w-9 bg-gradient-to-l from-stone-900/[0.11] via-stone-900/[0.03] to-transparent"
-      />
+  // Desktop Left Page of Spread 1 (Inside Front Endpaper)
+  const renderPrefaceLeftPage = (interactive = true) => (
+    <div className="passport-paper relative flex flex-col justify-between p-6 min-h-[455px] h-full rounded-l-[12px] border-r border-stone-400/35 text-stone-800 overflow-hidden select-none">
+      {renderPageSpineEffects('left')}
 
-      <div className="relative z-10 flex items-center justify-between text-[10px] font-mono tracking-[0.22em] text-stone-400 pb-2 border-b border-stone-300/55">
+      <div className="relative z-10 flex items-center justify-between text-[10px] font-mono tracking-[0.22em] text-stone-400 pb-2 border-b border-stone-400/35">
         <span>HIYORI · 日和手帳</span>
         <span>01</span>
       </div>
@@ -711,15 +829,16 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
 
         <button
           type="button"
-          onClick={() => setPageIdx(2)}
-          className="mt-2 min-h-[34px] px-4 py-1.5 rounded-full border border-stone-400/70 hover:border-stone-900 hover:bg-stone-900 hover:text-stone-50 text-stone-800 text-xs font-medium inline-flex items-center gap-1.5 transition cursor-pointer"
+          disabled={!interactive}
+          onClick={() => interactive && navigateToPage(2)}
+          className="mt-2 min-h-[34px] px-4 py-1.5 rounded-full border border-stone-400/70 hover:border-stone-900 hover:bg-stone-900 hover:text-stone-50 text-stone-800 text-xs font-medium inline-flex items-center gap-1.5 transition cursor-pointer disabled:pointer-events-none"
         >
           <span>印章頁</span>
           <ArrowRight className="w-3.5 h-3.5" />
         </button>
       </div>
 
-      <div className="relative z-10 flex items-center justify-between text-[10px] font-mono tracking-[0.16em] text-stone-400 pt-2 border-t border-stone-300/50">
+      <div className="relative z-10 flex items-center justify-between text-[10px] font-mono tracking-[0.16em] text-stone-400 pt-2 border-t border-stone-400/30">
         <span>{trips.length} TRIPS LINKED</span>
         {unstampedTripsCount > 0 ? (
           <span className="text-stone-600 font-semibold">{unstampedTripsCount} 待蓋章</span>
@@ -730,8 +849,53 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
     </div>
   );
 
-  // Determine which stamp pages to show when safePageIdx >= 2
-  const activeStampSpreadIndex = Math.max(0, safePageIdx - 2);
+  // Resolve Desktop Left + Right faces for any open spread index (>= 1)
+  const getDesktopSpreadFaces = (spreadIndex: number, interactive: boolean) => {
+    if (spreadIndex <= 1) {
+      return {
+        left: renderPrefaceLeftPage(interactive),
+        right: renderBioDataPage(true),
+      };
+    }
+    const stampSpread = spreadIndex - 2;
+    const leftIdx = stampSpread * 2;
+    const rightIdx = stampSpread * 2 + 1;
+    return {
+      left: renderStampPage(
+        stampPages[leftIdx] || [],
+        leftIdx + 3,
+        'left',
+        leftIdx === stampPages.length - 1,
+        interactive
+      ),
+      right: renderStampPage(
+        stampPages[rightIdx] || [],
+        rightIdx + 3,
+        'right',
+        rightIdx === stampPages.length - 1,
+        interactive
+      ),
+    };
+  };
+
+  // Resolve Mobile Single Page for any open page index (>= 1)
+  const getMobilePageFace = (idx: number, interactive: boolean) => {
+    if (idx <= 1) {
+      return renderBioDataPage(false);
+    }
+    const stampIdx = idx - 2;
+    return renderStampPage(
+      stampPages[stampIdx] || [],
+      stampIdx + 2,
+      'single',
+      stampIdx === stampPages.length - 1,
+      interactive
+    );
+  };
+
+  // Dynamic physical page-stack thickness on left vs right edges as user flips through the passport
+  const leftStackPx = displayedPageIdx <= 1 ? 3 : Math.min(8, 3 + (displayedPageIdx - 1) * 2);
+  const rightStackPx = displayedPageIdx >= maxPageIdx ? 3 : Math.min(8, 3 + (maxPageIdx - displayedPageIdx) * 2);
 
   return (
     <div className="space-y-3.5 pb-2">
@@ -770,7 +934,9 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
                   title={`封面：${t.label}`}
                   onClick={() => updateState((prev) => ({ ...prev, coverTheme: key }))}
                   className={`w-5 h-5 rounded-full transition cursor-pointer flex items-center justify-center ${
-                    selected ? 'ring-2 ring-offset-2 ring-zinc-900 dark:ring-zinc-100 dark:ring-offset-zinc-900 scale-105' : 'opacity-75 hover:opacity-100'
+                    selected
+                      ? 'ring-2 ring-offset-2 ring-zinc-900 dark:ring-zinc-100 dark:ring-offset-zinc-900 scale-105'
+                      : 'opacity-75 hover:opacity-100'
                   }`}
                   style={{ backgroundColor: t.swatch }}
                 />
@@ -804,55 +970,67 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
-        {safePageIdx === 0 ? (
-          /* ================= COVER PAGE (CLOSED EMBOSSED PASSPORT) ================= */
-          <div key="passport-cover" className="passport-page-reveal w-full max-w-[300px] sm:max-w-[328px]">
+        {safePageIdx === 0 && !pageTurn ? (
+          /* ================= COVER PAGE (CLOSED PEBBLE-LEATHER EMBOSSED PASSPORT) ================= */
+          <div
+            key="passport-cover"
+            className={`w-full max-w-[300px] sm:max-w-[328px] ${
+              bookTransition === 'close' ? 'passport-cover-close' : 'passport-page-reveal'
+            }`}
+          >
             <button
               type="button"
-              onClick={() => {
-                triggerHaptic(10);
-                setPageIdx(1);
-              }}
+              onClick={() => navigateToPage(1)}
               aria-label="翻開旅行護照"
-              className="group relative w-full aspect-[3/4.2] text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-zinc-500 rounded-r-[22px] rounded-l-[8px] transition-transform duration-300 hover:-translate-y-1 active:scale-[0.99]"
+              className="group relative w-full aspect-[3/4.2] text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-zinc-500 rounded-r-[22px] rounded-l-[6px] transition-transform duration-300 hover:-translate-y-1 active:scale-[0.99]"
             >
-              {/* Subtle stacked archival page edges along right edge */}
+              {/* Multi-leaf striated archival paper block protruding along right & bottom */}
               <div
                 aria-hidden="true"
-                className="absolute inset-y-[6px] -right-[7px] w-3 rounded-r-[16px] bg-gradient-to-r from-[#E6DFCE] via-[#F2ECE0] to-[#D9D0BC] border-y border-r border-stone-400/40 shadow-md"
+                className="passport-page-stack-right absolute inset-y-[5px] -right-[9px] w-[11px] rounded-r-[16px] border-y border-r border-stone-500/35 shadow-lg"
               />
               <div
                 aria-hidden="true"
-                className="absolute inset-y-[3px] -right-[3px] w-2 rounded-r-[18px] bg-[#EFE9DB] border-y border-r border-stone-400/30"
+                className="absolute inset-x-[12px] -bottom-[5px] h-[6px] rounded-b-[10px] bg-gradient-to-b from-[#DFD7C4] to-[#C8BEA8] border-x border-b border-stone-500/30"
               />
 
-              {/* Leather-textured Embossed Cover */}
+              {/* Leather-grained Embossed Hardcover */}
               <div
-                className="relative w-full h-full rounded-r-[20px] rounded-l-[7px] p-6 sm:p-7 flex flex-col justify-between overflow-hidden shadow-2xl"
+                className="relative w-full h-full rounded-r-[20px] rounded-l-[6px] p-6 sm:p-7 flex flex-col justify-between overflow-hidden"
                 style={{
-                  background: `radial-gradient(circle at 24% 18%, rgba(255,255,255,0.08), transparent 55%), linear-gradient(155deg, ${cover.bg} 0%, ${cover.bgDeep} 100%)`,
+                  background: `radial-gradient(circle at 22% 16%, rgba(255,255,255,0.095), transparent 54%), linear-gradient(155deg, ${cover.bg} 0%, ${cover.bgDeep} 100%)`,
                   boxShadow:
-                    '0 22px 45px -16px rgba(0,0,0,0.45), inset 10px 0 18px -10px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.1)',
+                    '0 26px 50px -16px rgba(0,0,0,0.52), 0 8px 18px -6px rgba(0,0,0,0.32), inset 14px 0 22px -12px rgba(0,0,0,0.62), inset -2px 0 4px rgba(255,255,255,0.06), inset 0 1px 0 rgba(255,255,255,0.12)',
                 }}
               >
-                {/* Left Book Spine Crease */}
+                {/* Fine Pebble-Grain Leather Texture */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 left-3.5 w-[1px] bg-black/35"
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 left-4 w-[1px] bg-white/[0.06]"
+                  className="passport-leather-grain pointer-events-none absolute inset-0 opacity-90 mix-blend-overlay"
                 />
 
-                {/* Embossed Inner Gold-Foil Frame */}
+                {/* Left Book-Spine Double Binding Groove */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-4 left-6 rounded-r-[12px] rounded-l-[3px] border"
+                  className="pointer-events-none absolute inset-y-0 left-3.5 w-[2px] bg-gradient-to-r from-black/45 to-transparent"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 left-[17px] w-[1px] bg-white/[0.08]"
+                />
+
+                {/* Blind-Debossed Perimeter Frame + Subtle Fine Stitching */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-3.5 left-6 rounded-r-[13px] rounded-l-[3px] border border-dashed border-white/[0.09]"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-5 left-7 rounded-r-[10px] rounded-l-[2px] border"
                   style={{ borderColor: cover.border }}
                 />
 
-                {/* Top Foil Header */}
+                {/* Top Foil Masthead */}
                 <div className="relative z-10 text-center pl-2 pt-3 space-y-1">
                   <div
                     className="text-[11px] font-mono tracking-[0.34em] font-semibold"
@@ -860,28 +1038,28 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
                   >
                     HIYORI
                   </div>
-                  <div
-                    className="text-[15px] sm:text-base font-semibold tracking-[0.26em]"
-                    style={{ color: cover.foil }}
-                  >
+                  <div className="passport-foil-text text-[15px] sm:text-base font-semibold tracking-[0.26em] drop-shadow-[0_1px_1px_rgba(0,0,0,0.45)]">
                     TRAVEL PASSPORT
                   </div>
                 </div>
 
-                {/* Center Minimalist Gold-Foil Sunrise Emblem */}
+                {/* Center Gold-Foil Embossed Sunrise Emblem */}
                 <div className="relative z-10 pl-2 flex flex-col items-center justify-center gap-4">
                   <div
-                    className="w-24 h-24 sm:w-28 sm:h-28 rounded-full border flex items-center justify-center transition-transform duration-300 group-hover:scale-105"
-                    style={{ borderColor: cover.border }}
+                    className="w-24 h-24 sm:w-28 sm:h-28 rounded-full border flex items-center justify-center transition-transform duration-300 group-hover:scale-[1.04]"
+                    style={{
+                      borderColor: cover.border,
+                      boxShadow: 'inset 0 1px 4px rgba(0,0,0,0.35), 0 1px 0 rgba(255,255,255,0.06)',
+                    }}
                   >
                     <svg
                       viewBox="0 0 64 64"
-                      className="w-16 h-16 sm:w-18 sm:h-18"
+                      className="w-16 h-16 sm:w-18 sm:h-18 drop-shadow-[0_1px_1px_rgba(0,0,0,0.5)]"
                       fill="none"
                       xmlns="http://www.w3.org/2000/svg"
                       style={{ color: cover.foil }}
                     >
-                      <circle cx="32" cy="32" r="27" stroke="currentColor" strokeWidth="1" strokeDasharray="2 3" opacity="0.7" />
+                      <circle cx="32" cy="32" r="27" stroke="currentColor" strokeWidth="1" strokeDasharray="2 3" opacity="0.72" />
                       <circle cx="32" cy="23" r="5.5" fill="currentColor" />
                       <path
                         d="M14 43C20.6 35.4 26.2 33 32 33C37.8 33 43.4 35.4 50 43"
@@ -894,14 +1072,14 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
                   </div>
 
                   <div
-                    className="text-xs tracking-[0.35em] font-medium"
+                    className="text-xs tracking-[0.38em] font-medium drop-shadow-[0_1px_1px_rgba(0,0,0,0.45)]"
                     style={{ color: cover.foilMuted }}
                   >
                     旅行護照
                   </div>
                 </div>
 
-                {/* Bottom e-Passport Symbol */}
+                {/* Bottom e-Passport Biometric Mark */}
                 <div className="relative z-10 pl-2 pb-2 flex flex-col items-center gap-3">
                   <div
                     className="text-[10px] font-mono tabular-nums tracking-[0.22em]"
@@ -909,10 +1087,9 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
                   >
                     {passportState.passportNo}
                   </div>
-                  {/* Standard biometric passport mark */}
                   <svg
                     viewBox="0 0 36 22"
-                    className="w-7 h-4 opacity-80"
+                    className="w-7 h-4 opacity-80 drop-shadow-[0_1px_1px_rgba(0,0,0,0.45)]"
                     fill="none"
                     style={{ color: cover.foil }}
                   >
@@ -926,51 +1103,213 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
             </button>
           </div>
         ) : (
-          /* ================= OPEN BOOKLET (2-PAGE SPREAD ON DESKTOP / 1-PAGE ON MOBILE) ================= */
+          /* ================= OPEN BOOKLET WITH TRUE 3D DOUBLE-SIDED PAGE FLIP ================= */
           <div
-            key={`passport-page-${safePageIdx}`}
-            className={`passport-page-reveal w-full ${
-              isMobile ? 'max-w-[390px]' : 'max-w-[820px]'
-            }`}
+            className={`relative w-full ${
+              isMobile ? 'max-w-[390px]' : 'max-w-[836px]'
+            } ${bookTransition === 'open' ? 'passport-book-open' : ''}`}
           >
-            {/* Outer Leather Binding Edge Rim */}
+            {/* Outer Pebble-Leather Hardcover Binding Frame */}
             <div
-              className="rounded-[20px] p-2 sm:p-2.5 shadow-2xl transition-colors"
+              className="relative rounded-[18px] p-2 sm:p-2.5 transition-colors"
               style={{
                 background: `linear-gradient(160deg, ${cover.bg} 0%, ${cover.bgDeep} 100%)`,
-                boxShadow: '0 24px 50px -18px rgba(0,0,0,0.42)',
+                boxShadow:
+                  '0 28px 56px -18px rgba(0,0,0,0.5), 0 10px 20px -8px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.1)',
               }}
             >
+              <div
+                aria-hidden="true"
+                className="passport-leather-grain pointer-events-none absolute inset-0 rounded-[18px] opacity-85 mix-blend-overlay"
+              />
+
+              {/* Subtle Silk Ribbon Bookmark Tail Peeking Below Center Spine (Desktop) */}
+              {!isMobile && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-1/2 -translate-x-1/2 -bottom-3.5 w-3.5 h-5 z-0"
+                >
+                  <svg viewBox="0 0 14 20" className="w-full h-full drop-shadow-sm" fill="none">
+                    <path
+                      d="M1 0H13V19L7 14.5L1 19V0Z"
+                      fill={passportState.coverTheme === 'burgundy' ? '#C9A86A' : '#7B2429'}
+                    />
+                  </svg>
+                </div>
+              )}
+
               {isMobile ? (
-                safePageIdx === 1 ? (
-                  renderBioDataPage(false)
-                ) : (
-                  renderStampPage(
-                    stampPages[activeStampSpreadIndex] || [],
-                    activeStampSpreadIndex + 2,
-                    'single',
-                    activeStampSpreadIndex === stampPages.length - 1
-                  )
-                )
-              ) : safePageIdx === 1 ? (
-                <div className="grid grid-cols-2 rounded-[14px] overflow-hidden shadow-inner">
-                  {renderPrefaceLeftPage()}
-                  {renderBioDataPage(true)}
+                /* Mobile Single-Page Hinged 3D Flip Stage */
+                <div className="passport-mobile-scene relative flex items-stretch">
+                  <div className="relative flex-1 min-w-0 rounded-[14px] shadow-[0_6px_18px_rgba(0,0,0,0.22)]">
+                    {pageTurn ? (
+                      pageTurn.direction === 'forward' ? (
+                        <>
+                          <div>{getMobilePageFace(pageTurn.to, false)}</div>
+                          <div
+                            key={`mob-out-${pageTurn.nonce}`}
+                            className="passport-mobile-flip-out absolute inset-0 z-20 pointer-events-none shadow-2xl rounded-[14px]"
+                          >
+                            {getMobilePageFace(pageTurn.from, false)}
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div>{getMobilePageFace(pageTurn.from, false)}</div>
+                          <div
+                            key={`mob-in-${pageTurn.nonce}`}
+                            className="passport-mobile-flip-in absolute inset-0 z-20 pointer-events-none shadow-2xl rounded-[14px]"
+                          >
+                            {getMobilePageFace(pageTurn.to, false)}
+                          </div>
+                        </>
+                      )
+                    ) : (
+                      <div>{getMobilePageFace(safePageIdx, true)}</div>
+                    )}
+                  </div>
+                  {/* Right paper stack edge on mobile */}
+                  <div
+                    aria-hidden="true"
+                    style={{ width: `${Math.max(4, rightStackPx)}px` }}
+                    className="passport-page-stack-right my-1.5 rounded-r-[6px] border-y border-r border-stone-500/30 shrink-0"
+                  />
                 </div>
               ) : (
-                <div className="grid grid-cols-2 rounded-[14px] overflow-hidden shadow-inner">
-                  {renderStampPage(
-                    stampPages[activeStampSpreadIndex * 2] || [],
-                    activeStampSpreadIndex * 2 + 3,
-                    'left',
-                    activeStampSpreadIndex * 2 === stampPages.length - 1
-                  )}
-                  {renderStampPage(
-                    stampPages[activeStampSpreadIndex * 2 + 1] || [],
-                    activeStampSpreadIndex * 2 + 4,
-                    'right',
-                    activeStampSpreadIndex * 2 + 1 === stampPages.length - 1
-                  )}
+                /* Desktop Two-Page Open Spread + True Double-Sided 3D Flipping Leaf */
+                <div className="relative flex items-stretch">
+                  {/* Dynamic Left Stacked Paper Leaves */}
+                  <div
+                    aria-hidden="true"
+                    style={{ width: `${leftStackPx}px` }}
+                    className="passport-page-stack-left my-1.5 rounded-l-[5px] border-y border-l border-stone-500/30 shrink-0 transition-[width] duration-300"
+                  />
+
+                  <div className="passport-scene relative flex-1 min-w-0 rounded-[12px] shadow-[0_8px_22px_rgba(0,0,0,0.24)]">
+                    {(() => {
+                      const settled = getDesktopSpreadFaces(safePageIdx, !pageTurn);
+                      const fromFaces = pageTurn ? getDesktopSpreadFaces(pageTurn.from, false) : null;
+                      const toFaces = pageTurn ? getDesktopSpreadFaces(pageTurn.to, false) : null;
+
+                      const baseLeft = pageTurn
+                        ? pageTurn.direction === 'forward'
+                          ? fromFaces!.left
+                          : toFaces!.left
+                        : settled.left;
+
+                      const baseRight = pageTurn
+                        ? pageTurn.direction === 'forward'
+                          ? toFaces!.right
+                          : fromFaces!.right
+                        : settled.right;
+
+                      return (
+                        <div className="relative grid grid-cols-2 rounded-[12px]">
+                          {/* Base Left & Right Pages */}
+                          <div className="relative min-w-0">
+                            {baseLeft}
+                            {pageTurn && pageTurn.direction === 'backward' && (
+                              <div
+                                aria-hidden="true"
+                                className="passport-turn-shadow pointer-events-none absolute inset-0 rounded-l-[12px] bg-gradient-to-l from-black/55 via-black/15 to-transparent z-10"
+                              />
+                            )}
+                          </div>
+
+                          <div className="relative min-w-0">
+                            {baseRight}
+                            {pageTurn && pageTurn.direction === 'forward' && (
+                              <div
+                                aria-hidden="true"
+                                className="passport-turn-shadow pointer-events-none absolute inset-0 rounded-r-[12px] bg-gradient-to-r from-black/55 via-black/15 to-transparent z-10"
+                              />
+                            )}
+                          </div>
+
+                          {/* Center Stitched Binding Thread Marks */}
+                          <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-y-4 left-1/2 -translate-x-1/2 w-[3px] z-20 flex flex-col justify-between items-center py-6"
+                          >
+                            {[0, 1, 2, 3].map((s) => (
+                              <span
+                                key={s}
+                                className="w-[1.5px] h-5 rounded-full bg-stone-500/40 shadow-[0_0_2px_rgba(0,0,0,0.25)]"
+                              />
+                            ))}
+                          </div>
+
+                          {/* Real Double-Sided 3D Turning Leaf (Forward: Right -> Left; Backward: Left -> Right) */}
+                          {pageTurn && fromFaces && toFaces && (
+                            <div
+                              key={`leaf-${pageTurn.nonce}`}
+                              className={`passport-leaf pointer-events-none absolute top-0 bottom-0 w-1/2 z-30 ${
+                                pageTurn.direction === 'forward'
+                                  ? 'left-1/2 passport-leaf-forward'
+                                  : 'left-0 passport-leaf-backward'
+                              }`}
+                            >
+                              {/* Front Face of Turning Leaf */}
+                              <div className="passport-leaf-face absolute inset-0 shadow-2xl">
+                                {pageTurn.direction === 'forward' ? fromFaces.right : fromFaces.left}
+                                <div
+                                  aria-hidden="true"
+                                  className="passport-leaf-sheen pointer-events-none absolute inset-0 bg-gradient-to-r from-black/15 via-white/35 to-black/10"
+                                />
+                              </div>
+
+                              {/* Back Face of Turning Leaf (visible past 90 deg!) */}
+                              <div className="passport-leaf-face-back absolute inset-0 shadow-2xl">
+                                {pageTurn.direction === 'forward' ? toFaces.left : toFaces.right}
+                                <div
+                                  aria-hidden="true"
+                                  className="passport-leaf-sheen pointer-events-none absolute inset-0 bg-gradient-to-l from-black/15 via-white/30 to-black/10"
+                                />
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Tactile Direct-Click Bottom Page Corners (Flip like a real book!) */}
+                          {!pageTurn && safePageIdx > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => navigateToPage(safePageIdx - 1)}
+                              aria-label="翻回上一頁"
+                              title="翻回上一頁"
+                              className="group/corner-l absolute bottom-0 left-0 w-12 h-12 z-20 rounded-bl-[12px] cursor-pointer focus-visible:outline-2 focus-visible:outline-stone-500"
+                            >
+                              <span
+                                aria-hidden="true"
+                                className="block w-full h-full rounded-bl-[12px] bg-gradient-to-tr from-stone-900/0 group-hover/corner-l:from-stone-900/[0.12] via-transparent to-transparent transition"
+                              />
+                            </button>
+                          )}
+
+                          {!pageTurn && safePageIdx < maxPageIdx && (
+                            <button
+                              type="button"
+                              onClick={() => navigateToPage(safePageIdx + 1)}
+                              aria-label="翻到下一頁"
+                              title="翻到下一頁"
+                              className="group/corner-r absolute bottom-0 right-0 w-12 h-12 z-20 rounded-br-[12px] cursor-pointer focus-visible:outline-2 focus-visible:outline-stone-500"
+                            >
+                              <span
+                                aria-hidden="true"
+                                className="block w-full h-full rounded-br-[12px] bg-gradient-to-tl from-stone-900/0 group-hover/corner-r:from-stone-900/[0.14] via-transparent to-transparent transition"
+                              />
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })()}
+                  </div>
+
+                  {/* Dynamic Right Stacked Paper Leaves */}
+                  <div
+                    aria-hidden="true"
+                    style={{ width: `${rightStackPx}px` }}
+                    className="passport-page-stack-right my-1.5 rounded-r-[5px] border-y border-r border-stone-500/30 shrink-0 transition-[width] duration-300"
+                  />
                 </div>
               )}
             </div>
@@ -979,11 +1318,11 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
       </div>
 
       {/* Bottom Flip Controls & Page Index */}
-      <div className="flex items-center justify-between gap-2 pt-0.5 max-w-[820px] mx-auto">
+      <div className="flex items-center justify-between gap-2 pt-1 max-w-[836px] mx-auto">
         <button
           type="button"
-          onClick={() => setPageIdx((p) => Math.max(0, p - 1))}
-          disabled={safePageIdx === 0}
+          onClick={() => navigateToPage(displayedPageIdx - 1)}
+          disabled={displayedPageIdx === 0}
           aria-label="上一頁"
           className="min-w-[38px] min-h-[38px] px-2.5 sm:px-3 py-1.5 rounded-xl border border-zinc-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800 disabled:opacity-35 disabled:cursor-not-allowed text-zinc-800 dark:text-zinc-200 text-xs font-medium inline-flex items-center justify-center gap-1 transition cursor-pointer shrink-0"
         >
@@ -993,12 +1332,12 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
 
         <div className="flex-1 min-w-0 flex items-center justify-center gap-1 overflow-x-auto scrollbar-none py-0.5">
           {navItems.map((item) => {
-            const active = safePageIdx === item.idx;
+            const active = displayedPageIdx === item.idx;
             return (
               <button
                 key={item.idx}
                 type="button"
-                onClick={() => setPageIdx(item.idx)}
+                onClick={() => navigateToPage(item.idx)}
                 className={`min-h-[32px] px-2.5 py-1 rounded-lg text-[11px] font-mono tabular-nums whitespace-nowrap shrink-0 transition cursor-pointer ${
                   active
                     ? 'bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 font-semibold'
@@ -1013,8 +1352,8 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
 
         <button
           type="button"
-          onClick={() => setPageIdx((p) => Math.min(maxPageIdx, p + 1))}
-          disabled={safePageIdx >= maxPageIdx}
+          onClick={() => navigateToPage(displayedPageIdx + 1)}
+          disabled={displayedPageIdx >= maxPageIdx}
           aria-label="下一頁"
           className="min-w-[38px] min-h-[38px] px-2.5 sm:px-3 py-1.5 rounded-xl border border-zinc-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800 disabled:opacity-35 disabled:cursor-not-allowed text-zinc-800 dark:text-zinc-200 text-xs font-medium inline-flex items-center justify-center gap-1 transition cursor-pointer shrink-0"
         >
@@ -1040,7 +1379,6 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
             onRightClick={() => setInspectStampId(null)}
           />
           <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-4 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))]">
-            {/* Stamp Showcase on Archival Paper */}
             <div className="passport-paper rounded-2xl border border-stone-300/80 py-6 px-4 flex flex-col items-center justify-center">
               <div
                 style={{ transform: `rotate(${inspectedStamp.rotationDeg * 0.6}deg)` }}
@@ -1058,7 +1396,6 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
               </div>
             </div>
 
-            {/* Stamp Metadata */}
             <IosInsetGroup>
               <div className="px-4 py-3 space-y-1">
                 <div className="text-sm font-semibold text-zinc-900 dark:text-white">
@@ -1084,7 +1421,6 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
               </div>
             </IosInsetGroup>
 
-            {/* Ink & Shape Switcher */}
             <IosInsetGroup header="印章樣式">
               <div className="px-4 py-3 space-y-3">
                 <div className="flex items-center justify-between gap-2">
@@ -1137,7 +1473,6 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
               </div>
             </IosInsetGroup>
 
-            {/* Jump / Remove Actions */}
             <div className="flex items-center gap-2">
               {inspectedStamp.source === 'trip' && inspectedStamp.tripId && (
                 <>
@@ -1199,7 +1534,6 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
             onRightClick={handleCommitManualStamp}
           />
           <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-4 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))]">
-            {/* Live Stamp Preview */}
             <div className="passport-paper rounded-2xl border border-stone-300/80 py-5 px-4 flex flex-col items-center justify-center">
               <div className="w-44 -rotate-2 mix-blend-multiply">
                 <PassportStampSvg

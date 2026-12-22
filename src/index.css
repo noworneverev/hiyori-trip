@@ -355,7 +355,9 @@ h1, h2, h3 {
   animation: markerPulse 2s infinite;
 }
 
-/* Tactile Travel Passport stamp press & page turn physics */
+/* ==========================================================================
+   Tactile Travel Passport: Leather Grain, Cotton Paper, Foil & 3D Page Flip
+   ========================================================================== */
 @keyframes passportStampPress {
   0% {
     opacity: 0;
@@ -377,12 +379,112 @@ h1, h2, h3 {
 
 @keyframes passportPageReveal {
   from {
-    opacity: 0.28;
-    transform: translateY(4px) scale(0.992);
+    opacity: 0.35;
+    transform: scale(0.992);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: scale(1);
+  }
+}
+
+/* Desktop 2-page spread true double-sided 3D leaf flip */
+@keyframes passportLeafForward {
+  0% {
+    transform: rotateY(0deg);
+  }
+  100% {
+    transform: rotateY(-180deg);
+  }
+}
+
+@keyframes passportLeafBackward {
+  0% {
+    transform: rotateY(0deg);
+  }
+  100% {
+    transform: rotateY(180deg);
+  }
+}
+
+/* Dynamic cast shadow across the page underneath during a 3D flip */
+@keyframes passportTurnShadowFade {
+  0% {
+    opacity: 0;
+  }
+  38% {
+    opacity: 0.32;
+  }
+  70% {
+    opacity: 0.2;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Moving fold highlight across the turning leaf itself */
+@keyframes passportLeafSheen {
+  0% {
+    opacity: 0;
+  }
+  45% {
+    opacity: 0.28;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Mobile single-page hinged flip around the left spine */
+@keyframes passportMobileFlipOut {
+  0% {
+    transform: rotateY(0deg);
+    opacity: 1;
+  }
+  75% {
+    opacity: 0.92;
+  }
+  100% {
+    transform: rotateY(-108deg);
+    opacity: 0;
+  }
+}
+
+@keyframes passportMobileFlipIn {
+  0% {
+    transform: rotateY(-104deg);
+    opacity: 0.15;
+  }
+  30% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: rotateY(0deg);
+    opacity: 1;
+  }
+}
+
+/* Cover opening / closing book lift */
+@keyframes passportBookOpen {
+  0% {
+    opacity: 0.4;
+    transform: perspective(1600px) rotateY(16deg) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1600px) rotateY(0deg) scale(1);
+  }
+}
+
+@keyframes passportCoverClose {
+  0% {
+    opacity: 0.5;
+    transform: perspective(1600px) rotateY(-18deg) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1600px) rotateY(0deg) scale(1);
   }
 }
 
@@ -391,23 +493,131 @@ h1, h2, h3 {
 }
 
 .passport-page-reveal {
-  animation: passportPageReveal 240ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  animation: passportPageReveal 260ms cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 
-/* Archival passport security-paper hairline lattice */
+.passport-book-open {
+  animation: passportBookOpen 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.passport-cover-close {
+  animation: passportCoverClose 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.passport-scene {
+  perspective: 1850px;
+  perspective-origin: 50% 48%;
+}
+
+.passport-leaf {
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.passport-leaf-forward {
+  transform-origin: left center;
+  animation: passportLeafForward 560ms cubic-bezier(0.42, 0.08, 0.22, 1) forwards;
+}
+
+.passport-leaf-backward {
+  transform-origin: right center;
+  animation: passportLeafBackward 560ms cubic-bezier(0.42, 0.08, 0.22, 1) forwards;
+}
+
+.passport-leaf-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.passport-leaf-face-back {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform: rotateY(180deg);
+}
+
+.passport-turn-shadow {
+  animation: passportTurnShadowFade 560ms cubic-bezier(0.42, 0.08, 0.22, 1) forwards;
+}
+
+.passport-leaf-sheen {
+  animation: passportLeafSheen 560ms cubic-bezier(0.42, 0.08, 0.22, 1) forwards;
+}
+
+.passport-mobile-scene {
+  perspective: 1350px;
+  perspective-origin: 0% 50%;
+}
+
+.passport-mobile-flip-out {
+  transform-origin: left center;
+  backface-visibility: hidden;
+  animation: passportMobileFlipOut 440ms cubic-bezier(0.4, 0.08, 0.24, 1) forwards;
+}
+
+.passport-mobile-flip-in {
+  transform-origin: left center;
+  backface-visibility: hidden;
+  animation: passportMobileFlipIn 440ms cubic-bezier(0.22, 0.82, 0.3, 1) forwards;
+}
+
+/* Tactile fine-grain leather texture overlay (subtle inline SVG noise, zero harsh patterns) */
+.passport-leather-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.14'/%3E%3C/svg%3E");
+  background-size: 120px 120px;
+}
+
+/* Archival cotton security paper with subtle paper grain + delicate dot matrix */
 .passport-paper {
-  background-color: #f7f3e9;
+  background-color: #f6f1e4;
   background-image:
-    radial-gradient(rgba(120, 108, 86, 0.08) 0.75px, transparent 0.75px),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(235, 226, 206, 0.22) 100%);
-  background-size: 16px 16px, 100% 100%;
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23p)' opacity='0.045'/%3E%3C/svg%3E"),
+    radial-gradient(rgba(122, 108, 84, 0.095) 0.65px, transparent 0.65px),
+    linear-gradient(180deg, rgba(255, 253, 248, 0.55) 0%, rgba(226, 214, 190, 0.24) 100%);
+  background-size: 140px 140px, 14px 14px, 100% 100%;
+}
+
+/* Stacked multi-leaf paper edge striations for physical book-block feel */
+.passport-page-stack-right {
+  background: repeating-linear-gradient(
+    90deg,
+    #e9e1cf 0px,
+    #f6f0e2 1.2px,
+    #d8ceb8 2.2px,
+    #efe8d8 3px
+  );
+}
+
+.passport-page-stack-left {
+  background: repeating-linear-gradient(
+    270deg,
+    #e9e1cf 0px,
+    #f6f0e2 1.2px,
+    #d8ceb8 2.2px,
+    #efe8d8 3px
+  );
+}
+
+/* Realistic gold-foil gradient text sheen */
+.passport-foil-text {
+  background: linear-gradient(135deg, #c6aa74 0%, #f3e4be 38%, #c9ac74 68%, #ebd6aa 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .marker-pulse,
   .animate-in,
   .passport-stamp-press,
-  .passport-page-reveal {
+  .passport-page-reveal,
+  .passport-book-open,
+  .passport-cover-close,
+  .passport-leaf-forward,
+  .passport-leaf-backward,
+  .passport-turn-shadow,
+  .passport-leaf-sheen,
+  .passport-mobile-flip-out,
+  .passport-mobile-flip-in {
     animation: none !important;
   }
 }
