@@ -781,14 +781,20 @@ export async function garbageCollectOrphanedMedia(
     ]);
     if (allIds.length === 0 && allOriginalIds.length === 0) return 0;
 
-    // Combine authoritative IDB trips + caller trips (caller wins per ID) so no trip is ever missed
+    // Combine authoritative IDB trips + caller trips (caller wins per ID) so no trip is ever missed.
+    // If IDB read failed (`null`), abort GC immediately rather than deleting potentially referenced media!
     const mergedById = new Map<string, Trip>();
     try {
       const idbTrips = await idbGetAllTrips();
+      if (idbTrips === null) {
+        return 0;
+      }
       for (const t of idbTrips) {
         if (t?.id) mergedById.set(t.id, t);
       }
-    } catch {}
+    } catch {
+      return 0;
+    }
     for (const t of trips || []) {
       if (t?.id) mergedById.set(t.id, t);
     }

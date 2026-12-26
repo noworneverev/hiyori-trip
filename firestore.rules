@@ -48,8 +48,8 @@ service cloud.firestore {
       return !(field in data) || (data[field] is list && data[field].size() <= maxLen);
     }
 
-    function isValidOptionalMap(data, field) {
-      return !(field in data) || data[field] == null || data[field] is map;
+    function isValidOptionalMap(data, field, maxKeys) {
+      return !(field in data) || data[field] == null || (data[field] is map && data[field].size() <= maxKeys);
     }
 
     function isValidTripPayload(data) {
@@ -70,8 +70,8 @@ service cloud.firestore {
              isValidOptionalString(data, 'googlePhotosAlbumUrl', 1000) &&
              isValidOptionalString(data, 'collabId', 128) &&
              isValidOptionalString(data, 'lastUpdatedBy', 128) &&
-             isValidOptionalString(data, 'generalAccess', 30) &&
-             isValidOptionalString(data, 'tripMode', 20) &&
+             (!('generalAccess' in data) || data.generalAccess == null || data.generalAccess in ['restricted', 'link_viewer', 'link_editor']) &&
+             (!('tripMode' in data) || data.tripMode == null || data.tripMode in ['planner', 'memory']) &&
              isValidOptionalString(data, 'driveFolderId', 128) &&
              (!('destinationLat' in data) || data.destinationLat == null || data.destinationLat is number) &&
              (!('destinationLng' in data) || data.destinationLng == null || data.destinationLng is number) &&
@@ -83,10 +83,13 @@ service cloud.firestore {
              isValidOptionalList(data, 'memories', 500) &&
              isValidOptionalList(data, 'stickyNotes', 200) &&
              isValidOptionalList(data, 'customExpenseCategories', 50) &&
+             isValidOptionalMap(data, 'customCategoryLabels', 60) &&
              isValidOptionalList(data, 'customExpenseTags', 100) &&
+             isValidOptionalMap(data, 'customExchangeRates', 30) &&
              isValidOptionalList(data, 'splitMembers', 30) &&
              isValidOptionalList(data, 'settlements', 300) &&
-             isValidOptionalMap(data, 'settledTransfers') &&
+             isValidOptionalMap(data, 'settledTransfers', 150) &&
+             isValidOptionalMap(data, 'deletedItemIds', 450) &&
              isValidOptionalList(data, 'collaborators', 30) &&
              isValidOptionalList(data, 'editorEmails', 30) &&
              isValidOptionalList(data, 'viewerEmails', 30);
@@ -124,7 +127,7 @@ service cloud.firestore {
       return data.keys().hasAll(['ownerId', 'deletedTrips', 'updatedAt']) &&
              data.keys().hasOnly(['ownerId', 'deletedTrips', 'updatedAt']) &&
              data.ownerId is string && data.ownerId == userId &&
-             data.deletedTrips is map &&
+             data.deletedTrips is map && data.deletedTrips.size() <= 150 &&
              data.updatedAt is number;
     }
 
@@ -140,6 +143,26 @@ service cloud.firestore {
              isValidOptionalString(data, 'cloudinaryUploadPreset', 128) &&
              isValidOptionalString(data, 'r2UploadEndpoint', 500) &&
              isValidOptionalString(data, 'r2AuthToken', 500) &&
+             data.updatedAt is number;
+    }
+
+    function isValidPassportSetting(data, userId) {
+      return data.keys().hasAll(['ownerId', 'coverTheme', 'updatedAt']) &&
+             data.keys().hasOnly([
+               'ownerId', 'coverTheme', 'holderName', 'holderMotto', 'nationalityCode',
+               'passportNo', 'stampedTripIds', 'unstampedTripIds', 'tripStampOverrides',
+               'manualStamps', 'updatedAt'
+             ]) &&
+             data.ownerId is string && data.ownerId == userId &&
+             data.coverTheme is string && data.coverTheme in ['obsidian', 'forest', 'burgundy', 'navy'] &&
+             isValidOptionalString(data, 'holderName', 120) &&
+             isValidOptionalString(data, 'holderMotto', 160) &&
+             isValidOptionalString(data, 'nationalityCode', 8) &&
+             isValidOptionalString(data, 'passportNo', 32) &&
+             isValidOptionalMap(data, 'stampedTripIds', 300) &&
+             isValidOptionalMap(data, 'unstampedTripIds', 300) &&
+             isValidOptionalMap(data, 'tripStampOverrides', 300) &&
+             isValidOptionalList(data, 'manualStamps', 200) &&
              data.updatedAt is number;
     }
 
@@ -208,10 +231,9 @@ service cloud.firestore {
       allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(tripId) &&
                        (resource == null || existing().ownerId == request.auth.uid);
 
-      // Media Subcollection for Private User Trips
+      // Media Subcollection for Private User Trips (owner path check already guarantees ownership without extra parent get())
       match /media/{mediaId} {
-        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(tripId) && isValidId(mediaId) &&
-                      get(/databases/$(database)/documents/users/$(userId)/trips/$(tripId)).data.ownerId == request.auth.uid;
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(tripId) && isValidId(mediaId);
         allow list: if false;
         allow create, update: if isVerifiedOwner(userId) && isCloudMediaAllowed() && isValidId(userId) && isValidId(tripId) && isValidId(mediaId) &&
                                incoming().ownerId == request.auth.uid &&
@@ -222,33 +244,29 @@ service cloud.firestore {
 
     // 2. User Metadata & Deletion Tombstones
     match /users/{userId}/meta/{metaId} {
-      allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(metaId);
+      allow get: if isVerifiedOwner(userId) && isValidId(userId) && metaId == 'tombstones';
       allow list: if false;
-      allow create, update: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(metaId) &&
+      allow create, update: if isVerifiedOwner(userId) && isValidId(userId) && metaId == 'tombstones' &&
                              isValidTombstoneMeta(incoming(), userId);
-      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(metaId);
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && metaId == 'tombstones';
     }
 
-    // 2.5 Private User Settings (Owner-only synced image host config across own devices)
+    // 2.5 Private User Settings (Owner-only synced image host & travel passport config across own devices)
     match /users/{userId}/settings/{settingId} {
-      allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(settingId);
+      allow get: if isVerifiedOwner(userId) && isValidId(userId) && settingId in ['imageHost', 'passport'];
       allow list: if false;
-      allow create, update: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(settingId) &&
-                             isValidImageHostSetting(incoming(), userId);
-      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(settingId);
+      allow create, update: if isVerifiedOwner(userId) && isValidId(userId) && (
+                               (settingId == 'imageHost' && isValidImageHostSetting(incoming(), userId)) ||
+                               (settingId == 'passport' && isValidPassportSetting(incoming(), userId))
+                             );
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && settingId in ['imageHost', 'passport'];
     }
 
-    // 3. Public Shared Trips Collection (Anyone with link can read; only verified owner can write/delete)
+    // 3. Legacy Read-Only Shared Trips Collection (Frozen for new writes; existing links stay readable & owner-deletable)
     match /shared_trips/{shareId} {
       allow get: if isValidId(shareId);
       allow list: if false;
-      allow create: if isVerifiedUser() && isValidId(shareId) &&
-                       incoming().ownerId == request.auth.uid &&
-                       isValidSharedTrip(incoming());
-      allow update: if isVerifiedUser() && isValidId(shareId) &&
-                       existing().ownerId == request.auth.uid &&
-                       incoming().ownerId == existing().ownerId &&
-                       isValidSharedTrip(incoming());
+      allow create, update: if false;
       allow delete: if isVerifiedUser() && isValidId(shareId) &&
                        existing().ownerId == request.auth.uid;
 
@@ -256,10 +274,7 @@ service cloud.firestore {
         allow get: if isValidId(shareId) && isValidId(mediaId) &&
                       exists(/databases/$(database)/documents/shared_trips/$(shareId));
         allow list: if false;
-        allow create, update: if isVerifiedUser() && isCloudMediaAllowed() && isValidId(shareId) && isValidId(mediaId) &&
-                               incoming().ownerId == request.auth.uid &&
-                               isValidMediaAsset(incoming()) &&
-                               get(/databases/$(database)/documents/shared_trips/$(shareId)).data.ownerId == request.auth.uid;
+        allow create, update: if false;
         allow delete: if isVerifiedUser() && isValidId(shareId) && isValidId(mediaId) &&
                          get(/databases/$(database)/documents/shared_trips/$(shareId)).data.ownerId == request.auth.uid;
       }

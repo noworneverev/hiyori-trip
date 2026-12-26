@@ -126,19 +126,55 @@ export function getStoredTrips(): Trip[] {
   }
 }
 
-export async function getStoredTripsAsync(): Promise<Trip[]> {
-  if (authoritativeTripsCache !== null) {
-    return authoritativeTripsCache;
-  }
-  try {
-    const idbTrips = await idbGetAllTrips();
-    if (idbTrips.length > 0) {
-      const cleaned = normalizeAndCleanTrips(idbTrips);
-      authoritativeTripsCache = cleaned;
-      return cleaned;
+const CROSS_TAB_CHANNEL_NAME = 'hiyori_cross_tab_v1';
+const CURRENT_TAB_ID = `tab-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+
+let crossTabChannel: BroadcastChannel | null = null;
+function getCrossTabChannel(): BroadcastChannel | null {
+  if (typeof window === 'undefined' || typeof BroadcastChannel === 'undefined') return null;
+  if (!crossTabChannel) {
+    try {
+      crossTabChannel = new BroadcastChannel(CROSS_TAB_CHANNEL_NAME);
+      crossTabChannel.onmessage = (event: MessageEvent) => {
+        const msg = event?.data;
+        if (!msg || msg.tabId === CURRENT_TAB_ID) return;
+        if (msg.type === 'trips_updated') {
+          idbGetAllTrips()
+            .then((fresh) => {
+              if (!fresh) return;
+              const cleaned = normalizeAndCleanTrips(fresh);
+              authoritativeTripsCache = cleaned;
+              window.dispatchEvent(
+                new CustomEvent('hiyori_cross_tab_trips_updated', { detail: { trips: cleaned } })
+              );
+            })
+            .catch(() => {});
+        }
+      };
+    } catch {
+      crossTabChannel = null;
     }
-  } catch {}
-  return getStoredTrips();
+  }
+  return crossTabChannel;
+}
+if (typeof window !== 'undefined') {
+  getCrossTabChannel();
+}
+
+export function getStoredTripsAsync(): Promise<Trip[]> {
+  if (authoritativeTripsCache !== null) {
+    return Promise.resolve(authoritativeTripsCache);
+  }
+  return idbGetAllTrips()
+    .then((idbTrips) => {
+      if (idbTrips && idbTrips.length > 0) {
+        const cleaned = normalizeAndCleanTrips(idbTrips);
+        authoritativeTripsCache = cleaned;
+        return cleaned;
+      }
+      return getStoredTrips();
+    })
+    .catch(() => getStoredTrips());
 }
 
 let isHydratingIdb = false;
@@ -181,7 +217,12 @@ export async function hydrateStorageFromIndexedDB(): Promise<Trip[]> {
   try {
     await idbWarmMediaCache();
     const idbTrips = await idbGetAllTrips();
-    if (idbTrips && idbTrips.length > 0) {
+    // If IndexedDB open/read failed (`null`), NEVER overwrite IDB with fallback localStorage data!
+    if (idbTrips === null) {
+      console.warn('[Storage] IndexedDB read unavailable; keeping fallback cache without overwriting IDB.');
+      return getStoredTrips();
+    }
+    if (idbTrips.length > 0) {
       const cleaned = normalizeAndCleanTrips(idbTrips);
       const migrated: Trip[] = [];
       for (const t of cleaned) {
@@ -262,11 +303,21 @@ export function saveTrips(trips: Trip[]): void {
   const deduped = Array.from(uniqueMap.values());
   authoritativeTripsCache = deduped;
 
-  // 1. Primary durable persistence in IndexedDB: skip destructive store.clear() while initial hydration is in flight
+  // 1. Primary durable persistence in IndexedDB: skip writes while initial hydration is in flight
   if (!isHydratingIdb) {
-    idbSaveAllTrips(deduped).catch((err) => {
-      console.warn('[Storage] IndexedDB save warning:', err);
-    });
+    idbSaveAllTrips(deduped)
+      .then(() => {
+        try {
+          getCrossTabChannel()?.postMessage({
+            type: 'trips_updated',
+            tabId: CURRENT_TAB_ID,
+            updatedAt: Date.now(),
+          });
+        } catch {}
+      })
+      .catch((err) => {
+        console.warn('[Storage] IndexedDB save warning:', err);
+      });
   }
 
   // 2. Debounced fast-boot mirror in localStorage (avoids synchronous main-thread JSON.stringify jank on rapid taps)

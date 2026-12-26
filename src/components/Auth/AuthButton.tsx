@@ -4,6 +4,7 @@ import {
   auth,
   connectGoogleDrive,
   fetchUserTombstones,
+  fetchUserTripsFromServer,
   hasDriveAccessToken,
   loginWithGoogleDetailed,
   logoutFirebase,
@@ -151,10 +152,15 @@ export const AuthButton: React.FC<AuthButtonProps> = ({
       }
 
       const localDeletedIds = new Set(getDeletedTripIds());
-      const cloudTombstones = (await fetchUserTombstones(user.uid)) || {};
+      const [cloudTombstonesRes, serverTripsRes] = await Promise.all([
+        fetchUserTombstones(user.uid),
+        fetchUserTripsFromServer(user.uid).catch(() => null),
+      ]);
+      const cloudTombstones = cloudTombstonesRes || {};
+      const cloudById = new Map((serverTripsRes?.trips || []).map((c) => [c.id, c]));
       const TOMBSTONE_SKEW_MS = 15 * 60 * 1000;
 
-      // Only sync user's own trips (never hijack another owner's collab trip or read-only imported share)
+      // Only sync user's own trips that are strictly fast-forward (never overwrite newer cloud edits)
       const validTrips = localTrips.filter((trip) => {
         if (localDeletedIds.has(trip.id)) return false;
         if (trip.id.startsWith('imported-share_')) return false;
@@ -162,6 +168,13 @@ export const AuthButton: React.FC<AuthButtonProps> = ({
         const deletedAt = cloudTombstones[trip.id];
         if (typeof deletedAt === 'number' && deletedAt + TOMBSTONE_SKEW_MS >= (trip.updatedAt || 0)) {
           return false;
+        }
+        const remote = cloudById.get(trip.id);
+        if (remote) {
+          const lastSynced = trip.lastSyncedAt || 0;
+          if (lastSynced === 0 || (remote.updatedAt || 0) > lastSynced + 2000) {
+            return false;
+          }
         }
         return true;
       });

@@ -30,6 +30,7 @@ import {
   onSnapshot,
   setDoc,
   deleteDoc,
+  runTransaction,
   Firestore,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
@@ -59,6 +60,16 @@ import { isCloudMediaAllowlistedEmail } from './cloudMediaPolicy';
 
 export function sanitizeForFirestore<T>(data: T): T {
   return JSON.parse(JSON.stringify(data));
+}
+
+function generateSecureCollabToken(prefix: string): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const bytes = new Uint8Array(16); // 128-bit cryptographic entropy
+    crypto.getRandomValues(bytes);
+    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    return `${prefix}${hex}`;
+  }
+  return `${prefix}${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}${Math.random().toString(36).slice(2, 10)}`;
 }
 
 // 1. Initialize Firebase App
@@ -478,6 +489,10 @@ export async function connectGoogleDrive(): Promise<string | null> {
 
 export async function logoutFirebase(): Promise<void> {
   const signedOutUid = auth.currentUser?.uid;
+  // Synchronously flush pending debounced edits into the offline queue & clear timers before reading queue / signing out
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('hiyori_before_logout'));
+  }
   const pendingTripIdSet = new Set<string>();
   if (signedOutUid) {
     try {
@@ -1009,9 +1024,10 @@ async function setDocWithSchemaFallback(
   scope: 'user' | 'shared' | 'collab',
   docRef: ReturnType<typeof doc>,
   payload: Record<string, any>,
-  merge = true
+  writeMode: 'replace' | 'mergeFields' | 'merge' = 'replace'
 ): Promise<{ omittedKeys: string[] }> {
   const startTier = schemaFallbackTierByScope.get(scope) ?? 0;
+  const isOwnerWrite = scope === 'user' || payload.ownerId === auth.currentUser?.uid;
   let lastError: unknown;
 
   for (let tier = startTier; tier < LEGACY_SCHEMA_OMIT_TIERS.length; tier++) {
@@ -1027,8 +1043,10 @@ async function setDocWithSchemaFallback(
         : payload;
 
     try {
-      if (merge) {
+      if (writeMode === 'merge') {
         await setDoc(docRef, attemptPayload, { merge: true });
+      } else if (writeMode === 'mergeFields') {
+        await setDoc(docRef, attemptPayload, { mergeFields: Object.keys(attemptPayload) });
       } else {
         await setDoc(docRef, attemptPayload);
       }
@@ -1042,6 +1060,10 @@ async function setDocWithSchemaFallback(
     } catch (err) {
       lastError = err;
       if (!isFirestorePermissionDenied(err)) {
+        throw err;
+      }
+      // Avoid 4x retry storm on genuine permission-denied (e.g., view-only collaborator or signed-out user)
+      if (!auth.currentUser || (!isOwnerWrite && !schemaFallbackTierByScope.has(scope))) {
         throw err;
       }
     }
@@ -1162,7 +1184,7 @@ export async function saveTripToCloud(userId: string, trip: Trip): Promise<Trip>
       throw limitErr;
     }
 
-    await setDocWithSchemaFallback('user', docRef, payload, true);
+    await setDocWithSchemaFallback('user', docRef, payload, 'replace');
 
     if (typeof window !== 'undefined') {
       window.dispatchEvent(
@@ -1194,12 +1216,36 @@ export async function saveTripToCloud(userId: string, trip: Trip): Promise<Trip>
   }
 }
 
-export async function deleteTripFromCloud(userId: string, tripId: string): Promise<void> {
+export async function deleteTripFromCloud(
+  userId: string,
+  tripId: string,
+  options?: { collabId?: string; mediaIds?: string[] }
+): Promise<void> {
   const path = `users/${userId}/trips/${tripId}`;
   try {
     await recordCloudTripTombstone(userId, tripId);
     const docRef = doc(db, 'users', userId, 'trips', tripId);
     await deleteDoc(docRef);
+
+    // Best-effort cleanup of owned collab copy & referenced cloud media docs (never blocks primary deletion)
+    if (options?.collabId) {
+      try {
+        const collabRef = doc(db, 'collab_trips', options.collabId);
+        const collabSnap = await getDoc(collabRef);
+        if (collabSnap.exists() && collabSnap.data()?.ownerId === userId) {
+          await deleteDoc(collabRef);
+        }
+      } catch (err) {
+        console.warn('[Firestore] Collab cleanup skipped:', err);
+      }
+    }
+
+    if (options?.mediaIds && options.mediaIds.length > 0) {
+      const cappedIds = Array.from(new Set(options.mediaIds)).slice(0, 40);
+      await Promise.allSettled(
+        cappedIds.map((mid) => deleteDoc(doc(db, 'users', userId, 'trips', tripId, 'media', mid)))
+      );
+    }
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
@@ -1264,7 +1310,7 @@ export async function publishSharedTrip(trip: Trip, ownerUid?: string): Promise<
       throw new Error(`分享資料量 (${Math.round(sizeBytes / 1024)} KB) 已接近單筆雲端上限 1MB，請先精簡內容。`);
     }
 
-    await setDocWithSchemaFallback('shared', docRef, sharedPayload, false);
+    await setDocWithSchemaFallback('shared', docRef, sharedPayload, 'replace');
 
     await uploadMediaCollectionBatch(
       `shared_trips/${shareId}/media`,
@@ -1367,8 +1413,7 @@ export async function enableTripCollaboration(trip: Trip, currentUser?: User | n
     throw new Error('請先登入 Google 帳號才能建立即時共編 / 分享連結。');
   }
 
-  const collabId =
-    trip.collabId || `collab_${Date.now().toString(36)}_${Math.random().toString(36).substring(2, 7)}`;
+  const collabId = trip.collabId || generateSecureCollabToken('collab_');
   const path = `collab_trips/${collabId}`;
 
   const ownerEmail = (effectiveUser.email || trip.ownerEmail || '').trim().toLowerCase();
@@ -1457,7 +1502,7 @@ export async function enableTripCollaboration(trip: Trip, currentUser?: User | n
       throw new Error(`共編資料量 (${Math.round(sizeBytes / 1024)} KB) 已接近單筆雲端上限 1MB，請先精簡內容。`);
     }
 
-    await setDocWithSchemaFallback('collab', docRef, collabPayload, true);
+    await setDocWithSchemaFallback('collab', docRef, collabPayload, 'replace');
 
     await uploadMediaCollectionBatch(
       `collab_trips/${collabId}/media`,
@@ -1506,7 +1551,22 @@ export function subscribeCollaborativeTrip(
   );
 }
 
-// Smart ID-level merger with sub-item deletion tombstones and move/swap awareness
+// Helper: prefer whichever item has a strictly newer per-item `updatedAt` timestamp when both sides modified the same ID
+function pickNewerRecord<T extends { id: string }>(olderItem: T | undefined, newerItem: T): T {
+  if (!olderItem) return newerItem;
+  const oldTs = typeof (olderItem as { updatedAt?: number }).updatedAt === 'number'
+    ? (olderItem as { updatedAt?: number }).updatedAt!
+    : 0;
+  const newTs = typeof (newerItem as { updatedAt?: number }).updatedAt === 'number'
+    ? (newerItem as { updatedAt?: number }).updatedAt!
+    : 0;
+  if (oldTs > 0 && newTs > 0 && oldTs > newTs) {
+    return olderItem;
+  }
+  return newerItem;
+}
+
+// Smart ID-level merger with sub-item deletion tombstones, per-item updatedAt, and move/swap awareness
 export function mergeTrips(local: Trip, remote: Trip): Trip {
   if (!remote) return ensureUniqueDayItemIds(local);
   if (!local) return ensureUniqueDayItemIds(remote);
@@ -1532,6 +1592,17 @@ export function mergeTrips(local: Trip, remote: Trip): Trip {
   const deletedMap = Object.fromEntries(boundedDeletedEntries);
   const isDeleted = (id: string) => Boolean(deletedMap[id]);
 
+  // Index older items by ID so per-item updatedAt resolution works even across days
+  const olderItemById = new Map<string, any>();
+  (older.days || []).forEach((d) => {
+    (d.items || []).forEach((it) => {
+      if (it?.id && !isDeleted(it.id)) olderItemById.set(it.id, it);
+    });
+  });
+  (older.wishlist || []).forEach((w) => {
+    if (w?.id && !isDeleted(w.id) && !olderItemById.has(w.id)) olderItemById.set(w.id, w);
+  });
+
   // Global index of every itinerary/wishlist item ID placed anywhere in `newer`.
   // Prevents day swaps, cross-day moves, and wishlist stashes from resurrecting duplicates on their old day!
   const newerPlacedIds = new Set<string>();
@@ -1547,7 +1618,7 @@ export function mergeTrips(local: Trip, remote: Trip): Trip {
   // Track globally claimed IDs during assembly so no item ID can ever appear twice across days or wishlist
   const claimedItemIds = new Set<string>();
 
-  // Merge days & day items by ID first (falling back to dayNumber), honoring tombstones and moves/swaps
+  // Merge days & day items by ID first (falling back to dayNumber), honoring tombstones, per-item updatedAt, and moves/swaps
   const mergedDays = (newer.days || []).map((newerDay) => {
     const olderDay =
       (older.days || []).find((d) => d.id && newerDay.id && d.id === newerDay.id) ||
@@ -1557,7 +1628,7 @@ export function mergeTrips(local: Trip, remote: Trip): Trip {
     for (const item of newerDay.items || []) {
       if (!item?.id || isDeleted(item.id) || claimedItemIds.has(item.id)) continue;
       claimedItemIds.add(item.id);
-      mergedItems.push(item);
+      mergedItems.push(pickNewerRecord(olderItemById.get(item.id), item));
     }
 
     if (olderDay) {
@@ -1578,39 +1649,39 @@ export function mergeTrips(local: Trip, remote: Trip): Trip {
   });
   mergedDays.sort((a, b) => a.dayNumber - b.dayNumber);
 
-  // Merge todos by ID honoring tombstones
+  // Merge todos by ID honoring tombstones & per-item updatedAt
   const todoMap = new Map(
     (older.todos || []).filter((t) => !isDeleted(t.id)).map((t) => [t.id, t])
   );
   (newer.todos || []).forEach((t) => {
-    if (!isDeleted(t.id)) todoMap.set(t.id, t);
+    if (!isDeleted(t.id)) todoMap.set(t.id, pickNewerRecord(todoMap.get(t.id), t));
   });
   const mergedTodos = Array.from(todoMap.values());
 
-  // Merge packingList by ID honoring tombstones
+  // Merge packingList by ID honoring tombstones & per-item updatedAt
   const packMap = new Map(
     (older.packingList || []).filter((p) => !isDeleted(p.id)).map((p) => [p.id, p])
   );
   (newer.packingList || []).forEach((p) => {
-    if (!isDeleted(p.id)) packMap.set(p.id, p);
+    if (!isDeleted(p.id)) packMap.set(p.id, pickNewerRecord(packMap.get(p.id), p));
   });
   const mergedPacking = Array.from(packMap.values());
 
-  // Merge expenses by ID honoring tombstones
+  // Merge expenses by ID honoring tombstones & per-item updatedAt
   const expenseMap = new Map(
     (older.expenses || []).filter((e) => !isDeleted(e.id)).map((e) => [e.id, e])
   );
   (newer.expenses || []).forEach((e) => {
-    if (!isDeleted(e.id)) expenseMap.set(e.id, e);
+    if (!isDeleted(e.id)) expenseMap.set(e.id, pickNewerRecord(expenseMap.get(e.id), e));
   });
   const mergedExpenses = Array.from(expenseMap.values());
 
-  // Merge emergencyContacts honoring tombstones
+  // Merge emergencyContacts honoring tombstones & per-item updatedAt
   const contactMap = new Map(
     (older.emergencyContacts || []).filter((c) => !isDeleted(c.id)).map((c) => [c.id, c])
   );
   (newer.emergencyContacts || []).forEach((c) => {
-    if (!isDeleted(c.id)) contactMap.set(c.id, c);
+    if (!isDeleted(c.id)) contactMap.set(c.id, pickNewerRecord(contactMap.get(c.id), c));
   });
   const mergedContacts = Array.from(contactMap.values());
 
@@ -1618,21 +1689,21 @@ export function mergeTrips(local: Trip, remote: Trip): Trip {
   const mergedSplitMembers =
     newer.splitMembers !== undefined ? newer.splitMembers : older.splitMembers || [];
 
-  // Merge memories by ID honoring tombstones
+  // Merge memories by ID honoring tombstones & per-item updatedAt
   const memoryMap = new Map(
     (older.memories || []).filter((m) => !isDeleted(m.id)).map((m) => [m.id, m])
   );
   (newer.memories || []).forEach((m) => {
-    if (!isDeleted(m.id)) memoryMap.set(m.id, m);
+    if (!isDeleted(m.id)) memoryMap.set(m.id, pickNewerRecord(memoryMap.get(m.id), m));
   });
   const mergedMemories = Array.from(memoryMap.values());
 
-  // Merge wishlist items by ID honoring tombstones and day promotions (never duplicate an item already scheduled on a day)
+  // Merge wishlist items by ID honoring tombstones, per-item updatedAt, and day promotions
   const mergedWishlist: NonNullable<Trip['wishlist']> = [];
   for (const w of newer.wishlist || []) {
     if (!w?.id || isDeleted(w.id) || claimedItemIds.has(w.id)) continue;
     claimedItemIds.add(w.id);
-    mergedWishlist.push(w);
+    mergedWishlist.push(pickNewerRecord(olderItemById.get(w.id), w));
   }
   for (const w of older.wishlist || []) {
     if (!w?.id || isDeleted(w.id) || newerPlacedIds.has(w.id) || claimedItemIds.has(w.id)) continue;
@@ -1640,23 +1711,23 @@ export function mergeTrips(local: Trip, remote: Trip): Trip {
     mergedWishlist.push(w);
   }
 
-  // Merge bookings by ID honoring tombstones
+  // Merge bookings by ID honoring tombstones & per-item updatedAt
   const bookingMap = new Map(
     (older.bookings || []).filter((b) => !isDeleted(b.id)).map((b) => [b.id, b])
   );
   (newer.bookings || []).forEach((b) => {
-    if (!isDeleted(b.id)) bookingMap.set(b.id, b);
+    if (!isDeleted(b.id)) bookingMap.set(b.id, pickNewerRecord(bookingMap.get(b.id), b));
   });
   const mergedBookings = Array.from(bookingMap.values());
 
-  // Merge stickyNotes by ID honoring tombstones
+  // Merge stickyNotes by ID honoring tombstones & per-item updatedAt
   let mergedStickyNotes = undefined;
   if (older.stickyNotes !== undefined || newer.stickyNotes !== undefined) {
     const stickyMap = new Map(
       (older.stickyNotes || []).filter((n) => !isDeleted(n.id)).map((n) => [n.id, n])
     );
     (newer.stickyNotes || []).forEach((n) => {
-      if (!isDeleted(n.id)) stickyMap.set(n.id, n);
+      if (!isDeleted(n.id)) stickyMap.set(n.id, pickNewerRecord(stickyMap.get(n.id), n));
     });
     mergedStickyNotes = Array.from(stickyMap.values());
   }
@@ -1730,106 +1801,159 @@ export async function syncCollaborativeTrip(
       auth.currentUser?.uid || lightweightLocal.ownerId || 'editor'
     );
 
-    let tripToSave = lightweightLocal;
-    let existingOwnerId = lightweightLocal.ownerId;
-    try {
-      const snap = await getDoc(docRef);
-      if (snap.exists()) {
-        const remoteData = snap.data() as any;
-        existingOwnerId = remoteData.ownerId || existingOwnerId;
-        if (remoteData) {
-          tripToSave = mergeTrips(lightweightLocal, normalizeTripData(lightweightLocal.id, remoteData));
-        }
-      }
-    } catch {
-      // Offline or cache-only, proceed with lightweight local state
-    }
+    const buildCollabPayload = (mergedTrip: Trip, resolvedOwnerId: string | undefined) => {
+      const isOwnerEditor = !resolvedOwnerId || resolvedOwnerId === auth.currentUser?.uid;
+      const basePayload: Record<string, any> = {
+        id: collabId,
+        collabId,
+        isCollaborative: true,
+        originalTripId: mergedTrip.id,
+        ownerId: resolvedOwnerId || auth.currentUser?.uid || '',
+        title: mergedTrip.title,
+        destination: mergedTrip.destination,
+        startDate: mergedTrip.startDate,
+        endDate: mergedTrip.endDate,
+        currency: mergedTrip.currency,
+        budgetTotal: mergedTrip.budgetTotal || 0,
+        coverGradient: mergedTrip.coverGradient || 'from-emerald-600 via-teal-600 to-cyan-700',
+        notes: mergedTrip.notes || '',
+        days: mergedTrip.days || [],
+        wishlist: mergedTrip.wishlist || [],
+        packingList: mergedTrip.packingList || [],
+        todos: mergedTrip.todos || [],
+        expenses: mergedTrip.expenses || [],
+        bookings: mergedTrip.bookings || [],
+        customExpenseCategories: mergedTrip.customExpenseCategories || [],
+        customCategoryLabels: mergedTrip.customCategoryLabels || {},
+        customExpenseTags: mergedTrip.customExpenseTags || [],
+        customExchangeRates: mergedTrip.customExchangeRates || {},
+        emergencyContacts: mergedTrip.emergencyContacts || [],
+        memories: mergedTrip.memories || [],
+        stickyNotes: mergedTrip.stickyNotes || [],
+        deletedItemIds: mergedTrip.deletedItemIds || {},
+        isSplitEnabled: mergedTrip.isSplitEnabled ?? false,
+        splitMembers: mergedTrip.splitMembers || [],
+        settlements: mergedTrip.settlements || [],
+        settledTransfers: mergedTrip.settledTransfers || {},
+        initialCashAmount: mergedTrip.initialCashAmount ?? null,
+        initialCashCurrency: mergedTrip.initialCashCurrency || null,
+        isSoloTrip: mergedTrip.isSoloTrip ?? false,
+        tripMode: mergedTrip.tripMode || 'planner',
+        destinationLat: typeof mergedTrip.destinationLat === 'number' ? mergedTrip.destinationLat : null,
+        destinationLng: typeof mergedTrip.destinationLng === 'number' ? mergedTrip.destinationLng : null,
+        googlePhotosAlbumUrl: mergedTrip.googlePhotosAlbumUrl || null,
+        driveFolderId: mergedTrip.driveFolderId || null,
+        updatedAt: Date.now(),
+        lastUpdatedBy: editorName || auth.currentUser?.displayName || '同行旅伴',
+      };
 
-    const isOwnerEditor = !existingOwnerId || existingOwnerId === auth.currentUser?.uid;
-    const basePayload: Record<string, any> = {
-      id: collabId,
-      collabId,
-      isCollaborative: true,
-      originalTripId: tripToSave.id,
-      ownerId: existingOwnerId || auth.currentUser?.uid || '',
-      title: tripToSave.title,
-      destination: tripToSave.destination,
-      startDate: tripToSave.startDate,
-      endDate: tripToSave.endDate,
-      currency: tripToSave.currency,
-      budgetTotal: tripToSave.budgetTotal || 0,
-      coverGradient: tripToSave.coverGradient || 'from-emerald-600 via-teal-600 to-cyan-700',
-      notes: tripToSave.notes || '',
-      days: tripToSave.days || [],
-      wishlist: tripToSave.wishlist || [],
-      packingList: tripToSave.packingList || [],
-      todos: tripToSave.todos || [],
-      expenses: tripToSave.expenses || [],
-      bookings: tripToSave.bookings || [],
-      customExpenseCategories: tripToSave.customExpenseCategories || [],
-      customCategoryLabels: tripToSave.customCategoryLabels || {},
-      customExpenseTags: tripToSave.customExpenseTags || [],
-      customExchangeRates: tripToSave.customExchangeRates || {},
-      emergencyContacts: tripToSave.emergencyContacts || [],
-      memories: tripToSave.memories || [],
-      stickyNotes: tripToSave.stickyNotes || [],
-      deletedItemIds: tripToSave.deletedItemIds || {},
-      isSplitEnabled: tripToSave.isSplitEnabled ?? false,
-      splitMembers: tripToSave.splitMembers || [],
-      settlements: tripToSave.settlements || [],
-      settledTransfers: tripToSave.settledTransfers || {},
-      initialCashAmount: tripToSave.initialCashAmount ?? null,
-      initialCashCurrency: tripToSave.initialCashCurrency || null,
-      isSoloTrip: tripToSave.isSoloTrip ?? false,
-      tripMode: tripToSave.tripMode || 'planner',
-      destinationLat: typeof tripToSave.destinationLat === 'number' ? tripToSave.destinationLat : null,
-      destinationLng: typeof tripToSave.destinationLng === 'number' ? tripToSave.destinationLng : null,
-      googlePhotosAlbumUrl: tripToSave.googlePhotosAlbumUrl || null,
-      driveFolderId: tripToSave.driveFolderId || null,
-      updatedAt: Date.now(),
-      lastUpdatedBy: editorName || auth.currentUser?.displayName || '同行旅伴',
+      if (isOwnerEditor) {
+        basePayload.ownerEmail = mergedTrip.ownerEmail || auth.currentUser?.email || '';
+        basePayload.collaborators = mergedTrip.collaborators || [];
+        basePayload.editorEmails = computeEditorEmails(
+          mergedTrip,
+          auth.currentUser?.email || undefined
+        );
+        basePayload.viewerEmails = computeViewerEmails(mergedTrip);
+        basePayload.generalAccess = mergedTrip.generalAccess || 'link_viewer';
+      }
+
+      const payload = sanitizeForFirestore(basePayload);
+      const sizeBytes = new Blob([JSON.stringify(payload)]).size;
+      const sizeKb = Math.round(sizeBytes / 1024);
+      if (sizeBytes >= 820000) {
+        const limitErr = new Error(`共編資料量 (${sizeKb} KB) 已接近單筆雲端上限 1MB。`);
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(
+            new CustomEvent('cloud_sync_status', {
+              detail: { tripId: trip.id, status: 'error', timestamp: Date.now(), error: limitErr.message, sizeKb },
+            })
+          );
+        }
+        throw limitErr;
+      }
+      return { payload, isOwnerEditor, sizeKb };
     };
 
-    if (isOwnerEditor) {
-      basePayload.ownerEmail = tripToSave.ownerEmail || auth.currentUser?.email || '';
-      basePayload.collaborators = tripToSave.collaborators || [];
-      basePayload.editorEmails = computeEditorEmails(
-        tripToSave,
-        auth.currentUser?.email || undefined
-      );
-      basePayload.viewerEmails = computeViewerEmails(tripToSave);
-      basePayload.generalAccess = tripToSave.generalAccess || 'link_viewer';
-    }
+    let finalSavedTrip = lightweightLocal;
+    let finalSizeKb = 0;
 
-    const payload = sanitizeForFirestore(basePayload);
+    // Use atomic Firestore transaction when online so concurrent co-editor writes never clobber each other
+    const canUseTransaction = typeof navigator === 'undefined' || navigator.onLine !== false;
+    let wroteViaTransaction = false;
 
-    const jsonStr = JSON.stringify(payload);
-    const sizeBytes = new Blob([jsonStr]).size;
-    const sizeKb = Math.round(sizeBytes / 1024);
-
-    if (sizeBytes >= 820000) {
-      const limitErr = new Error(`共編資料量 (${sizeKb} KB) 已接近單筆雲端上限 1MB。`);
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(
-          new CustomEvent('cloud_sync_status', {
-            detail: { tripId: trip.id, status: 'error', timestamp: Date.now(), error: limitErr.message, sizeKb },
-          })
-        );
+    if (canUseTransaction) {
+      try {
+        const txRes = await runTransaction(db, async (tx) => {
+          const snap = await tx.get(docRef);
+          let merged = lightweightLocal;
+          let resolvedOwnerId = lightweightLocal.ownerId;
+          if (snap.exists()) {
+            const remoteData = snap.data() as Record<string, any>;
+            resolvedOwnerId = remoteData.ownerId || resolvedOwnerId;
+            merged = mergeTrips(lightweightLocal, normalizeTripData(lightweightLocal.id, remoteData));
+          }
+          const { payload, isOwnerEditor, sizeKb } = buildCollabPayload(merged, resolvedOwnerId);
+          // Apply any cached legacy schema omissions cleanly inside transaction
+          const cachedTier = schemaFallbackTierByScope.get('collab') ?? 0;
+          const omitKeys = LEGACY_SCHEMA_OMIT_TIERS[cachedTier] || [];
+          const txPayload =
+            omitKeys.length > 0
+              ? Object.fromEntries(Object.entries(payload).filter(([k]) => !omitKeys.includes(k)))
+              : payload;
+          if (isOwnerEditor) {
+            tx.set(docRef, txPayload);
+          } else {
+            tx.set(docRef, txPayload, { mergeFields: Object.keys(txPayload) });
+          }
+          return { merged, sizeKb };
+        });
+        finalSavedTrip = txRes.merged;
+        finalSizeKb = txRes.sizeKb;
+        wroteViaTransaction = true;
+      } catch (txErr) {
+        // If size limit exceeded, surface immediately; otherwise fall back to non-transactional write with schema fallback
+        if (txErr instanceof Error && txErr.message.includes('1MB')) {
+          throw txErr;
+        }
+        console.warn('[Firestore] Collab transaction fallback:', txErr);
       }
-      throw limitErr;
     }
 
-    await setDocWithSchemaFallback('collab', docRef, payload, true);
+    if (!wroteViaTransaction) {
+      let tripToSave = lightweightLocal;
+      let existingOwnerId = lightweightLocal.ownerId;
+      try {
+        const snap = await getDoc(docRef);
+        if (snap.exists()) {
+          const remoteData = snap.data() as Record<string, any>;
+          existingOwnerId = remoteData.ownerId || existingOwnerId;
+          if (remoteData) {
+            tripToSave = mergeTrips(lightweightLocal, normalizeTripData(lightweightLocal.id, remoteData));
+          }
+        }
+      } catch {
+        // Offline or cache-only, proceed with lightweight local state
+      }
+      const { payload, isOwnerEditor, sizeKb } = buildCollabPayload(tripToSave, existingOwnerId);
+      await setDocWithSchemaFallback('collab', docRef, payload, isOwnerEditor ? 'replace' : 'mergeFields');
+      finalSavedTrip = tripToSave;
+      finalSizeKb = sizeKb;
+    }
 
+    const syncedAt = Date.now();
     if (typeof window !== 'undefined') {
       window.dispatchEvent(
         new CustomEvent('cloud_sync_status', {
-          detail: { tripId: trip.id, status: 'synced', timestamp: Date.now(), sizeKb },
+          detail: { tripId: trip.id, status: 'synced', timestamp: syncedAt, sizeKb: finalSizeKb },
         })
       );
     }
 
-    return tripToSave;
+    return {
+      ...finalSavedTrip,
+      lastSyncedAt: syncedAt,
+    };
   } catch (error) {
     if (typeof window !== 'undefined') {
       window.dispatchEvent(
@@ -1854,12 +1978,11 @@ export async function fetchCollaborativeTrip(collabId: string): Promise<Trip | n
     if (!snap.exists()) return null;
     const data = snap.data();
     return {
-      ...normalizeTripData(data.originalTripId || data.id, data, undefined, {
-        preserveLastSyncedAt: false,
-      }),
+      ...normalizeTripData(data.originalTripId || data.id, data),
       collabId: data.collabId || collabId,
       isCollaborative: true,
       generalAccess: data.generalAccess || 'link_viewer',
+      lastSyncedAt: Math.max(Date.now(), data.updatedAt || 0),
     };
   } catch (e) {
     console.warn('Fetch collaborative trip failed:', e);

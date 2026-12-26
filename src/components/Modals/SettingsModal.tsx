@@ -10,6 +10,7 @@ import {
 import {
   auth,
   fetchUserTombstones,
+  fetchUserTripsFromServer,
   loginWithGoogleDetailed,
   logoutFirebase,
   saveTripToCloud,
@@ -171,7 +172,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         return;
       }
       const localDeletedIds = new Set(getDeletedTripIds());
-      const cloudTombstones = (await fetchUserTombstones(currentUser.uid)) || {};
+      const [cloudTombstonesRes, serverTripsRes] = await Promise.all([
+        fetchUserTombstones(currentUser.uid),
+        fetchUserTripsFromServer(currentUser.uid).catch(() => null),
+      ]);
+      const cloudTombstones = cloudTombstonesRes || {};
+      const cloudById = new Map((serverTripsRes?.trips || []).map((c) => [c.id, c]));
       const TOMBSTONE_SKEW_MS = 15 * 60 * 1000;
 
       const validTrips = trips.filter((trip) => {
@@ -181,6 +187,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         const deletedAt = cloudTombstones[trip.id];
         if (typeof deletedAt === 'number' && deletedAt + TOMBSTONE_SKEW_MS >= (trip.updatedAt || 0)) {
           return false;
+        }
+        const remote = cloudById.get(trip.id);
+        if (remote) {
+          const lastSynced = trip.lastSyncedAt || 0;
+          if (lastSynced === 0 || (remote.updatedAt || 0) > lastSynced + 2000) {
+            return false;
+          }
         }
         return true;
       });

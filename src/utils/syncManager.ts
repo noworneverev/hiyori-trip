@@ -19,6 +19,7 @@ export interface QueuedSyncItem {
   trip?: Trip;
   tripId?: string;
   collabId?: string;
+  mediaIds?: string[];
   editorName?: string;
   timestamp: number;
 }
@@ -27,6 +28,31 @@ export interface QueuedSyncItem {
 let memoryQueue: QueuedSyncItem[] | null = null;
 let queueHydratedFromIdb = false;
 let flushInFlightPromise: Promise<{ successCount: number; failedCount: number }> | null = null;
+
+const SYNC_TAB_ID = `sync-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+let syncBroadcastChannel: BroadcastChannel | null = null;
+function getSyncBroadcastChannel(): BroadcastChannel | null {
+  if (typeof window === 'undefined' || typeof BroadcastChannel === 'undefined') return null;
+  if (!syncBroadcastChannel) {
+    try {
+      syncBroadcastChannel = new BroadcastChannel('hiyori_cross_tab_v1');
+      syncBroadcastChannel.onmessage = (event: MessageEvent) => {
+        const msg = event?.data;
+        if (!msg || msg.tabId === SYNC_TAB_ID) return;
+        if (msg.type === 'queue_updated') {
+          memoryQueue = null;
+          queueHydratedFromIdb = false;
+        }
+      };
+    } catch {
+      syncBroadcastChannel = null;
+    }
+  }
+  return syncBroadcastChannel;
+}
+if (typeof window !== 'undefined') {
+  getSyncBroadcastChannel();
+}
 
 function readLocalStorageQueue(): QueuedSyncItem[] {
   try {
@@ -73,16 +99,47 @@ export function getPendingQueue(): QueuedSyncItem[] {
   return [...memoryQueue];
 }
 
-function setPendingQueue(queue: QueuedSyncItem[]): void {
+function persistQueueToStorage(queue: QueuedSyncItem[], isAuthoritativeHydrated: boolean): void {
   const capped = queue.slice(-30);
   memoryQueue = capped;
-  queueHydratedFromIdb = true;
-  idbSaveSyncQueue(capped).catch(() => {});
   try {
     localStorage.setItem(QUEUE_STORAGE_KEY, JSON.stringify(capped));
   } catch {
     // IndexedDB + memoryQueue remain authoritative if localStorage quota is full
   }
+
+  if (isAuthoritativeHydrated) {
+    queueHydratedFromIdb = true;
+    idbSaveSyncQueue(capped)
+      .then(() => {
+        try {
+          getSyncBroadcastChannel()?.postMessage({ type: 'queue_updated', tabId: SYNC_TAB_ID });
+        } catch {}
+      })
+      .catch(() => {});
+  } else {
+    // Merge with any unhydrated IndexedDB entries before writing back to IDB so early offline edits never wipe IDB queue
+    idbGetSyncQueue<QueuedSyncItem>()
+      .then((idbQueue) => {
+        const mergedMap = new Map<string, QueuedSyncItem>();
+        (idbQueue || []).forEach((it) => mergedMap.set(it.id, it));
+        (memoryQueue || capped).forEach((it) => mergedMap.set(it.id, it));
+        const finalQueue = Array.from(mergedMap.values()).slice(-30);
+        memoryQueue = finalQueue;
+        queueHydratedFromIdb = true;
+        return idbSaveSyncQueue(finalQueue);
+      })
+      .then(() => {
+        try {
+          getSyncBroadcastChannel()?.postMessage({ type: 'queue_updated', tabId: SYNC_TAB_ID });
+        } catch {}
+      })
+      .catch(() => {});
+  }
+}
+
+function setPendingQueue(queue: QueuedSyncItem[], authoritative = queueHydratedFromIdb): void {
+  persistQueueToStorage(queue, authoritative);
 }
 
 export function enqueueTripSave(userId: string, trip: Trip): void {
@@ -100,7 +157,11 @@ export function enqueueTripSave(userId: string, trip: Trip): void {
   setPendingQueue(filtered);
 }
 
-export function enqueueTripDelete(userId: string, tripId: string): void {
+export function enqueueTripDelete(
+  userId: string,
+  tripId: string,
+  meta?: { collabId?: string; mediaIds?: string[] }
+): void {
   const queue = getPendingQueue();
   const filtered = queue.filter(
     (item) => !(item.type === 'save_trip' && item.userId === userId && item.trip?.id === tripId)
@@ -110,6 +171,8 @@ export function enqueueTripDelete(userId: string, tripId: string): void {
     type: 'delete_trip',
     userId,
     tripId,
+    ...(meta?.collabId ? { collabId: meta.collabId } : {}),
+    ...(meta?.mediaIds && meta.mediaIds.length > 0 ? { mediaIds: meta.mediaIds } : {}),
     timestamp: Date.now(),
   });
   setPendingQueue(filtered);
@@ -121,11 +184,16 @@ export async function removePendingTripSave(userId: string, tripId: string): Pro
     (item) => !(item.type === 'save_trip' && item.userId === userId && item.trip?.id === tripId)
   );
   if (filtered.length !== queue.length) {
-    setPendingQueue(filtered);
+    setPendingQueue(filtered, true);
   }
 }
 
-export function enqueueCollabSync(collabId: string, trip: Trip, editorName?: string): void {
+export function enqueueCollabSync(
+  collabId: string,
+  trip: Trip,
+  editorName?: string,
+  userId?: string
+): void {
   const queue = getPendingQueue();
   const filtered = queue.filter(
     (item) => !(item.type === 'sync_collab' && item.collabId === collabId)
@@ -133,6 +201,7 @@ export function enqueueCollabSync(collabId: string, trip: Trip, editorName?: str
   filtered.push({
     id: `collab-${collabId}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     type: 'sync_collab',
+    ...(userId ? { userId } : {}),
     collabId,
     trip,
     editorName,
@@ -199,6 +268,9 @@ export async function flushPendingSyncQueue(
         if ((item.type === 'save_trip' || item.type === 'delete_trip') && item.userId !== activeUserId) {
           continue;
         }
+        if (item.type === 'sync_collab' && item.userId && item.userId !== activeUserId) {
+          continue;
+        }
 
         try {
           if (item.type === 'save_trip' && item.userId && item.trip) {
@@ -218,7 +290,10 @@ export async function flushPendingSyncQueue(
             completedOrDroppedIds.add(item.id);
             successCount++;
           } else if (item.type === 'delete_trip' && item.userId && item.tripId) {
-            await deleteTripFromCloud(item.userId, item.tripId);
+            await deleteTripFromCloud(item.userId, item.tripId, {
+              collabId: item.collabId,
+              mediaIds: item.mediaIds,
+            });
             completedOrDroppedIds.add(item.id);
             successCount++;
           } else if (item.type === 'sync_collab' && item.collabId && item.trip) {
@@ -230,7 +305,11 @@ export async function flushPendingSyncQueue(
               completedOrDroppedIds.add(item.id);
               continue;
             }
-            await syncCollaborativeTrip(item.collabId, item.trip, item.editorName);
+            const savedCollab = await syncCollaborativeTrip(item.collabId, item.trip, item.editorName);
+            syncedTimestamps[item.trip.id] = Math.max(
+              Date.now(),
+              savedCollab.lastSyncedAt || item.trip.updatedAt || 0
+            );
             completedOrDroppedIds.add(item.id);
             successCount++;
           }
@@ -244,7 +323,7 @@ export async function flushPendingSyncQueue(
       if (completedOrDroppedIds.size > 0) {
         const latestQueue = getPendingQueue();
         const nextQueue = latestQueue.filter((it) => !completedOrDroppedIds.has(it.id));
-        setPendingQueue(nextQueue);
+        setPendingQueue(nextQueue, true);
       }
 
       if (Object.keys(syncedTimestamps).length > 0) {
@@ -444,7 +523,7 @@ export async function resolveTripConflict(
     if (resolvedTrip.collabId && resolvedTrip.isCollaborative) {
       syncCollaborativeTrip(resolvedTrip.collabId, resolvedTrip).catch((err) => {
         console.warn('Conflict resolution collab sync failed, enqueued:', err);
-        enqueueCollabSync(resolvedTrip.collabId!, resolvedTrip);
+        enqueueCollabSync(resolvedTrip.collabId!, resolvedTrip, undefined, userId || undefined);
       });
     }
   }

@@ -231,11 +231,20 @@ function runTx<T>(
 
       // For readwrite transactions, wait until commit (tx.oncomplete) so QuotaExceededError aborts are caught accurately
       tx.oncomplete = () => finish(reqResult);
+      const notifyIfQuota = (err: DOMException | null) => {
+        if (err && (err.name === 'QuotaExceededError' || err.code === 22)) {
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('hiyori_storage_quota_warning'));
+          }
+        }
+      };
       tx.onerror = () => {
+        notifyIfQuota(tx.error);
         console.warn(`[IndexedDB] Transaction error on ${storeName}:`, tx.error);
         finish(null);
       };
       tx.onabort = () => {
+        notifyIfQuota(tx.error);
         console.warn(`[IndexedDB] Transaction aborted on ${storeName}:`, tx.error);
         finish(null);
       };
@@ -251,13 +260,18 @@ function runTx<T>(
 
 // ---------- Trips Store ----------
 
-export async function idbGetAllTrips(): Promise<Trip[]> {
+/**
+ * Returns all trips in IndexedDB, or `null` if IndexedDB failed to open/read.
+ * Distinguishing `null` (error) from `[]` (genuinely empty) prevents callers from wiping IDB on transient errors.
+ */
+export async function idbGetAllTrips(): Promise<Trip[] | null> {
   const result = await runTx<Trip[]>(STORE_TRIPS, 'readonly', (store) => store.getAll());
-  return Array.isArray(result) ? result : [];
+  return Array.isArray(result) ? result : null;
 }
 
 export function idbSaveAllTrips(trips: Trip[]): Promise<void> {
   const snapshot = (trips || []).filter((t) => Boolean(t && t.id));
+  const keepIds = new Set(snapshot.map((t) => t.id));
   tripsWriteChain = tripsWriteChain
     .then(async () => {
       const db = await openDatabase();
@@ -267,16 +281,30 @@ export function idbSaveAllTrips(trips: Trip[]): Promise<void> {
         try {
           const tx = db.transaction(STORE_TRIPS, 'readwrite');
           const store = tx.objectStore(STORE_TRIPS);
-          store.clear();
-          for (const t of snapshot) {
-            store.put(t);
-          }
+          const keysReq = store.getAllKeys();
+          keysReq.onsuccess = () => {
+            const existingKeys = Array.isArray(keysReq.result) ? keysReq.result : [];
+            for (const key of existingKeys) {
+              if (!keepIds.has(String(key))) {
+                store.delete(key);
+              }
+            }
+            for (const t of snapshot) {
+              store.put(t);
+            }
+          };
           tx.oncomplete = () => resolve();
           tx.onerror = () => {
+            if (tx.error?.name === 'QuotaExceededError' && typeof window !== 'undefined') {
+              window.dispatchEvent(new CustomEvent('hiyori_storage_quota_warning'));
+            }
             console.warn('[IndexedDB] Failed to save trips batch:', tx.error);
             resolve();
           };
           tx.onabort = () => {
+            if (tx.error?.name === 'QuotaExceededError' && typeof window !== 'undefined') {
+              window.dispatchEvent(new CustomEvent('hiyori_storage_quota_warning'));
+            }
             console.warn('[IndexedDB] Save trips batch aborted:', tx.error);
             resolve();
           };
@@ -306,9 +334,13 @@ export async function idbDeleteTrip(tripId: string): Promise<void> {
 
 export async function idbSaveMedia(record: MediaRecord): Promise<boolean> {
   if (!record || !record.id || !record.dataUrl) return false;
-  setMemoryCachedMedia(record.id, record.dataUrl);
+  // Populate RAM cache ONLY after IndexedDB commits so QuotaExceededError aborts never mask unsaved photos
   const res = await runTx(STORE_MEDIA, 'readwrite', (store) => store.put(record));
-  return res !== null;
+  if (res !== null) {
+    setMemoryCachedMedia(record.id, record.dataUrl);
+    return true;
+  }
+  return false;
 }
 
 export async function idbGetMedia(mediaId: string): Promise<MediaRecord | null> {
@@ -559,8 +591,8 @@ export async function idbGetStorageStats(): Promise<{
   mediaCount: number;
   tripsCount: number;
 }> {
-  const trips = await idbGetAllTrips();
-  const tripsBytes = new Blob([JSON.stringify(trips || [])]).size;
+  const trips = (await idbGetAllTrips()) || [];
+  const tripsBytes = new Blob([JSON.stringify(trips)]).size;
 
   const db = await openDatabase();
   if (!db) {
@@ -635,6 +667,7 @@ export async function idbGetSyncQueue<T = any>(): Promise<T[] | null> {
 
 export function idbSaveSyncQueue<T extends { id: string }>(items: T[]): Promise<void> {
   const snapshot = (items || []).filter((item) => Boolean(item && item.id));
+  const keepIds = new Set(snapshot.map((item) => item.id));
   queueWriteChain = queueWriteChain
     .then(async () => {
       const db = await openDatabase();
@@ -644,10 +677,18 @@ export function idbSaveSyncQueue<T extends { id: string }>(items: T[]): Promise<
         try {
           const tx = db.transaction(STORE_SYNC_QUEUE, 'readwrite');
           const store = tx.objectStore(STORE_SYNC_QUEUE);
-          store.clear();
-          for (const item of snapshot) {
-            store.put(item);
-          }
+          const keysReq = store.getAllKeys();
+          keysReq.onsuccess = () => {
+            const existingKeys = Array.isArray(keysReq.result) ? keysReq.result : [];
+            for (const key of existingKeys) {
+              if (!keepIds.has(String(key))) {
+                store.delete(key);
+              }
+            }
+            for (const item of snapshot) {
+              store.put(item);
+            }
+          };
           tx.oncomplete = () => resolve();
           tx.onerror = () => resolve();
           tx.onabort = () => resolve();

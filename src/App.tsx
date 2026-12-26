@@ -12,7 +12,11 @@ import {
   hydrateStorageFromIndexedDB,
   resetAllLocalData,
 } from './utils/storage';
-import { rebindTripMediaIds, garbageCollectOrphanedMedia } from './utils/image';
+import {
+  collectReferencedMediaIdsFromTrips,
+  rebindTripMediaIds,
+  garbageCollectOrphanedMedia,
+} from './utils/image';
 import {
   getCloudImageHostConfig,
   isExternalCloudImageHostReady,
@@ -554,7 +558,9 @@ export default function App() {
         const localUpdated = currentLocal.updatedAt || 0;
         const cloudUpdated = liveTrip.updatedAt || 0;
         const lastSynced = currentLocal.lastSyncedAt || 0;
-        const hasUnsyncedLocalEdits = localUpdated > lastSynced + 1000 && lastSynced > 0;
+        const hasUnsyncedLocalEdits =
+          (lastSynced > 0 && localUpdated > lastSynced + 1000) ||
+          (lastSynced === 0 && localUpdated > cloudUpdated);
         const perm = checkUserTripPermission(liveTrip, currentUserRef.current);
 
         if (cloudUpdated >= localUpdated && !hasUnsyncedLocalEdits) {
@@ -590,9 +596,16 @@ export default function App() {
         if (perm.canEdit) {
           const editorName =
             currentUserRef.current?.displayName || currentUserRef.current?.email || '我';
-          syncCollaborativeTrip(activeCollabId, merged, editorName).catch(() => {
-            enqueueCollabSync(activeCollabId, merged, editorName);
-          });
+          const editorUid = currentUserRef.current?.uid;
+          syncCollaborativeTrip(activeCollabId, merged, editorName)
+            .then((saved) => {
+              markTripsSyncedLocally({
+                [merged.id]: Math.max(Date.now(), saved.lastSyncedAt || merged.updatedAt || 0),
+              });
+            })
+            .catch(() => {
+              enqueueCollabSync(activeCollabId, merged, editorName, editorUid);
+            });
         }
       }
     );
@@ -683,6 +696,7 @@ export default function App() {
   useEffect(() => {
     let unsubscribeFirestore: (() => void) | null = null;
     let unsubscribeTombstones: (() => void) | null = null;
+    let coldStartFallbackTimer: number | null = null;
     let isEffectMounted = true;
 
     resolveAuthRedirect()
@@ -715,6 +729,10 @@ export default function App() {
         unsubscribeTombstones();
         unsubscribeTombstones = null;
       }
+      if (coldStartFallbackTimer !== null) {
+        window.clearTimeout(coldStartFallbackTimer);
+        coldStartFallbackTimer = null;
+      }
 
       if (user) {
         setShowAuthModal(false);
@@ -730,6 +748,10 @@ export default function App() {
           }, 150);
         }
       } else {
+        // Cancel any pending debounced cloud writes for the signed-out account
+        cloudSaveTimersRef.current.forEach((timer) => clearTimeout(timer));
+        cloudSaveTimersRef.current.clear();
+        pendingCloudWritesRef.current.clear();
         hasCloudReconciledRef.current = false;
         pullCloudFromServerRef.current = null;
         return;
@@ -1034,7 +1056,8 @@ export default function App() {
           return { totalTrips: tripsRef.current.length, failed: 0 };
         }
         const now = Date.now();
-        if (!options?.force && now - lastServerPullAtRef.current < 6000) {
+        // Active onSnapshot listeners already deliver live updates; throttle fallback pulls to 5 min to protect Spark read quota
+        if (!options?.force && now - lastServerPullAtRef.current < 5 * 60 * 1000) {
           return { totalTrips: tripsRef.current.length, failed: 0 };
         }
         lastServerPullAtRef.current = now;
@@ -1084,9 +1107,16 @@ export default function App() {
               continue;
             }
             const remote = cloudMap.get(tr.id);
+            const lastSynced = tr.lastSyncedAt || 0;
+            // Only direct-upload when cloud has NOT changed since our last sync (strict fast-forward);
+            // if both sides diverged, defer to scheduleReconcile() -> mergeTrips() / ConflictResolutionModal!
+            const remoteUnchangedSinceSync =
+              Boolean(remote) && lastSynced > 0 && (remote!.updatedAt || 0) <= lastSynced + 2000;
             const needsUpload =
-              (!remote && !tr.lastSyncedAt) ||
-              (remote && (tr.updatedAt || 0) > (remote.updatedAt || 0) && hasTripContentDifference(tr, remote));
+              (!remote && !lastSynced) ||
+              (remoteUnchangedSinceSync &&
+                (tr.updatedAt || 0) > (remote!.updatedAt || 0) &&
+                hasTripContentDifference(tr, remote!));
             if (needsUpload) {
               const sig = stableContentSignature(tr);
               recentlyUploadedSigRef.current.set(tr.id, { sig, at: Date.now() });
@@ -1141,15 +1171,25 @@ export default function App() {
         }
       );
 
-      // Actively pull fresh server state on login/cold-start so iOS PWA doesn't stall on stale cache
+      // Only fall back to an active server pull if onSnapshot hasn't delivered a server-fresh snapshot within 4s
+      // (avoids doubling Firestore reads on every normal login while still protecting iOS cold-start cache)
       if (typeof navigator === 'undefined' || navigator.onLine !== false) {
-        pullCloudFromServerRef.current?.({ force: true }).catch(() => {});
+        coldStartFallbackTimer = window.setTimeout(() => {
+          coldStartFallbackTimer = null;
+          if (isEffectMounted && currentUserRef.current?.uid === user.uid && !tripsFromServerReady) {
+            pullCloudFromServerRef.current?.({ force: true }).catch(() => {});
+          }
+        }, 4000);
       }
     });
 
     return () => {
       isEffectMounted = false;
       pullCloudFromServerRef.current = null;
+      if (coldStartFallbackTimer !== null) {
+        window.clearTimeout(coldStartFallbackTimer);
+        coldStartFallbackTimer = null;
+      }
       window.removeEventListener('hiyori_auth_error', handleGlobalAuthError);
       if (unsubscribeFirestore) unsubscribeFirestore();
       if (unsubscribeTombstones) unsubscribeTombstones();
@@ -1189,9 +1229,15 @@ export default function App() {
       for (const [, task] of entries) {
         if (task.type === 'collab' && task.collabId) {
           // Always persist to offline queue first when backgrounding on iOS so OS suspension never drops writes
-          enqueueCollabSync(task.collabId, task.trip, task.editorName);
+          enqueueCollabSync(task.collabId, task.trip, task.editorName, task.uid || currentUserRef.current?.uid);
           if (!enqueueOnly && (typeof navigator === 'undefined' || navigator.onLine)) {
-            syncCollaborativeTrip(task.collabId, task.trip, task.editorName).catch(() => {});
+            syncCollaborativeTrip(task.collabId, task.trip, task.editorName)
+              .then((saved) => {
+                markTripsSyncedLocally({
+                  [task.trip.id]: Math.max(Date.now(), saved.lastSyncedAt || task.trip.updatedAt || 0),
+                });
+              })
+              .catch(() => {});
           }
         } else if (task.type === 'user' && task.uid) {
           enqueueTripSave(task.uid, task.trip);
@@ -1221,6 +1267,22 @@ export default function App() {
 
   useEffect(() => {
     const handleBeforeUnload = () => flushPendingDebouncedSaves(true);
+    const handleBeforeLogout = () => flushPendingDebouncedSaves(true);
+    const handleCrossTabTripsUpdated = (evt: Event) => {
+      const nextTrips = (evt as CustomEvent<{ trips?: Trip[] }>).detail?.trips;
+      if (Array.isArray(nextTrips) && nextTrips.length > 0) {
+        tripsRef.current = nextTrips;
+        setTrips(nextTrips);
+      }
+    };
+    const handleStorageQuotaWarning = () => {
+      const curZh = langRef.current === 'zh' || langRef.current === 'zh-CN';
+      showToast(
+        curZh
+          ? '裝置儲存空間不足，請備份或清理舊相片後重試'
+          : 'Device storage is nearly full. Please back up or free space.'
+      );
+    };
     const refreshOnResume = () => {
       const uid = currentUserRef.current?.uid;
       if (!uid) return;
@@ -1239,20 +1301,23 @@ export default function App() {
       }
     };
     const handlePageShow = () => refreshOnResume();
-    const handleWindowFocus = () => refreshOnResume();
 
     window.addEventListener('beforeunload', handleBeforeUnload);
+    window.addEventListener('hiyori_before_logout', handleBeforeLogout);
+    window.addEventListener('hiyori_cross_tab_trips_updated', handleCrossTabTripsUpdated);
+    window.addEventListener('hiyori_storage_quota_warning', handleStorageQuotaWarning);
     document.addEventListener('visibilitychange', handleVisibilityChange);
     window.addEventListener('pageshow', handlePageShow);
-    window.addEventListener('focus', handleWindowFocus);
     return () => {
       window.removeEventListener('beforeunload', handleBeforeUnload);
+      window.removeEventListener('hiyori_before_logout', handleBeforeLogout);
+      window.removeEventListener('hiyori_cross_tab_trips_updated', handleCrossTabTripsUpdated);
+      window.removeEventListener('hiyori_storage_quota_warning', handleStorageQuotaWarning);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('pageshow', handlePageShow);
-      window.removeEventListener('focus', handleWindowFocus);
       flushPendingDebouncedSaves(true);
     };
-  }, [flushPendingDebouncedSaves]);
+  }, [flushPendingDebouncedSaves, showToast]);
 
   const handleManualBidirectionalSync = useCallback(async () => {
     const uid = currentUserRef.current?.uid;
@@ -1293,13 +1358,20 @@ export default function App() {
         pendingCloudWritesRef.current.delete(key);
 
         if (pending.type === 'collab' && pending.collabId) {
+          const editorUid = pending.uid || currentUserRef.current?.uid;
           if (typeof navigator !== 'undefined' && !navigator.onLine) {
-            enqueueCollabSync(pending.collabId, pending.trip, pending.editorName);
+            enqueueCollabSync(pending.collabId, pending.trip, pending.editorName, editorUid);
           } else {
-            syncCollaborativeTrip(pending.collabId, pending.trip, pending.editorName).catch((err) => {
-              console.warn('Collab sync failed, enqueuing for offline reconnect:', err);
-              enqueueCollabSync(pending.collabId!, pending.trip, pending.editorName);
-            });
+            syncCollaborativeTrip(pending.collabId, pending.trip, pending.editorName)
+              .then((saved) => {
+                markTripsSyncedLocally({
+                  [pending.trip.id]: Math.max(Date.now(), saved.lastSyncedAt || pending.trip.updatedAt || 0),
+                });
+              })
+              .catch((err) => {
+                console.warn('Collab sync failed, enqueuing for offline reconnect:', err);
+                enqueueCollabSync(pending.collabId!, pending.trip, pending.editorName, editorUid);
+              });
           }
         } else if (pending.type === 'user' && pending.uid) {
           if (typeof navigator !== 'undefined' && !navigator.onLine) {
@@ -1321,7 +1393,7 @@ export default function App() {
               });
           }
         }
-      }, 400);
+      }, 1200);
 
       cloudSaveTimersRef.current.set(key, timer);
     },
@@ -1603,11 +1675,18 @@ export default function App() {
       .catch(() => {});
 
     if (user) {
+      const ownedCollabId =
+        targetTrip.isCollaborative && targetTrip.ownerId === user.uid ? targetTrip.collabId : undefined;
+      const tripMediaIds = Array.from(collectReferencedMediaIdsFromTrips([targetTrip]));
+      const deleteMeta = {
+        ...(ownedCollabId ? { collabId: ownedCollabId } : {}),
+        ...(tripMediaIds.length > 0 ? { mediaIds: tripMediaIds } : {}),
+      };
       if (typeof navigator !== 'undefined' && !navigator.onLine) {
-        enqueueTripDelete(user.uid, tripToDeleteId);
+        enqueueTripDelete(user.uid, tripToDeleteId, deleteMeta);
       } else {
-        deleteTripFromCloud(user.uid, tripToDeleteId).catch(() => {
-          enqueueTripDelete(user.uid, tripToDeleteId);
+        deleteTripFromCloud(user.uid, tripToDeleteId, deleteMeta).catch(() => {
+          enqueueTripDelete(user.uid, tripToDeleteId, deleteMeta);
         });
       }
     }
@@ -1939,8 +2018,8 @@ export default function App() {
     const sanitized: Trip = {
       ...cleanBase,
       isCollaborative: false,
-      ...(user?.uid || baseTrip.ownerId ? { ownerId: user?.uid || baseTrip.ownerId } : {}),
-      ...(user?.email && !baseTrip.ownerEmail ? { ownerEmail: user.email } : {}),
+      ownerId: user?.uid || undefined,
+      ownerEmail: user?.email || undefined,
       updatedAt: Date.now(),
     };
 
