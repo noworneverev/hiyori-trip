@@ -26,6 +26,13 @@ import {
   AccessibilityScale,
   ACCESSIBILITY_OPTIONS,
 } from '../../utils/accessibility';
+import {
+  applyUiStyle,
+  getSavedUiStyle,
+  getUiStyleOption,
+  UiStyleId,
+} from '../../utils/uiStyle';
+import { UiStylePicker } from '../UI/UiStylePicker';
 import { performAppUpdate, UpdateState } from '../../utils/pwaUpdater';
 import {
   CloudImageHostConfig,
@@ -61,6 +68,7 @@ import {
   KeyRound,
   Check,
   Loader2,
+  Palette,
 } from 'lucide-react';
 
 interface SettingsModalProps {
@@ -90,6 +98,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [syncError, setSyncError] = useState<string | null>(null);
   const [scale, setScale] = useState<AccessibilityScale>(getSavedAccessibilityScale);
   const [isScaleExpanded, setIsScaleExpanded] = useState(false);
+  const [uiStyle, setUiStyle] = useState<UiStyleId>(getSavedUiStyle);
+  const [isStyleExpanded, setIsStyleExpanded] = useState(true);
   const [updateState, setUpdateState] = useState<UpdateState>({ status: 'idle' });
   const [storageInfo, setStorageInfo] = useState(getStorageUsage);
   const [showConfirmReset, setShowConfirmReset] = useState(false);
@@ -146,11 +156,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     const onImageHostChanged = () => {
       setImageHostConfig(getCloudImageHostConfig());
     };
+    const onUiStyleChanged = (e: Event) => {
+      const detail = (e as CustomEvent<{ style?: UiStyleId }>).detail;
+      setUiStyle(detail?.style || getSavedUiStyle());
+    };
     window.addEventListener('hiyori_image_host_changed', onImageHostChanged);
+    window.addEventListener('hiyori_ui_style_changed', onUiStyleChanged);
     return () => {
       active = false;
       unsubscribe();
       window.removeEventListener('hiyori_image_host_changed', onImageHostChanged);
+      window.removeEventListener('hiyori_ui_style_changed', onUiStyleChanged);
     };
   }, []);
 
@@ -353,7 +369,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </IosInsetGroup>
 
         {/* Section 2: Display & Accessibility */}
-        <IosInsetGroup header={lang === 'zh' ? '顯示與閱讀設定' : 'Display & Accessibility'}>
+        <IosInsetGroup header={lang === 'zh' ? '顯示與風格設定' : 'Display & Theme Style'}>
+          <IosDisclosureRow
+            icon={<Palette className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
+            label={isZh ? '介面風格' : 'UI Style'}
+            value={isZh ? getUiStyleOption(uiStyle).labelZh : getUiStyleOption(uiStyle).labelEn}
+            valueAccent
+            expanded={isStyleExpanded}
+            onToggle={() => setIsStyleExpanded((v) => !v)}
+          >
+            <UiStylePicker
+              value={uiStyle}
+              onChange={(next) => {
+                setUiStyle(next);
+                applyUiStyle(next);
+              }}
+              lang={lang}
+            />
+          </IosDisclosureRow>
+
           <IosDisclosureRow
             icon={<Eye className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
             label={lang === 'zh' ? '文字大小' : 'Text Size'}

@@ -81,6 +81,7 @@ import { OfflineIndicator } from './components/PWA/OfflineIndicator';
 import { ChunkErrorBoundary } from './components/ChunkErrorBoundary';
 import { HiyoriLogo } from './components/UI/HiyoriLogo';
 import { initAccessibilityScale } from './utils/accessibility';
+import { initUiStyle } from './utils/uiStyle';
 import { UpdateNotificationBanner } from './components/UI/UpdateNotificationBanner';
 import {
   Route,
@@ -391,6 +392,7 @@ export default function App() {
   // Global accessibility init & event listeners (reading langRef to avoid stale closures)
   useEffect(() => {
     initAccessibilityScale();
+    initUiStyle();
     const handleSyncWarning = (e: Event) => {
       const detail = (e as CustomEvent).detail;
       if (detail?.sizeKb) {
@@ -2162,16 +2164,16 @@ export default function App() {
   const mobileTabLabels = TAB_MOBILE_LABELS[lang] || TAB_MOBILE_LABELS.zh;
 
   return (
-    <div className="min-h-dvh flex flex-col bg-white dark:bg-[#0A0A0B] text-zinc-900 dark:text-zinc-100 transition-colors overflow-x-clip">
+    <div className="hiyori-app-canvas min-h-dvh flex flex-col bg-white dark:bg-[#0A0A0B] text-zinc-900 dark:text-zinc-100 transition-colors overflow-x-clip">
       {/* Persistent iOS Safe-Area Status Bar Scrim (Crisp solid surface, zero translucent blur haze) */}
       <div
         aria-hidden="true"
-        className="sm:hidden fixed top-0 inset-x-0 h-[env(safe-area-inset-top,0px)] bg-white dark:bg-[#0A0A0B] z-[46] pointer-events-none"
+        className="hiyori-app-chrome sm:hidden fixed top-0 inset-x-0 h-[env(safe-area-inset-top,0px)] bg-white dark:bg-[#0A0A0B] z-[46] pointer-events-none"
       />
 
       {/* Minimalist Top Navigation Bar */}
       <header
-        className={`sticky top-0 z-40 bg-white dark:bg-[#0A0A0B] border-b border-zinc-200/80 dark:border-zinc-800/80 pt-[env(safe-area-inset-top,0px)] max-sm:transition-transform max-sm:duration-300 max-sm:ease-[cubic-bezier(0.32,0.72,0,1)] ios-chrome ${
+        className={`hiyori-app-chrome sticky top-0 z-40 bg-white dark:bg-[#0A0A0B] border-b border-zinc-200/80 dark:border-zinc-800/80 pt-[env(safe-area-inset-top,0px)] max-sm:transition-transform max-sm:duration-300 max-sm:ease-[cubic-bezier(0.32,0.72,0,1)] ios-chrome ${
           isNavHidden ? 'max-sm:-translate-y-full' : ''
         }`}
       >
@@ -2491,7 +2493,7 @@ export default function App() {
                   {active && (
                     <span
                       aria-hidden="true"
-                      className="absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-zinc-950 dark:bg-white"
+                      className="hiyori-tab-indicator absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-zinc-950 dark:bg-white"
                     />
                   )}
                 </button>
@@ -2987,7 +2989,7 @@ export default function App() {
       <nav
         aria-label={isZh ? '主要分頁導覽' : 'Primary navigation'}
         style={{ position: 'fixed', zIndex: 45 }}
-        className="sm:hidden fixed bottom-0 inset-x-0 bg-white dark:bg-[#0A0A0B] border-t border-zinc-200/80 dark:border-zinc-800/80 grid grid-cols-5 items-stretch h-[calc(3.6rem+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)] px-1 ios-chrome"
+        className="hiyori-app-chrome sm:hidden fixed bottom-0 inset-x-0 bg-white dark:bg-[#0A0A0B] border-t border-zinc-200/80 dark:border-zinc-800/80 grid grid-cols-5 items-stretch h-[calc(3.6rem+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)] px-1 ios-chrome"
       >
         {(
           [
@@ -3014,7 +3016,7 @@ export default function App() {
               {active && (
                 <span
                   aria-hidden="true"
-                  className="absolute top-0 w-5 h-[2px] rounded-full bg-zinc-950 dark:bg-white"
+                  className="hiyori-tab-indicator absolute top-0 w-5 h-[2px] rounded-full bg-zinc-950 dark:bg-white"
                 />
               )}
               <Icon

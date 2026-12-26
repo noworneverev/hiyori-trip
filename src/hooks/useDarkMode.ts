@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { getSavedUiStyle, syncUiStyleChrome } from '../utils/uiStyle';
 
 const DARK_KEY = 'hiyori_theme_dark';
 const LEGACY_DARK_KEY = 'wayfarer_theme_dark';
@@ -34,31 +35,22 @@ export function useDarkMode() {
   useEffect(() => {
     const root = document.documentElement;
     const body = document.body;
-    const themeColor = isDark ? '#0A0A0B' : '#FFFFFF';
 
     if (isDark) {
       root.classList.add('dark');
-      root.style.backgroundColor = '#0A0A0B';
       root.style.colorScheme = 'dark';
       if (body) {
-        body.style.backgroundColor = '#0A0A0B';
         body.style.colorScheme = 'dark';
       }
     } else {
       root.classList.remove('dark');
-      root.style.backgroundColor = '#FFFFFF';
       root.style.colorScheme = 'light';
       if (body) {
-        body.style.backgroundColor = '#FFFFFF';
         body.style.colorScheme = 'light';
       }
     }
 
-    // Update theme-color meta tags (ensures iOS Safari / PWA status bar & Dynamic Island match active theme)
-    document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
-      meta.removeAttribute('media');
-      meta.setAttribute('content', themeColor);
-    });
+    syncUiStyleChrome(getSavedUiStyle(), isDark);
   }, [isDark]);
 
   const toggleDarkMode = useCallback(() => {

@@ -11,6 +11,13 @@ import {
   AccessibilityScale,
   ACCESSIBILITY_OPTIONS,
 } from '../../utils/accessibility';
+import {
+  applyUiStyle,
+  getSavedUiStyle,
+  getUiStyleOption,
+  UiStyleId,
+} from '../../utils/uiStyle';
+import { UiStylePicker } from '../UI/UiStylePicker';
 import { getStorageUsage, getStorageUsageAsync, resetAllLocalData } from '../../utils/storage';
 import {
   IosModalSheet,
@@ -43,6 +50,7 @@ import {
   Compass,
   Settings,
   AlertCircle,
+  Palette,
 } from 'lucide-react';
 import { usePWAInstall } from '../../hooks/usePWAInstall';
 
@@ -81,10 +89,12 @@ export const AppMenu: React.FC<AppMenuProps> = ({
   const [showIOSGuide, setShowIOSGuide] = useState(false);
   const [showLangSubmenu, setShowLangSubmenu] = useState(false);
   const [showScaleSubmenu, setShowScaleSubmenu] = useState(false);
+  const [showStyleSubmenu, setShowStyleSubmenu] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [showConfirmReset, setShowConfirmReset] = useState(false);
   const [updateState, setUpdateState] = useState<UpdateState>({ status: 'idle' });
   const [scale, setScale] = useState<AccessibilityScale>(getSavedAccessibilityScale);
+  const [uiStyle, setUiStyle] = useState<UiStyleId>(getSavedUiStyle);
   const [storageInfo, setStorageInfo] = useState(getStorageUsage);
 
   const isZh = lang === 'zh' || lang === 'zh-CN';
@@ -113,8 +123,16 @@ export const AppMenu: React.FC<AppMenuProps> = ({
       const detail = (e as CustomEvent<{ scale?: AccessibilityScale }>).detail;
       setScale(detail?.scale || getSavedAccessibilityScale());
     };
+    const handleStyleEvent = (e: Event) => {
+      const detail = (e as CustomEvent<{ style?: UiStyleId }>).detail;
+      setUiStyle(detail?.style || getSavedUiStyle());
+    };
     window.addEventListener('accessibility_scale_changed', handleScaleEvent);
-    return () => window.removeEventListener('accessibility_scale_changed', handleScaleEvent);
+    window.addEventListener('hiyori_ui_style_changed', handleStyleEvent);
+    return () => {
+      window.removeEventListener('accessibility_scale_changed', handleScaleEvent);
+      window.removeEventListener('hiyori_ui_style_changed', handleStyleEvent);
+    };
   }, []);
 
   const handleSelectScale = (nextScale: AccessibilityScale) => {
@@ -122,10 +140,16 @@ export const AppMenu: React.FC<AppMenuProps> = ({
     applyAccessibilityScale(nextScale);
   };
 
+  const handleSelectUiStyle = (nextStyle: UiStyleId) => {
+    setUiStyle(nextStyle);
+    applyUiStyle(nextStyle);
+  };
+
   const closeMenu = () => {
     setIsOpen(false);
     setShowLangSubmenu(false);
     setShowScaleSubmenu(false);
+    setShowStyleSubmenu(false);
     setShowAdvanced(false);
     setShowConfirmReset(false);
   };
@@ -175,6 +199,22 @@ export const AppMenu: React.FC<AppMenuProps> = ({
           checked={isDark}
           onChange={() => onToggleDarkMode()}
         />
+
+        <IosDisclosureRow
+          icon={<Palette className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
+          label={isZh ? '介面風格' : 'UI Style'}
+          value={isZh ? getUiStyleOption(uiStyle).labelZh : getUiStyleOption(uiStyle).labelEn}
+          valueAccent
+          expanded={showStyleSubmenu}
+          onToggle={() => setShowStyleSubmenu((v) => !v)}
+        >
+          <UiStylePicker
+            value={uiStyle}
+            onChange={handleSelectUiStyle}
+            lang={lang}
+            compact
+          />
+        </IosDisclosureRow>
 
         <IosDisclosureRow
           icon={<Languages className="w-4 h-4 text-teal-700 dark:text-teal-400" />}

@@ -4220,6 +4220,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
       {/* ================= 4. FULLSCREEN LIGHTBOX PREVIEW (Portaled) ================= */}
       {lightboxMemory && typeof document !== 'undefined' && createPortal(
         <div
+          data-hiyori-lightbox="true"
           className="fixed inset-0 z-[95] flex items-center justify-center px-2 sm:p-6 pt-[max(0.75rem,env(safe-area-inset-top,0px))] pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] bg-black/95 backdrop-blur-md animate-in fade-in duration-150"
           onClick={() => {
             setLightboxMemory(null);

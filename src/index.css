@@ -775,3 +775,521 @@ html[data-text-scale="presbyopia"] hr,
 html[data-text-scale="presbyopia"] .divide-y > * {
   border-color: #a1a1aa;
 }
+
+/* ==========================================================================
+   Hiyori Multi-Style UI Themes (`kawaii` / `pastel` / `zine`)
+   Zero duplicated components — transforms typography, paper texture, button
+   geometry & tactile press physics, cards, photo frames, and map grading
+   while preserving Light/Dark contrast, Lightbox raw photos & Passport paper.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. 奶油手帳 (kawaii) — Warm Cream Paper, Cocoa Outlines & Sticker Physics
+   -------------------------------------------------------------------------- */
+html[data-ui-style="kawaii"] {
+  --font-sans: "Zen Maru Gothic", "PingFang TC", "Hiragino Maru Gothic ProN", "Noto Sans TC", -apple-system, BlinkMacSystemFont, sans-serif;
+  --bg-canvas: #FAF3E5;
+  --bg-surface: #FFFDF7;
+  --bg-subtle: #F3E8D3;
+  --border-hairline: #D8C4AA;
+  --text-primary: #3E2C23;
+  --text-secondary: #6E5648;
+  --text-muted: #937A6B;
+  --accent-primary: #D96B52;
+  --accent-hover: #C45941;
+  --accent-soft: #FCECE5;
+
+  --color-zinc-50: #FDF8EE;
+  --color-zinc-100: #F5ECDC;
+  --color-zinc-200: #E5D4BD;
+  --color-zinc-300: #D1B99E;
+  --color-zinc-400: #A58B78;
+  --color-zinc-500: #7E6556;
+  --color-zinc-600: #634C3F;
+  --color-zinc-700: #523D32;
+  --color-zinc-800: #433027;
+  --color-zinc-900: #3A2820;
+  --color-zinc-950: #2E1F18;
+
+  --color-slate-50: #FDF8EE;
+  --color-slate-100: #F5ECDC;
+  --color-slate-200: #E5D4BD;
+  --color-slate-300: #D1B99E;
+  --color-slate-400: #A58B78;
+  --color-slate-500: #7E6556;
+  --color-slate-600: #634C3F;
+  --color-slate-700: #523D32;
+  --color-slate-800: #433027;
+  --color-slate-900: #3A2820;
+  --color-slate-950: #2E1F18;
+
+  --color-teal-50: #FDF1EB;
+  --color-teal-100: #F9DFD4;
+  --color-teal-200: #F3C3B1;
+  --color-teal-300: #EA9E85;
+  --color-teal-400: #E07D63;
+  --color-teal-500: #D96B52;
+  --color-teal-600: #C45941;
+  --color-teal-700: #B44E38;
+  --color-teal-800: #8D3B2A;
+  --color-teal-900: #6B2D20;
+}
+
+html.dark[data-ui-style="kawaii"] {
+  --bg-canvas: #1C1613;
+  --bg-surface: #271F1B;
+  --bg-subtle: #332823;
+  --border-hairline: #4C3C34;
+  --text-primary: #F6EAE0;
+  --text-secondary: #CBB7A9;
+  --text-muted: #9E8778;
+  --accent-primary: #EE8B73;
+  --accent-hover: #F5A18D;
+  --accent-soft: rgba(238, 139, 115, 0.14);
+
+  --color-zinc-800: #3B2F29;
+  --color-zinc-900: #2B221D;
+  --color-zinc-950: #1C1613;
+  --color-slate-800: #3B2F29;
+  --color-slate-900: #2B221D;
+  --color-slate-950: #1C1613;
+}
+
+/* Subtle warm stationery polka-dot canvas */
+html[data-ui-style="kawaii"]:not(.dark) .hiyori-app-canvas {
+  background-color: #FAF3E5 !important;
+  background-image: radial-gradient(rgba(155, 118, 92, 0.14) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+html.dark[data-ui-style="kawaii"] .hiyori-app-canvas {
+  background-color: #1C1613 !important;
+  background-image: radial-gradient(rgba(232, 198, 174, 0.08) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+html[data-ui-style="kawaii"]:not(.dark) .hiyori-app-chrome {
+  background-color: rgba(255, 251, 242, 0.96) !important;
+  border-color: #D9C3A8 !important;
+}
+
+html.dark[data-ui-style="kawaii"] .hiyori-app-chrome {
+  background-color: rgba(33, 26, 22, 0.96) !important;
+  border-color: #4D3B32 !important;
+}
+
+html[data-ui-style="kawaii"]:not(.dark) :is(.bg-white, .bg-\[\#FAFAFA\]):not(.hiyori-style-card):not(.hiyori-style-card *):not(.passport-paper):not([data-hiyori-lightbox] *) {
+  background-color: #FFFDF7;
+}
+
+html.dark[data-ui-style="kawaii"] :is(.dark\:bg-\[\#0A0A0B\], .dark\:bg-\[\#0C0C0E\]):not(.hiyori-style-card):not(.hiyori-style-card *):not([data-hiyori-lightbox] *) {
+  background-color: #1C1613;
+}
+
+html.dark[data-ui-style="kawaii"] :is(.dark\:bg-\[\#111113\], .dark\:bg-\[\#161618\]):not(.hiyori-style-card):not(.hiyori-style-card *):not([data-hiyori-lightbox] *) {
+  background-color: #271F1B;
+}
+
+/* Tactile sticker buttons with cocoa outline + bouncy offset press */
+html[data-ui-style="kawaii"]:not(.dark) :is(button, a):is(.bg-zinc-950, .bg-zinc-900):not(.hiyori-style-card):not(.hiyori-style-card *):not([data-hiyori-lightbox] *) {
+  background-color: #D96B52 !important;
+  color: #FFFDF9 !important;
+  border: 1.75px solid #4E372C !important;
+  border-radius: 9999px !important;
+  box-shadow: 0 3px 0 #4E372C !important;
+  transition: transform 120ms ease, box-shadow 120ms ease, background-color 140ms ease !important;
+}
+
+html[data-ui-style="kawaii"]:not(.dark) :is(button, a):is(.bg-zinc-950, .bg-zinc-900):not(.hiyori-style-card):not(.hiyori-style-card *):not([data-hiyori-lightbox] *):hover {
+  background-color: #CC5E45 !important;
+}
+
+html[data-ui-style="kawaii"]:not(.dark) :is(button, a):is(.bg-zinc-950, .bg-zinc-900):not(.hiyori-style-card):not(.hiyori-style-card *):not([data-hiyori-lightbox] *):active {
+  transform: translateY(2px) !important;
+  box-shadow: 0 1px 0 #4E372C !important;
+}
+
+html.dark[data-ui-style="kawaii"] :is(button, a):is(.dark\:bg-zinc-100, .dark\:bg-white):not(.hiyori-style-card):not(.hiyori-style-card *):not([data-hiyori-lightbox] *) {
+  background-color: #E8866E !important;
+  color: #241611 !important;
+  border: 1.5px solid #6E4F40 !important;
+  border-radius: 9999px !important;
+  box-shadow: 0 3px 0 #0F0A08 !important;
+}
+
+html.dark[data-ui-style="kawaii"] :is(button, a):is(.dark\:bg-zinc-100, .dark\:bg-white):not(.hiyori-style-card):not(.hiyori-style-card *):not([data-hiyori-lightbox] *):active {
+  transform: translateY(2px) !important;
+  box-shadow: 0 1px 0 #0F0A08 !important;
+}
+
+/* Rounded sticker card framing */
+html[data-ui-style="kawaii"]:not(.dark) main :is(.rounded-xl.border, .rounded-2xl.border):not(.hiyori-style-card):not(.passport-paper):not(button) {
+  border-color: #C7AE92 !important;
+  border-width: 1.5px;
+  border-radius: 20px;
+  box-shadow: 0 3px 0 rgba(91, 67, 56, 0.14);
+}
+
+html.dark[data-ui-style="kawaii"] main :is(.rounded-xl.border, .rounded-2xl.border):not(.hiyori-style-card):not(.passport-paper):not(button) {
+  border-color: #4F3D34 !important;
+  border-width: 1.5px;
+  border-radius: 20px;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+}
+
+html[data-ui-style="kawaii"] .hiyori-tab-indicator {
+  background-color: #D96B52 !important;
+  height: 3px !important;
+}
+
+html.dark[data-ui-style="kawaii"] .hiyori-tab-indicator {
+  background-color: #EE8B73 !important;
+}
+
+/* Warm sunlit photo harmony (excludes raw Lightbox & Passport stamps) */
+html[data-ui-style="kawaii"] main img:not(.leaflet-tile):not(.leaflet-marker-icon) {
+  filter: saturate(1.07) brightness(1.03) sepia(0.06);
+}
+
+html[data-ui-style="kawaii"]:not(.dark) .leaflet-tile-pane {
+  filter: sepia(0.22) saturate(0.86) contrast(0.98) brightness(1.04);
+}
+
+html.dark[data-ui-style="kawaii"] .leaflet-tile-pane {
+  filter: sepia(0.32) invert(0.92) hue-rotate(180deg) saturate(0.75) brightness(0.86);
+}
+
+/* --------------------------------------------------------------------------
+   2. 棉花糖粉彩 (pastel) — Airy Blush Cloud, Pillowy Capsules & Soft Glow
+   -------------------------------------------------------------------------- */
+html[data-ui-style="pastel"] {
+  --font-sans: "Zen Maru Gothic", "PingFang TC", "Noto Sans TC", -apple-system, BlinkMacSystemFont, sans-serif;
+  --bg-canvas: #FBF5F8;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F6ECF2;
+  --border-hairline: #EEDCE7;
+  --text-primary: #3B3046;
+  --text-secondary: #6E607D;
+  --text-muted: #988AA8;
+  --accent-primary: #D46B92;
+  --accent-hover: #C25981;
+  --accent-soft: #FCEEF4;
+
+  --color-zinc-50: #FDF9FB;
+  --color-zinc-100: #F6ECF2;
+  --color-zinc-200: #ECDAE5;
+  --color-zinc-300: #DEC4D5;
+  --color-zinc-400: #A495B3;
+  --color-zinc-500: #7B6C8B;
+  --color-zinc-600: #5E506E;
+  --color-zinc-700: #4A3D58;
+  --color-zinc-800: #3B3046;
+  --color-zinc-900: #31273B;
+  --color-zinc-950: #261D2E;
+
+  --color-slate-50: #FDF9FB;
+  --color-slate-100: #F6ECF2;
+  --color-slate-200: #ECDAE5;
+  --color-slate-300: #DEC4D5;
+  --color-slate-400: #A495B3;
+  --color-slate-500: #7B6C8B;
+  --color-slate-600: #5E506E;
+  --color-slate-700: #4A3D58;
+  --color-slate-800: #3B3046;
+  --color-slate-900: #31273B;
+  --color-slate-950: #261D2E;
+
+  --color-teal-50: #FDF0F5;
+  --color-teal-100: #FADEE9;
+  --color-teal-200: #F3C1D6;
+  --color-teal-300: #E89ABA;
+  --color-teal-400: #DE7FA4;
+  --color-teal-500: #D46B92;
+  --color-teal-600: #BF567E;
+  --color-teal-700: #AA486E;
+  --color-teal-800: #863656;
+  --color-teal-900: #662740;
+}
+
+html.dark[data-ui-style="pastel"] {
+  --bg-canvas: #17141D;
+  --bg-surface: #211C2A;
+  --bg-subtle: #2B2437;
+  --border-hairline: #3E3450;
+  --text-primary: #F5ECF6;
+  --text-secondary: #C6B9D4;
+  --text-muted: #9284A3;
+  --accent-primary: #EC8EB2;
+  --accent-hover: #F5A7C5;
+  --accent-soft: rgba(236, 142, 178, 0.14);
+
+  --color-zinc-800: #342C42;
+  --color-zinc-900: #241E2E;
+  --color-zinc-950: #17141D;
+  --color-slate-800: #342C42;
+  --color-slate-900: #241E2E;
+  --color-slate-950: #17141D;
+}
+
+/* Soft airy pastel blush + sky mist canvas */
+html[data-ui-style="pastel"]:not(.dark) .hiyori-app-canvas {
+  background-color: #FBF5F8 !important;
+  background-image:
+    radial-gradient(circle at 12% 8%, rgba(250, 210, 228, 0.45), transparent 42%),
+    radial-gradient(circle at 88% 14%, rgba(206, 224, 252, 0.42), transparent 44%);
+}
+
+html.dark[data-ui-style="pastel"] .hiyori-app-canvas {
+  background-color: #17141D !important;
+  background-image:
+    radial-gradient(circle at 15% 10%, rgba(182, 102, 146, 0.14), transparent 44%),
+    radial-gradient(circle at 85% 15%, rgba(114, 134, 198, 0.14), transparent 44%);
+}
+
+html[data-ui-style="pastel"]:not(.dark) .hiyori-app-chrome {
+  background-color: rgba(255, 255, 255, 0.9) !important;
+  backdrop-filter: blur(12px);
+  border-color: #F0DFEA !important;
+}
+
+html.dark[data-ui-style="pastel"] .hiyori-app-chrome {
+  background-color: rgba(26, 22, 34, 0.92) !important;
+  backdrop-filter: blur(12px);
+  border-color: #362D46 !important;
+}
+
+html.dark[data-ui-style="pastel"] :is(.dark\:bg-\[\#0A0A0B\], .dark\:bg-\[\#0C0C0E\]):not(.hiyori-style-card):not(.hiyori-style-card *):not([data-hiyori-lightbox] *) {
+  background-color: #17141D;
+}
+
+html.dark[data-ui-style="pastel"] :is(.dark\:bg-\[\#111113\], .dark\:bg-\[\#161618\]):not(.hiyori-style-card):not(.hiyori-style-card *):not([data-hiyori-lightbox] *) {
+  background-color: #211C2A;
+}
+
+/* Plump marshmallow capsule buttons with soft rose-lavender bloom */
+html[data-ui-style="pastel"]:not(.dark) :is(button, a):is(.bg-zinc-950, .bg-zinc-900):not(.hiyori-style-card):not(.hiyori-style-card *):not([data-hiyori-lightbox] *) {
+  background: linear-gradient(135deg, #E27A9F 0%, #B987D8 100%) !important;
+  color: #FFFFFF !important;
+  border-radius: 9999px !important;
+  border: 1px solid rgba(255, 255, 255, 0.45) !important;
+  box-shadow: 0 6px 16px -4px rgba(208, 108, 152, 0.42) !important;
+}
+
+html.dark[data-ui-style="pastel"] :is(button, a):is(.dark\:bg-zinc-100, .dark\:bg-white):not(.hiyori-style-card):not(.hiyori-style-card *):not([data-hiyori-lightbox] *) {
+  background: linear-gradient(135deg, #EC90B3 0%, #C79BE3 100%) !important;
+  color: #1E1526 !important;
+  border-radius: 9999px !important;
+  box-shadow: 0 6px 18px -5px rgba(236, 144, 179, 0.36) !important;
+}
+
+/* Pillowy soft cards with diffused pastel cloud shadow */
+html[data-ui-style="pastel"]:not(.dark) main :is(.rounded-xl.border, .rounded-2xl.border):not(.hiyori-style-card):not(.passport-paper):not(button) {
+  border-color: #F0DFEA !important;
+  border-radius: 22px;
+  box-shadow: 0 10px 26px -12px rgba(154, 114, 158, 0.22);
+}
+
+html.dark[data-ui-style="pastel"] main :is(.rounded-xl.border, .rounded-2xl.border):not(.hiyori-style-card):not(.passport-paper):not(button) {
+  border-color: #3A304B !important;
+  border-radius: 22px;
+  box-shadow: 0 10px 26px -12px rgba(0, 0, 0, 0.45);
+}
+
+html[data-ui-style="pastel"] .hiyori-tab-indicator {
+  background: linear-gradient(90deg, #E27A9F, #B987D8) !important;
+  height: 3px !important;
+}
+
+html[data-ui-style="pastel"] main img:not(.leaflet-tile):not(.leaflet-marker-icon) {
+  filter: saturate(0.95) brightness(1.04) contrast(0.96);
+}
+
+html[data-ui-style="pastel"]:not(.dark) .leaflet-tile-pane {
+  filter: saturate(0.45) hue-rotate(-14deg) brightness(1.06) contrast(0.94);
+}
+
+html.dark[data-ui-style="pastel"] .leaflet-tile-pane {
+  filter: grayscale(0.4) invert(0.92) hue-rotate(225deg) saturate(0.75) brightness(0.86);
+}
+
+/* --------------------------------------------------------------------------
+   3. 方格筆記 (zine) — Hobonichi 5mm Graph Grid, Serif Headings & Stamp Red
+   -------------------------------------------------------------------------- */
+html[data-ui-style="zine"] {
+  --bg-canvas: #F4EFE4;
+  --bg-surface: #FBF8F0;
+  --bg-subtle: #EAE2D1;
+  --border-hairline: #C8BDA8;
+  --text-primary: #231F1C;
+  --text-secondary: #584F47;
+  --text-muted: #82766A;
+  --accent-primary: #A62C2B;
+  --accent-hover: #8C2221;
+  --accent-soft: #F6E4E2;
+
+  --color-zinc-50: #F9F5EC;
+  --color-zinc-100: #EFE8D9;
+  --color-zinc-200: #DDD3C0;
+  --color-zinc-300: #C6B9A2;
+  --color-zinc-400: #938677;
+  --color-zinc-500: #6F6358;
+  --color-zinc-600: #544B42;
+  --color-zinc-700: #3E3731;
+  --color-zinc-800: #2E2924;
+  --color-zinc-900: #231F1C;
+  --color-zinc-950: #181512;
+
+  --color-slate-50: #F9F5EC;
+  --color-slate-100: #EFE8D9;
+  --color-slate-200: #DDD3C0;
+  --color-slate-300: #C6B9A2;
+  --color-slate-400: #938677;
+  --color-slate-500: #6F6358;
+  --color-slate-600: #544B42;
+  --color-slate-700: #3E3731;
+  --color-slate-800: #2E2924;
+  --color-slate-900: #231F1C;
+  --color-slate-950: #181512;
+
+  --color-teal-50: #F9ECEB;
+  --color-teal-100: #F2D6D4;
+  --color-teal-200: #E5AFAC;
+  --color-teal-300: #D5837F;
+  --color-teal-400: #C25A56;
+  --color-teal-500: #A62C2B;
+  --color-teal-600: #932524;
+  --color-teal-700: #7E1E1D;
+  --color-teal-800: #651817;
+  --color-teal-900: #4C1211;
+}
+
+html.dark[data-ui-style="zine"] {
+  --bg-canvas: #151412;
+  --bg-surface: #1E1D1A;
+  --bg-subtle: #292723;
+  --border-hairline: #403B34;
+  --text-primary: #EFE9DD;
+  --text-secondary: #BFB5A6;
+  --text-muted: #8E8477;
+  --accent-primary: #DF6260;
+  --accent-hover: #EA7B79;
+  --accent-soft: rgba(223, 98, 96, 0.14);
+
+  --color-zinc-800: #35312B;
+  --color-zinc-900: #22201C;
+  --color-zinc-950: #151412;
+  --color-slate-800: #35312B;
+  --color-slate-900: #22201C;
+  --color-slate-950: #151412;
+}
+
+/* Authentic Hobonichi 5mm drafting graph paper background */
+html[data-ui-style="zine"]:not(.dark) .hiyori-app-canvas {
+  background-color: #F4EFE4 !important;
+  background-image:
+    linear-gradient(to right, rgba(120, 108, 92, 0.11) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(120, 108, 92, 0.11) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+html.dark[data-ui-style="zine"] .hiyori-app-canvas {
+  background-color: #151412 !important;
+  background-image:
+    linear-gradient(to right, rgba(225, 214, 196, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(225, 214, 196, 0.06) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+html[data-ui-style="zine"]:not(.dark) .hiyori-app-chrome {
+  background-color: rgba(251, 248, 240, 0.96) !important;
+  border-color: #3A332D !important;
+}
+
+html.dark[data-ui-style="zine"] .hiyori-app-chrome {
+  background-color: rgba(26, 25, 22, 0.96) !important;
+  border-color: #4A443C !important;
+}
+
+html[data-ui-style="zine"]:not(.dark) :is(.bg-white, .bg-\[\#FAFAFA\]):not(.hiyori-style-card):not(.hiyori-style-card *):not(.passport-paper):not([data-hiyori-lightbox] *) {
+  background-color: #FBF8F0;
+}
+
+html.dark[data-ui-style="zine"] :is(.dark\:bg-\[\#0A0A0B\], .dark\:bg-\[\#0C0C0E\]):not(.hiyori-style-card):not(.hiyori-style-card *):not([data-hiyori-lightbox] *) {
+  background-color: #151412;
+}
+
+html.dark[data-ui-style="zine"] :is(.dark\:bg-\[\#111113\], .dark\:bg-\[\#161618\]):not(.hiyori-style-card):not(.hiyori-style-card *):not([data-hiyori-lightbox] *) {
+  background-color: #1E1D1A;
+}
+
+/* Editorial serif headings for print-magazine rhythm */
+html[data-ui-style="zine"] :is(h1, h2, h3, h4):not(.hiyori-style-card *) {
+  font-family: "Noto Serif TC", "Songti TC", Georgia, serif;
+}
+
+/* Vermilion letterpress buttons with crisp ink offset shadow */
+html[data-ui-style="zine"]:not(.dark) :is(button, a):is(.bg-zinc-950, .bg-zinc-900):not(.hiyori-style-card):not(.hiyori-style-card *):not([data-hiyori-lightbox] *) {
+  background-color: #A62C2B !important;
+  color: #FBF8F0 !important;
+  border: 1.5px solid #231F1C !important;
+  border-radius: 6px !important;
+  box-shadow: 2px 2px 0 #231F1C !important;
+  transition: transform 110ms ease, box-shadow 110ms ease !important;
+}
+
+html[data-ui-style="zine"]:not(.dark) :is(button, a):is(.bg-zinc-950, .bg-zinc-900):not(.hiyori-style-card):not(.hiyori-style-card *):not([data-hiyori-lightbox] *):active {
+  transform: translate(1.5px, 1.5px) !important;
+  box-shadow: 0.5px 0.5px 0 #231F1C !important;
+}
+
+html.dark[data-ui-style="zine"] :is(button, a):is(.dark\:bg-zinc-100, .dark\:bg-white):not(.hiyori-style-card):not(.hiyori-style-card *):not([data-hiyori-lightbox] *) {
+  background-color: #CF5553 !important;
+  color: #FBF8F0 !important;
+  border: 1.5px solid #6E5E52 !important;
+  border-radius: 6px !important;
+  box-shadow: 2px 2px 0 #080706 !important;
+}
+
+/* Ink-ruled crisp editorial notebook cards */
+html[data-ui-style="zine"]:not(.dark) main :is(.rounded-xl.border, .rounded-2xl.border):not(.hiyori-style-card):not(.passport-paper):not(button) {
+  border-color: #5C5248 !important;
+  border-width: 1.25px;
+  border-radius: 8px;
+  box-shadow: 2.5px 2.5px 0 rgba(35, 31, 28, 0.12);
+}
+
+html.dark[data-ui-style="zine"] main :is(.rounded-xl.border, .rounded-2xl.border):not(.hiyori-style-card):not(.passport-paper):not(button) {
+  border-color: #4D463D !important;
+  border-width: 1.25px;
+  border-radius: 8px;
+  box-shadow: 2.5px 2.5px 0 rgba(0, 0, 0, 0.45);
+}
+
+html[data-ui-style="zine"] .hiyori-tab-indicator {
+  background-color: #A62C2B !important;
+  border-radius: 0 !important;
+  height: 2.5px !important;
+}
+
+html.dark[data-ui-style="zine"] .hiyori-tab-indicator {
+  background-color: #DF6260 !important;
+}
+
+/* Subtle archival print photo tone (excludes raw Lightbox & Passport stamps) */
+html[data-ui-style="zine"] main img:not(.leaflet-tile):not(.leaflet-marker-icon) {
+  filter: contrast(1.04) saturate(0.9) sepia(0.09);
+}
+
+html[data-ui-style="zine"]:not(.dark) .leaflet-tile-pane {
+  filter: sepia(0.32) saturate(0.55) contrast(1.04) brightness(1.01);
+}
+
+html.dark[data-ui-style="zine"] .leaflet-tile-pane {
+  filter: sepia(0.35) invert(0.93) contrast(0.95) brightness(0.84);
+}
+
+/* Always protect Lightbox full-res originals & Passport archival stamps from theme photo grading */
+[data-hiyori-lightbox="true"] img,
+.passport-paper img {
+  filter: none !important;
+}
