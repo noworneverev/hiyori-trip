@@ -1,7 +1,7 @@
 import { Trip, DayPlan, ItineraryItem, CategoryType } from '../types/itinerary';
 import { PRESET_TRIPS } from '../data/presetTrips';
 import { HOKURIKU_CHUBU_9DAYS_TRIP } from '../data/hokurikuMasterpieceTrip';
-import { getTodayLocal, addDaysLocal } from './date';
+import { getTodayLocal, addDaysLocal, normalizeDateKey } from './date';
 import {
   idbClearAll,
   idbGetAllTrips,
@@ -831,9 +831,9 @@ export function parseCSVItinerary(csvContent: string): Trip {
     const cols = rows[i];
     const dayRaw = dayIdx !== -1 ? cols[dayIdx] || '' : '';
     const dayDigits = dayRaw.match(/(\d+)/);
-    const dayNum = dayDigits ? Math.max(1, parseInt(dayDigits[1], 10)) : 1;
+    const dayNum = dayDigits ? Math.min(60, Math.max(1, parseInt(dayDigits[1], 10))) : 1;
     const rawTitle = titleIdx !== -1 ? cols[titleIdx] : cols[0] || '';
-    const dateVal = dateIdx !== -1 ? cols[dateIdx] : undefined;
+    const dateVal = dateIdx !== -1 ? normalizeDateKey(cols[dateIdx]) || undefined : undefined;
     const themeVal = themeIdx !== -1 ? cols[themeIdx] : undefined;
 
     if (!daysMap.has(dayNum)) {

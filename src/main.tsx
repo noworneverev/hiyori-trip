@@ -3,7 +3,7 @@ import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import './index.css';
 import { registerSW } from 'virtual:pwa-register';
-import { setGlobalUpdateSW } from './utils/pwaUpdater';
+import { markUpdateAvailable, setGlobalUpdateSW } from './utils/pwaUpdater';
 
 // Clean up any stray cache-buster query param left by prior manual updates
 try {
@@ -23,6 +23,9 @@ const updateSW = registerSW({
   immediate: true,
   onRegisteredSW(_swUrl, registration) {
     if (!registration) return;
+    if (registration.waiting) {
+      markUpdateAvailable();
+    }
     const checkOnResume = () => {
       const now = Date.now();
       if (
@@ -37,7 +40,7 @@ const updateSW = registerSW({
     document.addEventListener('visibilitychange', checkOnResume);
   },
   onNeedRefresh() {
-    window.dispatchEvent(new CustomEvent('pwa_update_available'));
+    markUpdateAvailable();
   },
   onOfflineReady() {
     window.dispatchEvent(new CustomEvent('pwa_offline_ready'));

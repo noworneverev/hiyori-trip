@@ -339,13 +339,19 @@ export async function getImageDimensions(
   });
 }
 
-export async function storeImageAsMediaRef(tripId: string, dataUrl: string): Promise<string> {
+export async function storeImageAsMediaRef(
+  tripId: string,
+  dataUrl: string,
+  options?: { allowExternalHost?: boolean }
+): Promise<string> {
   if (!isInlineDataImage(dataUrl)) return dataUrl;
 
-  // If user configured Cloudinary or Cloudflare R2 Worker, upload directly to CDN first
-  const hostedUrl = await tryUploadToExternalImageHost(tripId, dataUrl);
-  if (hostedUrl) {
-    return hostedUrl;
+  // Upload to external public CDN only when explicitly permitted (disabled for private vouchers/receipts)
+  if (options?.allowExternalHost !== false) {
+    const hostedUrl = await tryUploadToExternalImageHost(tripId, dataUrl);
+    if (hostedUrl) {
+      return hostedUrl;
+    }
   }
 
   const id = createMediaId();
@@ -811,20 +817,27 @@ export async function garbageCollectOrphanedMedia(
   }
 }
 
-export async function rebindTripMediaIds(trip: Trip, newTripId: string): Promise<Trip> {
+export async function rebindTripMediaIds(
+  trip: Trip,
+  newTripId: string,
+  options?: { allowExternalHost?: boolean; skipMediaIds?: Set<string> }
+): Promise<Trip> {
   const hint = { tripId: trip.id, ownerId: trip.ownerId, collabId: trip.collabId };
   const refMap = new Map<string, string>();
+  const allowExternalHost = options?.allowExternalHost === true;
+  const skipMediaIds = options?.skipMediaIds;
 
   const cloneRef = async (src?: string): Promise<string | undefined> => {
     if (!src) return src;
     if (!isMediaRef(src)) return src;
+    if (skipMediaIds && skipMediaIds.has(extractMediaId(src))) return src;
     if (refMap.has(src)) return refMap.get(src)!;
 
     const dataUrl = await resolveMediaSrc(src, hint);
     if (!dataUrl || !isInlineDataImage(dataUrl)) {
       return src;
     }
-    const freshRef = await storeImageAsMediaRef(newTripId, dataUrl);
+    const freshRef = await storeImageAsMediaRef(newTripId, dataUrl, { allowExternalHost });
     if (isMediaRef(freshRef)) {
       const origRec = await idbGetOriginalBlob(extractMediaId(src)).catch(() => null);
       if (origRec?.blob) {

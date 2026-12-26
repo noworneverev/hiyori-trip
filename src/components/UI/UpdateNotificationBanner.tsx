@@ -1,5 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { performAppUpdate, UpdateState } from '../../utils/pwaUpdater';
+import {
+  isUpdateAvailable,
+  performAppUpdate,
+  subscribeUpdateAvailable,
+  UpdateState,
+} from '../../utils/pwaUpdater';
 import { RotateCcw, X, ArrowUpCircle } from 'lucide-react';
 import { Language } from '../../utils/i18n';
 
@@ -67,7 +72,7 @@ const COPY: Record<
 };
 
 export const UpdateNotificationBanner: React.FC<UpdateNotificationBannerProps> = ({ lang }) => {
-  const [hasUpdate, setHasUpdate] = useState(false);
+  const [hasUpdate, setHasUpdate] = useState<boolean>(() => isUpdateAvailable());
   const [isDismissed, setIsDismissed] = useState(false);
   const [updateState, setUpdateState] = useState<UpdateState>({ status: 'idle' });
 
@@ -77,8 +82,29 @@ export const UpdateNotificationBanner: React.FC<UpdateNotificationBannerProps> =
       setIsDismissed(false);
     };
 
+    if (isUpdateAvailable()) {
+      setHasUpdate(true);
+    }
+
+    const unsubscribe = subscribeUpdateAvailable(handleUpdateFound);
     window.addEventListener('pwa_update_available', handleUpdateFound);
-    return () => window.removeEventListener('pwa_update_available', handleUpdateFound);
+
+    // Also inspect any already-waiting Service Worker in case event fired before mount
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+      navigator.serviceWorker
+        .getRegistrations()
+        .then((regs) => {
+          if (regs.some((r) => Boolean(r.waiting))) {
+            setHasUpdate(true);
+          }
+        })
+        .catch(() => {});
+    }
+
+    return () => {
+      unsubscribe();
+      window.removeEventListener('pwa_update_available', handleUpdateFound);
+    };
   }, []);
 
   if (!hasUpdate || isDismissed) {

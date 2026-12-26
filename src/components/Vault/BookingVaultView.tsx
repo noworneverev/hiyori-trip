@@ -9,6 +9,7 @@ import { normalizeDateKey } from '../../utils/date';
 import { generateQrSvgPath } from '../../utils/qrCode';
 import { parseBookingConfirmationText } from '../../utils/bookingTextParser';
 import { getStoredTrips } from '../../utils/storage';
+import { useWakeLock } from '../../hooks/useWakeLock';
 import { MediaImage } from '../UI/MediaImage';
 import {
   IosModalSheet,
@@ -161,32 +162,11 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
   formImagesRef.current = formVoucherImages;
 
   // Keep screen awake while showing a boarding pass / voucher at airport or hotel counters
+  useWakeLock(Boolean(counterCard));
   useEffect(() => {
     if (!counterCard) {
       setShowGeneratedQrInCounter(false);
-      return;
     }
-    let sentinel: { release: () => Promise<void> } | null = null;
-    let cancelled = false;
-    const requestWakeLock = async () => {
-      try {
-        const wl = (navigator as any)?.wakeLock;
-        if (!wl || typeof wl.request !== 'function' || cancelled) return;
-        sentinel = await wl.request('screen');
-      } catch {
-        // Ignore unsupported or battery-saver denial
-      }
-    };
-    requestWakeLock();
-    const onVis = () => {
-      if (document.visibilityState === 'visible' && !cancelled) requestWakeLock();
-    };
-    document.addEventListener('visibilitychange', onVis);
-    return () => {
-      cancelled = true;
-      document.removeEventListener('visibilitychange', onVis);
-      sentinel?.release().catch(() => {});
-    };
   }, [counterCard]);
 
   const counterCodeIsPlaceholder = useMemo(
@@ -314,9 +294,10 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
       let failed = 0;
       for (const file of selected) {
         try {
-          // Keep QR codes sharp at 1280px max width and 0.85 quality
+          // Keep QR codes sharp at 1280px max width and 0.85 quality.
+          // Never leak private booking vouchers / PNR screenshots to public external CDNs.
           const dataUrl = await compressImageFile(file, 1280, 0.85);
-          const ref = await storeImageAsMediaRef(trip.id, dataUrl);
+          const ref = await storeImageAsMediaRef(trip.id, dataUrl, { allowExternalHost: false });
           uploadedRefs.push(ref);
         } catch (err) {
           console.warn('Voucher image compression failed:', err);

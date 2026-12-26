@@ -51,10 +51,32 @@ function extensionForMime(mimeType?: string): string {
   return '.jpg';
 }
 
-async function driveFetch(url: string, token: string, init: RequestInit = {}): Promise<Response> {
+async function driveFetch(
+  url: string,
+  token: string,
+  init: RequestInit = {},
+  timeoutMs = 15000
+): Promise<Response> {
   const headers = new Headers(init.headers || {});
   headers.set('Authorization', `Bearer ${token}`);
-  const res = await fetch(url, { ...init, headers });
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  const externalSignal = init.signal;
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      window.clearTimeout(timer);
+      throw new DOMException('Aborted', 'AbortError');
+    }
+    externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+  }
+  let res: Response;
+  try {
+    res = await fetch(url, { ...init, headers, signal: controller.signal });
+  } finally {
+    window.clearTimeout(timer);
+    if (externalSignal) externalSignal.removeEventListener('abort', onExternalAbort);
+  }
   // Only invalidate OAuth session on 401 Unauthorized (expired/revoked token).
   // Never wipe User B's valid token or revoke active blob: URLs on 403 Forbidden (e.g., viewing Collaborator A's private Drive file)!
   if (res.status === 401) {
@@ -248,18 +270,33 @@ export async function uploadOriginalPhotoToDrive(
     if (!uploadUrl) {
       throw new Error('Google Drive 未回傳續傳網址');
     }
-    const putRes = await fetch(uploadUrl, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': mimeType,
-      },
-      body: file,
-    });
+    const putController = new AbortController();
+    const putTimer = window.setTimeout(() => putController.abort(), 60000);
+    let putRes: Response;
+    try {
+      putRes = await fetch(uploadUrl, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': mimeType,
+        },
+        body: file,
+        signal: putController.signal,
+      });
+    } finally {
+      window.clearTimeout(putTimer);
+    }
+    if (putRes.status === 401) {
+      clearDriveAccessToken();
+      throw new DriveAuthExpiredError();
+    }
     if (!putRes.ok) {
       const errText = await putRes.text().catch(() => '');
       throw new Error(`原圖續傳 Google Drive 失敗 (${putRes.status}): ${errText}`);
     }
-    const created = await putRes.json();
+    const created = await putRes.json().catch(() => null);
+    if (!created?.id) {
+      throw new Error('Google Drive 回傳格式異常');
+    }
     return {
       driveFileId: created.id,
       driveFolderId: folderId,
@@ -290,7 +327,8 @@ export async function uploadOriginalPhotoToDrive(
         'Content-Type': `multipart/related; boundary=${boundary}`,
       },
       body: bodyBlob,
-    }
+    },
+    60000
   );
 
   if (!res.ok) {

@@ -10,7 +10,11 @@ import {
 } from '../../utils/storage';
 import { universalParseItinerary, checkAiAvailability, AiBackendMode } from '../../utils/aiClient';
 import { extractInlineImagesToMediaRefs, rebindTripMediaIds } from '../../utils/image';
-import { getTodayLocal } from '../../utils/date';
+import {
+  MAX_CSV_IMPORT_BYTES,
+  MAX_JSON_IMPORT_BYTES,
+  normalizeImportedTrip,
+} from '../../utils/tripSanitizer';
 import { TRIP_TEMPLATES } from '../../data/presetTrips';
 import {
   IosModalSheet,
@@ -89,66 +93,28 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
     };
   }, []);
 
-  const normalizeImportedTrip = (candidate: any, idx = 0): Trip => {
-    const today = getTodayLocal();
-    const days = Array.isArray(candidate.days) ? candidate.days.slice(0, 60) : [];
-    const safeTitle = String(candidate.title || '匯入旅程').trim().slice(0, 180) || '匯入旅程';
-    const safeDestination =
-      String(candidate.destination || '自訂目的地').trim().slice(0, 120) || '自訂目的地';
-    const startDate =
-      typeof candidate.startDate === 'string' && candidate.startDate.trim()
-        ? candidate.startDate
-        : days[0]?.date || today;
-    const endDate =
-      typeof candidate.endDate === 'string' && candidate.endDate.trim()
-        ? candidate.endDate
-        : days[days.length - 1]?.date || startDate;
-
-    return {
-      ...candidate,
-      id: `imported-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
-      title: safeTitle,
-      destination: safeDestination,
-      startDate,
-      endDate,
-      currency: typeof candidate.currency === 'string' && candidate.currency ? candidate.currency : 'JPY',
-      budgetTotal:
-        typeof candidate.budgetTotal === 'number' && Number.isFinite(candidate.budgetTotal) && candidate.budgetTotal >= 0
-          ? candidate.budgetTotal
-          : 50000,
-      notes: typeof candidate.notes === 'string' ? candidate.notes.slice(0, 19000) : '',
-      days,
-      todos: Array.isArray(candidate.todos) ? candidate.todos : [],
-      packingList: Array.isArray(candidate.packingList) ? candidate.packingList : [],
-      expenses: Array.isArray(candidate.expenses) ? candidate.expenses : [],
-      bookings: Array.isArray(candidate.bookings) ? candidate.bookings : [],
-      memories: Array.isArray(candidate.memories) ? candidate.memories : [],
-      emergencyContacts: Array.isArray(candidate.emergencyContacts) ? candidate.emergencyContacts : [],
-      shareId: undefined,
-      collabId: undefined,
-      isCollaborative: false,
-      collaborators: undefined,
-      editorEmails: undefined,
-      viewerEmails: undefined,
-      generalAccess: undefined,
-      ownerId: undefined,
-      ownerEmail: undefined,
-      lastSyncedAt: undefined,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    };
-  };
+  const confirmingImportRef = React.useRef(false);
+  const loadingPresetRef = React.useRef(false);
 
   const processUploadedFile = (file: File) => {
     setErrorMessage(null);
     setParsedMultiTrips(null);
+    const fileName = file.name.toLowerCase();
+    const sizeLimit = fileName.endsWith('.json') ? MAX_JSON_IMPORT_BYTES : MAX_CSV_IMPORT_BYTES;
+    if (file.size > sizeLimit) {
+      const limitMb = Math.round(sizeLimit / (1024 * 1024));
+      setErrorMessage(`檔案過大（上限 ${limitMb} MB），請精簡後再匯入`);
+      return;
+    }
+
     const reader = new FileReader();
+    reader.onerror = () => {
+      setErrorMessage('無法讀取該檔案，請確認檔案權限或重新選取');
+    };
 
     reader.onload = async (event) => {
       try {
         const content = event.target?.result as string;
-        const fileName = file.name.toLowerCase();
-
         if (fileName.endsWith('.json')) {
           const rawParsed = JSON.parse(content);
           if (Array.isArray(rawParsed)) {
@@ -175,8 +141,8 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
             throw new Error('JSON 格式不符合行程結構');
           }
         } else if (fileName.endsWith('.csv')) {
-          const trip = parseCSVItinerary(content);
-          trip.title = file.name.replace(/\.[^/.]+$/, '');
+          const trip = normalizeImportedTrip(parseCSVItinerary(content), 0);
+          trip.title = file.name.replace(/\.[^/.]+$/, '') || trip.title;
           setParseSource('local_fallback');
           setParsedPreviewTrip(trip);
         } else {
@@ -278,39 +244,53 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
   };
 
   const handleConfirmImport = async () => {
-    if (isConfirmingImport) return;
+    if (confirmingImportRef.current || isConfirmingImport) return;
     if (parsedMultiTrips && parsedMultiTrips.length > 0) {
+      confirmingImportRef.current = true;
       setIsConfirmingImport(true);
       try {
         for (const tItem of parsedMultiTrips) {
-          const { trip: offloaded } = await extractInlineImagesToMediaRefs(tItem);
-          const rebound = await rebindTripMediaIds(offloaded, tItem.id);
+          const { trip: offloaded, extractedRecords } = await extractInlineImagesToMediaRefs(tItem);
+          const skipMediaIds = new Set(extractedRecords.map((r) => r.id));
+          const rebound = await rebindTripMediaIds(offloaded, tItem.id, {
+            allowExternalHost: false,
+            skipMediaIds,
+          });
           await onImportTrip(rebound);
         }
         onClose();
       } catch (err: any) {
         setErrorMessage(`批次還原失敗: ${err?.message || '未知錯誤'}`);
       } finally {
+        confirmingImportRef.current = false;
         setIsConfirmingImport(false);
       }
       return;
     }
     if (parsedPreviewTrip) {
+      confirmingImportRef.current = true;
       setIsConfirmingImport(true);
       try {
-        const { trip: offloaded } = await extractInlineImagesToMediaRefs(parsedPreviewTrip);
-        const rebound = await rebindTripMediaIds(offloaded, parsedPreviewTrip.id);
+        const { trip: offloaded, extractedRecords } = await extractInlineImagesToMediaRefs(parsedPreviewTrip);
+        const skipMediaIds = new Set(extractedRecords.map((r) => r.id));
+        const rebound = await rebindTripMediaIds(offloaded, parsedPreviewTrip.id, {
+          allowExternalHost: false,
+          skipMediaIds,
+        });
         await onImportTrip(rebound);
         onClose();
       } catch (err: any) {
         setErrorMessage(`匯入失敗: ${err?.message || '未知錯誤'}`);
       } finally {
+        confirmingImportRef.current = false;
         setIsConfirmingImport(false);
       }
     }
   };
 
   const handleLoadPreset = (preset: Trip) => {
+    if (loadingPresetRef.current) return;
+    loadingPresetRef.current = true;
     const cloned: Trip = JSON.parse(JSON.stringify(preset));
     const now = Date.now();
     const uid = `${now}-${Math.random().toString(36).slice(2, 6)}`;

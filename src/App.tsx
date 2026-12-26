@@ -233,6 +233,8 @@ export default function App() {
   const [showGlobalHubModal, setShowGlobalHubModal] = useState(false);
   const [pendingExpensePrefill, setPendingExpensePrefill] = useState<ExpenseQuickPrefill | null>(null);
   const [sharedBannerTrip, setSharedBannerTrip] = useState<Trip | null>(null);
+  const [isSavingSharedCopy, setIsSavingSharedCopy] = useState(false);
+  const savingSharedCopyRef = useRef(false);
   const [collabBannerTrip, setCollabBannerTrip] = useState<Trip | null>(null);
   const [isHeroExpanded, setIsHeroExpanded] = useState(false);
   const [toastState, setToastState] = useState<{
@@ -436,6 +438,10 @@ export default function App() {
       } catch {}
     };
 
+    // Strip capability tokens synchronously before any external requests / links can leak them via Referer
+    if (shareId) cleanUrlQueryParam('share');
+    if (collabId) cleanUrlQueryParam('collab');
+
     const hydrationPromise = hydrateStorageFromIndexedDB();
     hydrationPromiseRef.current = hydrationPromise;
 
@@ -467,7 +473,6 @@ export default function App() {
       fetchSharedTrip(shareId)
         .then((shared) => {
           if (!isMounted) return;
-          cleanUrlQueryParam('share');
           const curZh = langRef.current === 'zh' || langRef.current === 'zh-CN';
           if (!shared) {
             showToast(curZh ? '找不到該分享行程或連結已失效' : 'Shared trip not found');
@@ -494,7 +499,6 @@ export default function App() {
       fetchCollaborativeTrip(collabId)
         .then((collabTrip) => {
           if (!isMounted) return;
-          cleanUrlQueryParam('collab');
           const curZh = langRef.current === 'zh' || langRef.current === 'zh-CN';
           if (!collabTrip) {
             showToast(curZh ? '找不到該共編行程或連結已失效' : 'Collaborative trip not found');
@@ -2403,35 +2407,46 @@ export default function App() {
             <div className="flex items-center gap-1.5 shrink-0 ml-auto">
               <button
                 type="button"
+                disabled={isSavingSharedCopy}
                 onClick={async () => {
-                  const newId = `trip-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-                  const rebound = await rebindTripMediaIds(sharedBannerTrip, newId);
-                  const {
-                    collabId: _c,
-                    collaborators: _col,
-                    editorEmails: _ed,
-                    viewerEmails: _vw,
-                    generalAccess: _ga,
-                    ...cleanRebound
-                  } = rebound;
-                  const copyTrip: Trip = {
-                    ...cleanRebound,
-                    id: newId,
-                    title: `${sharedBannerTrip.title} (${isZh ? '副本' : 'Copy'})`,
-                    isCollaborative: false,
-                    ...(currentUserRef.current?.uid || sharedBannerTrip.ownerId
-                      ? { ownerId: currentUserRef.current?.uid || sharedBannerTrip.ownerId }
-                      : {}),
-                    createdAt: Date.now(),
-                    updatedAt: Date.now(),
-                  };
-                  applyUpdateTrip(copyTrip);
-                  setCurrentTripIdState(copyTrip.id);
-                  setCurrentTripId(copyTrip.id);
-                  setSharedBannerTrip(null);
-                  showToast(isZh ? '已存為副本' : 'Saved copy');
+                  if (savingSharedCopyRef.current || !sharedBannerTrip) return;
+                  savingSharedCopyRef.current = true;
+                  setIsSavingSharedCopy(true);
+                  try {
+                    const newId = `trip-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+                    const rebound = await rebindTripMediaIds(sharedBannerTrip, newId, {
+                      allowExternalHost: false,
+                    });
+                    const {
+                      collabId: _c,
+                      collaborators: _col,
+                      editorEmails: _ed,
+                      viewerEmails: _vw,
+                      generalAccess: _ga,
+                      ...cleanRebound
+                    } = rebound;
+                    const copyTrip: Trip = {
+                      ...cleanRebound,
+                      id: newId,
+                      title: `${sharedBannerTrip.title} (${isZh ? '副本' : 'Copy'})`,
+                      isCollaborative: false,
+                      ...(currentUserRef.current?.uid
+                        ? { ownerId: currentUserRef.current.uid }
+                        : { ownerId: undefined }),
+                      createdAt: Date.now(),
+                      updatedAt: Date.now(),
+                    };
+                    applyUpdateTrip(copyTrip);
+                    setCurrentTripIdState(copyTrip.id);
+                    setCurrentTripId(copyTrip.id);
+                    setSharedBannerTrip(null);
+                    showToast(isZh ? '已存為副本' : 'Saved copy');
+                  } finally {
+                    savingSharedCopyRef.current = false;
+                    setIsSavingSharedCopy(false);
+                  }
                 }}
-                className="min-h-[38px] sm:min-h-[32px] px-3 py-1 rounded-lg bg-white hover:bg-zinc-100 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-zinc-950 dark:text-white font-semibold text-xs transition active:scale-95 flex items-center gap-1 cursor-pointer"
+                className="min-h-[38px] sm:min-h-[32px] px-3 py-1 rounded-lg bg-white hover:bg-zinc-100 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-zinc-950 dark:text-white font-semibold text-xs transition active:scale-95 flex items-center gap-1 cursor-pointer disabled:opacity-50"
               >
                 <Check className="w-3.5 h-3.5" />
                 <span>{isZh ? '存為副本' : 'Save Copy'}</span>
@@ -2703,7 +2718,7 @@ export default function App() {
                 const categoryMap: Record<string, string> = {
                   food: 'food',
                   transport: 'transport',
-                  hotel: 'accommodation',
+                  hotel: 'stay',
                   shopping: 'shopping',
                   spot: 'tickets',
                   activity: 'tickets',

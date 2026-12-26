@@ -13,6 +13,7 @@ import {
 } from '../../utils/geo';
 import {
   compressImageFile,
+  storeImageAsMediaRef,
   storePhotoWithOriginal,
   extractMediaId,
   isMediaRef,
@@ -162,6 +163,7 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
   const [memoryPhotos, setMemoryPhotos] = useState<string[]>(item?.memoryPhotos || []);
   const [googlePhotosUrl, setGooglePhotosUrl] = useState<string>(item?.googlePhotosUrl || '');
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const [isSavingItem, setIsSavingItem] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
 
   // Clean inline disclosures (only 3 total instead of 7 accordions)
@@ -202,6 +204,10 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
     preservedInitialPhotos ?? item?.memoryPhotos ?? []
   );
   const memoryPhotosRef = useRef<string[]>(memoryPhotos);
+  const pendingPhotoFilesRef = useRef<globalThis.Map<string, { file: File; dataUrl: string }>>(
+    new globalThis.Map()
+  );
+  const submittingRef = useRef(false);
   const didSaveRef = useRef(false);
   const isPickingMapRef = useRef(false);
 
@@ -457,7 +463,9 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
   };
 
   const handleClose = () => {
+    if (submittingRef.current) return;
     searchAbortRef.current?.abort();
+    pendingPhotoFilesRef.current.clear();
     if (!didSaveRef.current && !isPickingMapRef.current) {
       memoryPhotosRef.current.forEach((ref) => {
         if (isMediaRef(ref) && !initialPhotosRef.current.includes(ref)) {
@@ -513,9 +521,12 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
       const compressedRefs: string[] = [];
       const countToProcess = Math.min(files.length, remainingSlots);
       for (let i = 0; i < countToProcess; i++) {
-        const url = await compressImageFile(files[i]);
-        const mediaRef = await storePhotoWithOriginal(tripId || 'local', files[i], url);
-        compressedRefs.push(mediaRef);
+        const rawFile = files[i];
+        const url = await compressImageFile(rawFile);
+        // Keep strictly local during modal editing so Cancel never leaves orphan external CDN files
+        const localRef = await storeImageAsMediaRef(tripId || 'local', url, { allowExternalHost: false });
+        pendingPhotoFilesRef.current.set(localRef, { file: rawFile, dataUrl: url });
+        compressedRefs.push(localRef);
       }
       setMemoryPhotos((prev) => [...prev, ...compressedRefs].slice(0, 3));
     } catch (err) {
@@ -530,9 +541,12 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
   const handleRemovePhoto = (idx: number) => {
     if (!canEdit) return;
     const removed = memoryPhotos[idx];
-    if (removed && isMediaRef(removed) && !initialPhotosRef.current.includes(removed)) {
-      const mid = extractMediaId(removed);
-      if (mid) idbDeleteMedia(mid).catch(() => {});
+    if (removed) {
+      pendingPhotoFilesRef.current.delete(removed);
+      if (isMediaRef(removed) && !initialPhotosRef.current.includes(removed)) {
+        const mid = extractMediaId(removed);
+        if (mid) idbDeleteMedia(mid).catch(() => {});
+      }
     }
     setMemoryPhotos((prev) => prev.filter((_, i) => i !== idx));
   };
@@ -710,39 +724,75 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
     isZh,
   ]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canEdit || !title.trim()) return;
+    if (!canEdit || !title.trim() || submittingRef.current) return;
+    submittingRef.current = true;
+    setIsSavingItem(true);
 
-    const finalLat = hasValidCoords ? parsedLat : undefined;
-    const finalLng = hasValidCoords ? parsedLng : undefined;
+    try {
+      const finalLat = hasValidCoords ? parsedLat : undefined;
+      const finalLng = hasValidCoords ? parsedLng : undefined;
 
-    didSaveRef.current = true;
-    onSave(
-      {
-        title: title.trim(),
-        category,
-        startTime: startTime.trim(),
-        endTime: startTime.trim() && showEndTimeInput && endTime ? endTime : undefined,
-        locationName: locationName.trim() || undefined,
-        address: address.trim() || undefined,
-        lat: finalLat,
-        lng: finalLng,
-        transportNote: transportNote.trim() || undefined,
-        notes: notes.trim() || undefined,
-        bookingCode: bookingCode.trim() || undefined,
-        cost: hasPositiveCost ? parsedCostNum : undefined,
-        costPaid: hasPositiveCost ? costPaid : false,
-        memoryPhotos: memoryPhotos.length > 0 ? memoryPhotos : undefined,
-        googlePhotosUrl: sanitizeExternalUrl(googlePhotosUrl) || undefined,
-        closedDays: closedDays.length > 0 ? closedDays : undefined,
-        openTime: openTime.trim() || undefined,
-        closeTime: closeTime.trim() || undefined,
-        completed: selectedDayNumber !== dayNumber ? false : (item?.completed || false),
-      },
-      item?.id,
-      selectedDayNumber
-    );
+      // Upload deferred photos (to external CDN / original Blob store) ONLY upon confirm Save
+      let finalizedPhotos = memoryPhotos;
+      if (pendingPhotoFilesRef.current.size > 0 && memoryPhotos.length > 0) {
+        const resolvedList: string[] = [];
+        for (const ref of memoryPhotos) {
+          const pending = pendingPhotoFilesRef.current.get(ref);
+          if (!pending) {
+            resolvedList.push(ref);
+            continue;
+          }
+          try {
+            const finalRef = await storePhotoWithOriginal(
+              tripId || 'local',
+              pending.file,
+              pending.dataUrl
+            );
+            resolvedList.push(finalRef);
+            if (finalRef !== ref && isMediaRef(ref)) {
+              const oldMid = extractMediaId(ref);
+              if (oldMid) idbDeleteMedia(oldMid).catch(() => {});
+            }
+          } catch {
+            resolvedList.push(ref);
+          }
+        }
+        finalizedPhotos = resolvedList;
+        pendingPhotoFilesRef.current.clear();
+      }
+
+      didSaveRef.current = true;
+      onSave(
+        {
+          title: title.trim(),
+          category,
+          startTime: startTime.trim(),
+          endTime: startTime.trim() && showEndTimeInput && endTime ? endTime : undefined,
+          locationName: locationName.trim() || undefined,
+          address: address.trim() || undefined,
+          lat: finalLat,
+          lng: finalLng,
+          transportNote: transportNote.trim() || undefined,
+          notes: notes.trim() || undefined,
+          bookingCode: bookingCode.trim() || undefined,
+          cost: hasPositiveCost ? parsedCostNum : undefined,
+          costPaid: hasPositiveCost ? costPaid : false,
+          memoryPhotos: finalizedPhotos.length > 0 ? finalizedPhotos : undefined,
+          googlePhotosUrl: sanitizeExternalUrl(googlePhotosUrl) || undefined,
+          closedDays: closedDays.length > 0 ? closedDays : undefined,
+          openTime: openTime.trim() || undefined,
+          closeTime: closeTime.trim() || undefined,
+          completed: selectedDayNumber !== dayNumber ? false : (item?.completed || false),
+        },
+        item?.id,
+        selectedDayNumber
+      );
+    } finally {
+      submittingRef.current = false;
+      setIsSavingItem(false);
+    }
   };
 
   const hasLocationInfo = Boolean(locationName.trim() || address.trim() || hasValidCoords);
@@ -778,10 +828,10 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
         }
         leftLabel={isZh ? '取消' : 'Cancel'}
         onLeftClick={handleClose}
-        rightLabel={isExistingPersistedItem ? (isZh ? '儲存' : 'Save') : (isZh ? '加入' : 'Add')}
+        rightLabel={isSavingItem ? (isZh ? '儲存中...' : 'Saving...') : isExistingPersistedItem ? (isZh ? '儲存' : 'Save') : (isZh ? '加入' : 'Add')}
         rightType="submit"
         rightFormId="item-edit-form"
-        rightDisabled={!canEdit || !title.trim() || isUploadingPhoto}
+        rightDisabled={!canEdit || !title.trim() || isUploadingPhoto || isSavingItem}
       />
 
       <form

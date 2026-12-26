@@ -59,6 +59,7 @@ export default defineConfig(({ command }) => {
             'assets/vendor-pdf-*',
             'assets/html2canvas*',
             'assets/jspdf*',
+            'assets/purify.es*',
             'assets/lite.esm-*',
           ],
           runtimeCaching: [
@@ -110,11 +111,11 @@ export default defineConfig(({ command }) => {
               options: {
                 cacheName: 'osm-tiles-cache',
                 expiration: {
-                  maxEntries: 500,
+                  maxEntries: 200,
                   maxAgeSeconds: 60 * 60 * 24 * 30,
                 },
                 cacheableResponse: {
-                  statuses: [0, 200],
+                  statuses: [200],
                 },
               },
             },
@@ -136,6 +137,7 @@ export default defineConfig(({ command }) => {
         output: {
           codeSplitting: {
             groups: [
+              { name: 'vite-preload', test: /vite\/preload-helper/, priority: 40 },
               { name: 'vendor-react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 30 },
               { name: 'vendor-firebase', test: /node_modules[\\/](firebase|@firebase)[\\/]/, priority: 25 },
               { name: 'vendor-leaflet', test: /node_modules[\\/]leaflet[\\/]/, priority: 25 },

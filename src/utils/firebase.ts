@@ -36,11 +36,13 @@ import firebaseConfig from '../../firebase-applet-config.json';
 import { CollaboratorMember, Trip } from '../types/itinerary';
 import {
   MediaRecord,
+  clearMemoryMediaCache,
   idbGetMedia,
   idbGetMeta,
   idbGetSyncQueue,
   idbSetMeta,
 } from './indexedDb';
+import { clampDayNumber } from './tripSanitizer';
 import { CloudImageHostConfig, CloudImageProvider } from './cloudImageHost';
 import {
   MEDIA_PREFIX,
@@ -511,6 +513,7 @@ export async function logoutFirebase(): Promise<void> {
   } catch (error) {
     console.error('Firebase Sign-out Error:', error);
   } finally {
+    clearMemoryMediaCache();
     clearAccountTripsOnLogout(signedOutUid, Array.from(pendingTripIdSet));
   }
 }
@@ -729,7 +732,15 @@ function normalizeTripData(
     budgetTotal: data.budgetTotal || 0,
     coverGradient: data.coverGradient || 'from-emerald-600 via-teal-600 to-cyan-700',
     notes: data.notes || '',
-    days: data.days || [],
+    days: Array.isArray(data.days)
+      ? data.days.map((d: any, idx: number) => ({
+          ...(d && typeof d === 'object' ? d : {}),
+          id: typeof d?.id === 'string' && d.id ? d.id : `day-${idx + 1}`,
+          dayNumber: clampDayNumber(d?.dayNumber, idx + 1),
+          date: typeof d?.date === 'string' ? d.date : '',
+          items: Array.isArray(d?.items) ? d.items : [],
+        }))
+      : [],
     wishlist: data.wishlist || [],
     packingList: data.packingList || [],
     todos: data.todos || [],

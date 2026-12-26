@@ -47,8 +47,8 @@ interface CityHotspot {
   bounds: L.LatLngBounds;
 }
 
-const escapeHtml = (str: string) =>
-  str
+const escapeHtml = (str: unknown) =>
+  String(str ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')

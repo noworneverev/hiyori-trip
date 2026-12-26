@@ -8,7 +8,7 @@ import { Language } from '../../utils/i18n';
 import { preparePhotoWithExif } from '../../utils/exif';
 import { searchLocationOSM } from '../../utils/geo';
 import { canUploadImages, canSyncCloudMediaToFirestore } from '../../utils/userPermissions';
-import { sanitizeExternalUrl } from '../../utils/url';
+import { isCloudinaryResUrl, sanitizeExternalUrl, sanitizeSafeImageDownloadUrl } from '../../utils/url';
 import {
   downloadLocalOriginalMedia,
   garbageCollectOrphanedMedia,
@@ -1317,14 +1317,17 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
     ).catch(() => {});
   };
 
+  const savingMemoryRef = useRef(false);
+
   // Submit and save new memories (performs deferred Cloudinary/R2 upload ONLY on confirm)
   const handleSaveMemory = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canEdit) return;
+    if (!canEdit || savingMemoryRef.current) return;
     const hasNewPhotos = uploadImagePreviews.length > 0;
     const safeGoogleUrl = sanitizeExternalUrl(uploadGooglePhotosUrl);
     const hasGoogleUrl = Boolean(safeGoogleUrl);
     if (!hasNewPhotos && !hasGoogleUrl && !uploadCaption.trim()) return;
+    savingMemoryRef.current = true;
 
     const targetTrip = uploadTargetTrip;
     const targetSpots = uploadTargetSpots;
@@ -1692,6 +1695,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
       setSaveSuccessToast(true);
       setTimeout(() => setSaveSuccessToast(false), 3500);
     } finally {
+      savingMemoryRef.current = false;
       setIsSavingMemory(false);
       setSaveUploadProgress(null);
       setDriveUploadProgress(null);
@@ -4025,18 +4029,19 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                           ownerId: trip.ownerId,
                           collabId: trip.collabId,
                         });
-                        if (!resolved) return;
+                        const safeResolved = sanitizeSafeImageDownloadUrl(resolved);
+                        if (!safeResolved) return;
 
-                        if (/^https?:\/\//i.test(resolved)) {
+                        if (/^https?:\/\//i.test(safeResolved)) {
                           // Cloudinary native untouched original download via fl_attachment
-                          if (resolved.includes('res.cloudinary.com/') && resolved.includes('/upload/')) {
-                            const rawUrl = resolved
+                          if (isCloudinaryResUrl(safeResolved) && safeResolved.includes('/upload/')) {
+                            const rawUrl = safeResolved
                               .replace('/upload/f_auto,q_auto:best/', '/upload/fl_attachment/')
                               .replace('/upload/f_auto,q_auto:good/', '/upload/fl_attachment/');
                             const a = document.createElement('a');
                             a.href = rawUrl.includes('/upload/fl_attachment/')
                               ? rawUrl
-                              : resolved.replace('/upload/', '/upload/fl_attachment/');
+                              : safeResolved.replace('/upload/', '/upload/fl_attachment/');
                             a.download = safeName;
                             document.body.appendChild(a);
                             a.click();
@@ -4046,7 +4051,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                           // Generic HTTPS host: fetch Blob so browser respects download filename
                           try {
                             setIsDownloadingDriveOriginal(true);
-                            const resp = await fetch(resolved);
+                            const resp = await fetch(safeResolved);
                             if (resp.ok) {
                               const blob = await resp.blob();
                               const objUrl = URL.createObjectURL(blob);
@@ -4060,7 +4065,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                               return;
                             }
                           } catch {
-                            window.open(resolved, '_blank', 'noopener,noreferrer');
+                            window.open(safeResolved, '_blank', 'noopener,noreferrer');
                             return;
                           } finally {
                             setIsDownloadingDriveOriginal(false);
@@ -4068,7 +4073,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                         }
 
                         const a = document.createElement('a');
-                        a.href = resolved;
+                        a.href = safeResolved;
                         a.download = safeName;
                         document.body.appendChild(a);
                         a.click();

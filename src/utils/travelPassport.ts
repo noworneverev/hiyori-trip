@@ -471,9 +471,8 @@ export function buildPassportMrz(params: {
   const yr2 = (params.issueYear || String(new Date().getFullYear())).slice(-2);
   const expYr2 = String((parseInt(yr2, 10) + 10) % 100).padStart(2, '0');
   const countTag = String(Math.min(99, Math.max(0, params.stampedCount))).padStart(2, '0');
-  const line2 = `${docNo}4${nat}${yr2}0101X${expYr2}1231HIYORI<<<<<<<${countTag}`
-    .slice(0, 44)
-    .padEnd(44, '<');
+  const line2Prefix = `${docNo}4${nat}${yr2}0101X${expYr2}1231HIYORI`.padEnd(42, '<').slice(0, 42);
+  const line2 = `${line2Prefix}${countTag}`;
 
   return [line1, line2];
 }

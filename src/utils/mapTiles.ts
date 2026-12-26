@@ -10,6 +10,7 @@ const OSM_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 export function attachEditorialTileLayer(map: L.Map): () => void {
   const tileLayer = L.tileLayer(OSM_TILE_URL, {
     maxZoom: 19,
+    crossOrigin: true,
   }).addTo(map);
 
   const attribution = L.control

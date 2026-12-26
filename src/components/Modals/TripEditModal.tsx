@@ -4,15 +4,15 @@ import { PRESET_TRIPS } from '../../data/presetTrips';
 import { generateAiTrip, universalParseItinerary, checkAiAvailability, AiBackendMode } from '../../utils/aiClient';
 import { MediaImage } from '../UI/MediaImage';
 import { resolveDestinationTimezone } from '../../utils/timezone';
-import { getTodayLocal, addDaysLocal, formatMonthDaySlash, normalizeDateKey, sortItineraryItemsByTime } from '../../utils/date';
-import { processPhotoWithExif, ProcessedBatchPhoto } from '../../utils/exif';
+import { getTodayLocal, addDaysLocal, calculateCalendarDays, formatMonthDaySlash, normalizeDateKey, sortItineraryItemsByTime } from '../../utils/date';
+import { preparePhotoWithExif, PreparedLocalPhoto } from '../../utils/exif';
 import { searchPlacesWithStatus } from '../../utils/geo';
 import { SUPPORTED_CURRENCIES } from '../../utils/currency';
 import { connectGoogleDrive, getDriveAccessToken, hasDriveAccessToken } from '../../utils/firebase';
 import { DriveAuthExpiredError, uploadOriginalPhotoToDrive } from '../../utils/googleDrive';
 import { sanitizeExternalUrl } from '../../utils/url';
-import { extractMediaId, isMediaRef } from '../../utils/image';
-import { idbDeleteMedia } from '../../utils/indexedDb';
+import { storePhotoWithOriginalDetailed } from '../../utils/image';
+import { MAX_TRIP_DAYS } from '../../utils/tripSanitizer';
 import {
   IosModalSheet,
   IosNavBar,
@@ -101,9 +101,9 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
   const [albumExpanded, setAlbumExpanded] = useState(Boolean(trip?.googlePhotosAlbumUrl));
   const [aiStyleExpanded, setAiStyleExpanded] = useState(false);
 
-  // Memory-Mode Batch Photo + EXIF State
+  // Memory-Mode Batch Photo + EXIF State (kept strictly local until user confirms Save!)
   const memoryFileInputRef = useRef<HTMLInputElement>(null);
-  const [batchPhotos, setBatchPhotos] = useState<ProcessedBatchPhoto[]>([]);
+  const [batchPhotos, setBatchPhotos] = useState<PreparedLocalPhoto[]>([]);
   const [isProcessingPhotos, setIsProcessingPhotos] = useState(false);
   const [photoProgress, setPhotoProgress] = useState<{ done: number; total: number } | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
@@ -111,12 +111,8 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
   const [driveConnected, setDriveConnected] = useState<boolean>(() => hasDriveAccessToken());
   const [isConnectingDrive, setIsConnectingDrive] = useState(false);
   const [driveUploadProgress, setDriveUploadProgress] = useState<{ done: number; total: number } | null>(null);
-  const batchPhotosRef = useRef<ProcessedBatchPhoto[]>([]);
   const didSaveRef = useRef(false);
-
-  useEffect(() => {
-    batchPhotosRef.current = batchPhotos;
-  }, [batchPhotos]);
+  const submittingRef = useRef(false);
 
   useEffect(() => {
     const syncDrive = () => setDriveConnected(hasDriveAccessToken());
@@ -125,15 +121,7 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
   }, []);
 
   const handleCloseAndCleanup = () => {
-    if (driveUploadProgress) return;
-    if (!didSaveRef.current && batchPhotosRef.current.length > 0) {
-      batchPhotosRef.current.forEach((p) => {
-        if (isMediaRef(p.mediaRef)) {
-          const mid = extractMediaId(p.mediaRef);
-          if (mid) idbDeleteMedia(mid).catch(() => {});
-        }
-      });
-    }
+    if (driveUploadProgress || submittingRef.current) return;
     onClose();
   };
 
@@ -172,17 +160,11 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
   const [isParsingPaste, setIsParsingPaste] = useState(false);
   const [pasteError, setPasteError] = useState<string | null>(null);
 
-  const calculateDays = (s: string, e: string) => {
-    try {
-      const d1 = new Date(s);
-      const d2 = new Date(e);
-      const diff = Math.round((d2.getTime() - d1.getTime()) / (1000 * 3600 * 24)) + 1;
-      return diff > 0 ? diff : 1;
-    } catch {
-      return 1;
-    }
-  };
-  const daysCount = isPhotoMemoryOnly ? 1 : calculateDays(startDate, endDate);
+  const calculateDays = (s: string, e: string) =>
+    Math.min(MAX_TRIP_DAYS, calculateCalendarDays(s, e));
+  const rawDaysCount = isPhotoMemoryOnly ? 1 : calculateCalendarDays(startDate, endDate);
+  const daysClamped = rawDaysCount > MAX_TRIP_DAYS;
+  const daysCount = Math.min(MAX_TRIP_DAYS, rawDaysCount);
 
   const handleDestinationChange = (val: string) => {
     setDestination(val);
@@ -233,12 +215,12 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
     setIsProcessingPhotos(true);
     setPhotoProgress({ done: 0, total: targets.length });
 
-    const processed: ProcessedBatchPhoto[] = [];
+    const processed: PreparedLocalPhoto[] = [];
     let failedCount = 0;
 
     for (let i = 0; i < targets.length; i++) {
       try {
-        const res = await processPhotoWithExif(targets[i], draftTripId);
+        const res = await preparePhotoWithExif(targets[i]);
         processed.push(res);
       } catch (err) {
         console.warn('Batch photo processing skipped file:', targets[i].name, err);
@@ -300,7 +282,9 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
 
   const handleMinimalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (driveUploadProgress) return;
+    if (driveUploadProgress || submittingRef.current) return;
+    submittingRef.current = true;
+    try {
     const isMemoryMode = tripMode === 'memory';
     const finalDest = destination.trim() || (isMemoryMode ? '旅行足跡' : '自由行');
     const yearPrefix = startDate ? startDate.slice(0, 4) : '';
@@ -315,8 +299,11 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
     const resolvedLat = destinationLat ?? exifSummary.centroidLat;
     const resolvedLng = destinationLng ?? exifSummary.centroidLng;
 
-    const safeStart = startDate || today;
-    const safeEnd = !endDate || endDate < safeStart ? safeStart : endDate;
+    const safeStart = normalizeDateKey(startDate) || today;
+    const normalizedEnd = normalizeDateKey(endDate);
+    const rawSafeEnd = !normalizedEnd || normalizedEnd < safeStart ? safeStart : normalizedEnd;
+    const clampedDays = Math.min(MAX_TRIP_DAYS, calculateCalendarDays(safeStart, rawSafeEnd));
+    const safeEnd = isMemoryMode || isPhotoMemoryOnly ? rawSafeEnd : addDaysLocal(safeStart, clampedDays - 1);
 
     const parsedBudgetRaw = budgetTotalInput.trim() !== '' ? Number(budgetTotalInput.replace(/,/g, '')) : undefined;
     const resolvedBudget =
@@ -492,7 +479,32 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
         { driveFileId: string; driveFolderId: string; originalBytes: number; originalMimeType: string }
       >();
 
-      const rawTargets = batchPhotos.filter((p) => Boolean(p.rawFile));
+      // Persist photos (and upload to Cloudinary/R2 if configured) ONLY on confirm Save
+      const storedByPhotoId = new Map<string, { ref: string; uploadedToExternal: boolean }>();
+      if (batchPhotos.length > 0) {
+        setDriveUploadProgress({ done: 0, total: batchPhotos.length });
+        for (let i = 0; i < batchPhotos.length; i++) {
+          const p = batchPhotos[i];
+          const stored = await storePhotoWithOriginalDetailed(
+            draftTripId,
+            p.rawFile,
+            p.compressedDataUrl
+          );
+          storedByPhotoId.set(p.id, {
+            ref: stored.ref,
+            uploadedToExternal: stored.uploadedToExternal,
+          });
+          setDriveUploadProgress({ done: i + 1, total: batchPhotos.length });
+        }
+        setDriveUploadProgress(null);
+      }
+
+      // Skip redundant Google Drive upload for photos already hosted on an external HD CDN
+      const rawTargets = batchPhotos.filter((p) => {
+        const stored = storedByPhotoId.get(p.id);
+        const alreadyExternal = Boolean(stored?.uploadedToExternal || /^https?:\/\//i.test(stored?.ref || ''));
+        return Boolean(p.rawFile) && !alreadyExternal;
+      });
       if (driveToken && rawTargets.length > 0) {
         setDriveUploadProgress({ done: 0, total: rawTargets.length });
         for (let i = 0; i < rawTargets.length; i++) {
@@ -523,9 +535,10 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
       const safeAlbumUrl = sanitizeExternalUrl(googlePhotosAlbumUrl) || undefined;
       const initialMemories: TripMemoryItem[] = batchPhotos.map((photo, idx) => {
         const driveInfo = driveResults.get(photo.id);
+        const storedInfo = storedByPhotoId.get(photo.id);
         return {
           id: `mem-${now}-${idx}-${Math.random().toString(36).slice(2, 7)}`,
-          imageUrl: photo.mediaRef,
+          imageUrl: storedInfo?.ref || photo.compressedDataUrl,
           caption: finalTitle,
           spotTitle: finalDest,
           dayNumber: dateToDayNum.get(photo.takenDate) || 1,
@@ -577,9 +590,9 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
     }
 
     const dayList = [];
-    const actualDays = isPhotoMemoryOnly ? 1 : daysCount;
+    const actualDays = isPhotoMemoryOnly ? 1 : clampedDays;
     for (let i = 1; i <= actualDays; i++) {
-      const dayDate = addDaysLocal(startDate, i - 1);
+      const dayDate = addDaysLocal(safeStart, i - 1);
       dayList.push({
         id: `day-${i}-${Date.now()}`,
         dayNumber: i,
@@ -596,8 +609,8 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
       tripMode: isPhotoMemoryOnly ? 'memory' : 'planner',
       destinationLat: resolvedLat,
       destinationLng: resolvedLng,
-      startDate,
-      endDate: isPhotoMemoryOnly ? startDate : endDate,
+      startDate: safeStart,
+      endDate: isPhotoMemoryOnly ? safeStart : safeEnd,
       currency,
       budgetTotal: resolvedBudget ?? 0,
       isSoloTrip,
@@ -617,6 +630,10 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
     didSaveRef.current = true;
     onSave(newTrip);
     onClose();
+    } finally {
+      submittingRef.current = false;
+      setDriveUploadProgress(null);
+    }
   };
 
   const handleAiSubmit = async () => {
@@ -921,12 +938,6 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
                     <button
                       type="button"
                       onClick={() => {
-                        batchPhotos.forEach((p) => {
-                          if (isMediaRef(p.mediaRef)) {
-                            const mid = extractMediaId(p.mediaRef);
-                            if (mid) idbDeleteMedia(mid).catch(() => {});
-                          }
-                        });
                         setBatchPhotos([]);
                       }}
                       className="font-sans text-rose-600 dark:text-rose-400 font-semibold hover:underline cursor-pointer"
@@ -941,9 +952,8 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
                         key={p.id}
                         className="relative aspect-square rounded-xl overflow-hidden border border-[#E4E4E7] dark:border-slate-700 bg-slate-100 dark:bg-slate-800"
                       >
-                        <MediaImage
-                          tripId={draftTripId}
-                          src={p.mediaRef}
+                        <img
+                          src={p.compressedDataUrl}
                           alt={p.fileName}
                           className="w-full h-full object-cover"
                         />
@@ -951,10 +961,6 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
                           type="button"
                           onClick={(ev) => {
                             ev.stopPropagation();
-                            if (isMediaRef(p.mediaRef)) {
-                              const mid = extractMediaId(p.mediaRef);
-                              if (mid) idbDeleteMedia(mid).catch(() => {});
-                            }
                             setBatchPhotos((prev) => prev.filter((item) => item.id !== p.id));
                           }}
                           className="absolute top-1 right-1 w-7 h-7 rounded-full bg-black/70 text-white flex items-center justify-center hover:bg-rose-600 transition cursor-pointer"
@@ -1108,6 +1114,11 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
                       />
                     </div>
                   </div>
+                )}
+                {daysClamped && (
+                  <p className="text-[11px] text-amber-700 dark:text-amber-400 font-medium">
+                    單筆行程天數上限為 {MAX_TRIP_DAYS} 天，儲存時將自動截斷至第 {MAX_TRIP_DAYS} 天。
+                  </p>
                 )}
               </div>
             </IosDisclosureRow>

@@ -8,6 +8,8 @@
  * Configuration can be supplied via Vite env vars or overridden in SettingsModal (localStorage).
  */
 
+import { isCloudinaryResUrl } from './url';
+
 export type CloudImageProvider = 'default' | 'cloudinary' | 'r2';
 
 export interface CloudImageHostConfig {
@@ -19,16 +21,16 @@ export interface CloudImageHostConfig {
 }
 
 const STORAGE_KEY = 'hiyori_cloud_image_host_v1';
+const CLOUDINARY_FREE_MAX_BYTES = 10 * 1024 * 1024; // 10 MB Cloudinary free tier raw file cap
 
 function getEnvDefaultConfig(): CloudImageHostConfig {
   const env = (import.meta as any)?.env || {};
   const cloudName = String(env.VITE_CLOUDINARY_CLOUD_NAME || '').trim();
   const uploadPreset = String(env.VITE_CLOUDINARY_UPLOAD_PRESET || '').trim();
   const r2Endpoint = String(env.VITE_R2_UPLOAD_ENDPOINT || '').trim();
-  const r2Token = String(env.VITE_R2_AUTH_TOKEN || '').trim();
 
   let provider: CloudImageProvider = 'default';
-  if (r2Endpoint) {
+  if (/^https:\/\//i.test(r2Endpoint)) {
     provider = 'r2';
   } else if (cloudName && uploadPreset) {
     provider = 'cloudinary';
@@ -39,7 +41,7 @@ function getEnvDefaultConfig(): CloudImageHostConfig {
     cloudinaryCloudName: cloudName,
     cloudinaryUploadPreset: uploadPreset,
     r2UploadEndpoint: r2Endpoint,
-    r2AuthToken: r2Token,
+    r2AuthToken: '',
   };
 }
 
@@ -86,7 +88,7 @@ export function isExternalCloudImageHostReady(config = getCloudImageHostConfig()
     return Boolean(config.cloudinaryCloudName && config.cloudinaryUploadPreset);
   }
   if (config.provider === 'r2') {
-    return /^https?:\/\//i.test(config.r2UploadEndpoint);
+    return /^https:\/\//i.test(config.r2UploadEndpoint);
   }
   return false;
 }
@@ -109,7 +111,7 @@ function dataUrlToBlob(dataUrl: string): Blob {
  */
 export function getPhotoWallSrc(src?: string): string {
   if (!src) return '';
-  if (src.includes('res.cloudinary.com/') && src.includes('/upload/f_auto,q_auto:best/')) {
+  if (isCloudinaryResUrl(src) && src.includes('/upload/f_auto,q_auto:best/')) {
     return src.replace('/upload/f_auto,q_auto:best/', '/upload/f_auto,q_auto:good,w_1200,c_limit/');
   }
   return src;
@@ -161,6 +163,13 @@ export async function tryUploadFileToExternalImageHostDetailed(
 
   try {
     if (config.provider === 'cloudinary') {
+      if (file.size > CLOUDINARY_FREE_MAX_BYTES) {
+        return {
+          url: null,
+          provider: 'cloudinary',
+          error: '單張原圖超過 Cloudinary 免費版 10 MB 上限',
+        };
+      }
       const formData = new FormData();
       formData.append('file', file, file.name || `hiyori_${Date.now()}.jpg`);
       formData.append('upload_preset', config.cloudinaryUploadPreset);
@@ -216,10 +225,10 @@ export async function tryUploadFileToExternalImageHostDetailed(
         };
       }
       const url = payload?.url || payload?.publicUrl || payload?.secure_url;
-      if (typeof url === 'string' && /^https?:\/\//i.test(url)) {
+      if (typeof url === 'string' && /^https:\/\//i.test(url)) {
         return { url, provider: 'r2' };
       }
-      return { url: null, provider: 'r2', error: 'R2 Worker 未回傳有效圖片網址' };
+      return { url: null, provider: 'r2', error: 'R2 Worker 未回傳有效的 HTTPS 圖片網址' };
     }
 
     return { url: null, provider: config.provider };
@@ -322,10 +331,10 @@ export async function tryUploadToExternalImageHostDetailed(
         };
       }
       const url = payload?.url || payload?.publicUrl || payload?.secure_url;
-      if (typeof url === 'string' && /^https?:\/\//i.test(url)) {
+      if (typeof url === 'string' && /^https:\/\//i.test(url)) {
         return { url, provider: 'r2' };
       }
-      return { url: null, provider: 'r2', error: 'R2 Worker 未回傳有效圖片網址' };
+      return { url: null, provider: 'r2', error: 'R2 Worker 未回傳有效的 HTTPS 圖片網址' };
     }
 
     return { url: null, provider: config.provider };

@@ -251,11 +251,15 @@ export async function geocodeCity(
     // Try Traditional Chinese first (for exonyms like 首爾, 釜山, 清邁), then English fallback
     for (const langCode of ['zh', 'en']) {
       try {
-        const res = await fetch(
+        const res = await fetchWithTimeout(
           `https://geocoding-api.open-meteo.com/v1/search?name=${cleanName}&count=1&language=${langCode}&format=json`,
-          { signal }
+          signal,
+          8000
         );
-        if (!res.ok) continue;
+        if (!res.ok) {
+          sawNetworkError = true;
+          continue;
+        }
         const data = await res.json();
         if (data.results && data.results.length > 0) {
           const match = data.results[0];
@@ -271,7 +275,7 @@ export async function geocodeCity(
           }
         }
       } catch (e: any) {
-        if (e?.name === 'AbortError') return null;
+        if (e?.name === 'AbortError' && signal?.aborted) return null;
         sawNetworkError = true;
       }
     }
@@ -282,6 +286,31 @@ export async function geocodeCity(
     memoryGeocodeCache.set(cacheKey, null);
   }
   return null;
+}
+
+async function fetchWithTimeout(
+  url: string,
+  externalSignal?: AbortSignal,
+  timeoutMs = 8000
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      clearTimeout(timer);
+      throw new DOMException('Aborted', 'AbortError');
+    }
+    externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+  }
+  try {
+    return await fetch(url, { signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+    if (externalSignal) {
+      externalSignal.removeEventListener('abort', onExternalAbort);
+    }
+  }
 }
 
 // --- Current Weather Cache (30-min TTL + Offline Stale Fallback) ---
@@ -339,7 +368,7 @@ export async function fetchCurrentWeather(
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lng.toFixed(4)}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto`;
 
   try {
-    const res = await fetch(url, { signal: options?.signal });
+    const res = await fetchWithTimeout(url, options?.signal, 8000);
     if (!res.ok) {
       throw new Error(`Weather fetch failed: ${res.status}`);
     }
@@ -504,7 +533,7 @@ async function fetchOpenMeteoRange(
   });
 
   try {
-    const res = await fetch(`${baseUrl}?${params.toString()}`, { signal });
+    const res = await fetchWithTimeout(`${baseUrl}?${params.toString()}`, signal, 8000);
     if (!res.ok) {
       if (diskHit) return diskHit.days;
       throw new Error(`Open-Meteo ${mode} failed: ${res.status}`);

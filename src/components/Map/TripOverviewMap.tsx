@@ -212,11 +212,12 @@ export const TripOverviewMap: React.FC<TripOverviewMapProps> = ({
   }, [allSpots, selectedDayFilter, selectedCategoryFilter, searchQuery]);
 
   const buildPinIcon = (spot: OverviewSpot, mode: 'day' | 'category', isSelected: boolean) => {
+    const safeDayNum = Math.max(1, Math.trunc(Number(spot.dayNumber) || 1));
     const markerColor =
       mode === 'day'
-        ? DAY_PALETTE[(spot.dayNumber - 1) % DAY_PALETTE.length]
+        ? DAY_PALETTE[(safeDayNum - 1) % DAY_PALETTE.length]
         : CATEGORY_COLORS[spot.item.category] || '#0d9488';
-    const dayBadgeColor = DAY_PALETTE[(spot.dayNumber - 1) % DAY_PALETTE.length];
+    const dayBadgeColor = DAY_PALETTE[(safeDayNum - 1) % DAY_PALETTE.length];
     const safeTitle = escapeHtml(spot.item.title);
     const showLabelAlways = isSelected || filteredSpots.length <= 5;
 
@@ -227,13 +228,13 @@ export const TripOverviewMap: React.FC<TripOverviewMapProps> = ({
           <div class="px-2 py-0.5 mb-1 rounded-md text-[10.5px] font-bold bg-white/95 dark:bg-slate-900/95 text-slate-800 dark:text-slate-100 shadow-md border border-slate-200 dark:border-slate-700 truncate max-w-[132px] pointer-events-none transition-all group-hover:scale-105 ${
             showLabelAlways ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
           }">
-            <span class="text-[9px] font-extrabold mr-1 px-1 rounded text-white" style="background-color: ${dayBadgeColor}">D${spot.dayNumber}</span>
+            <span class="text-[9px] font-extrabold mr-1 px-1 rounded text-white" style="background-color: ${dayBadgeColor}">D${safeDayNum}</span>
             ${safeTitle}
           </div>
           <div style="background-color: ${markerColor};" class="w-8 h-8 rounded-full text-white flex items-center justify-center font-black text-xs shadow-lg border-2 border-white dark:border-slate-900 transition-transform ${
             isSelected ? 'scale-125 ring-4 ring-teal-400 marker-pulse' : 'hover:scale-110'
           }">
-            <span>D${spot.dayNumber}</span>
+            <span>D${safeDayNum}</span>
           </div>
           <div style="border-top-color: ${markerColor};" class="w-0 h-0 border-l-[5px] border-l-transparent border-r-[5px] border-r-transparent border-t-[6px]"></div>
         </div>

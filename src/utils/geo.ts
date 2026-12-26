@@ -753,7 +753,10 @@ export async function searchPlacesWithStatus(
     return { results: [], status: allFailed ? 'error' : 'empty' };
   } catch (err: any) {
     if (err?.name === 'AbortError') {
-      return { results: [], status: 'empty', aborted: Boolean(externalSignal?.aborted) };
+      if (externalSignal?.aborted) {
+        return { results: [], status: 'empty', aborted: true };
+      }
+      return { results: [], status: 'error', aborted: false };
     }
     console.warn('Place search error:', err);
     return { results: [], status: 'error' };

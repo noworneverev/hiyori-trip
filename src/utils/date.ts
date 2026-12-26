@@ -21,22 +21,49 @@ export function formatMonthDaySlash(dateStr?: string): string {
 }
 
 /**
- * Normalize a date string to YYYY-MM-DD
+ * Normalize a date string (including single-digit month/day like 2026-4-5 or 2026/4/5) to YYYY-MM-DD.
  */
 export function normalizeDateKey(dateStr?: string): string {
-  if (!dateStr) return '';
-  return dateStr.trim().slice(0, 10).replace(/\//g, '-');
+  if (!dateStr || typeof dateStr !== 'string') return '';
+  const trimmed = dateStr.trim();
+  const match = trimmed.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (match) {
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+      return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    }
+  }
+  return trimmed.slice(0, 10).replace(/\//g, '-');
 }
 
 /**
- * Get weekday label for date string (supports YYYY-MM-DD and YYYY/MM/DD)
+ * Compute inclusive calendar days between two YYYY-MM-DD dates using DST-proof UTC arithmetic.
+ */
+export function calculateCalendarDays(startDateStr?: string, endDateStr?: string): number {
+  const s = normalizeDateKey(startDateStr);
+  const e = normalizeDateKey(endDateStr);
+  const sm = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const em = e.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!sm || !em) return 1;
+  const startUtc = Date.UTC(Number(sm[1]), Number(sm[2]) - 1, Number(sm[3]));
+  const endUtc = Date.UTC(Number(em[1]), Number(em[2]) - 1, Number(em[3]));
+  const diff = Math.round((endUtc - startUtc) / 86400000) + 1;
+  return diff > 0 ? diff : 1;
+}
+
+/**
+ * Get weekday label for date string (supports YYYY-MM-DD and YYYY/MM/DD), DST-proof via UTC.
  */
 export function getDayOfWeek(dateStr?: string, lang: string = 'zh'): string {
   if (!dateStr) return '';
   const normalized = normalizeDateKey(dateStr);
-  const d = new Date(`${normalized}T00:00:00`);
+  const match = normalized.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return '';
+  const d = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
   if (isNaN(d.getTime())) return '';
-  const dayIndex = d.getDay();
+  const dayIndex = d.getUTCDay();
   const zhDays = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
   const zhCnDays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
   const jaDays = ['日', '月', '火', '水', '木', '金', '土'];
@@ -112,20 +139,20 @@ export function getCurrentMinutesInTimezone(tz?: string): number {
 }
 
 /**
- * Add or subtract days to a YYYY-MM-DD date string safely in local timezone
+ * Add or subtract calendar days to a YYYY-MM-DD date string using DST-proof UTC arithmetic.
  */
 export function addDaysLocal(baseDateStr: string, offsetDays: number): string {
   const clean = normalizeDateKey(baseDateStr);
   const match = clean.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   const base = match
-    ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]) + offsetDays)
-    : new Date();
-  if (!match) {
-    base.setDate(base.getDate() + offsetDays);
-  }
-  const year = base.getFullYear();
-  const month = String(base.getMonth() + 1).padStart(2, '0');
-  const day = String(base.getDate()).padStart(2, '0');
+    ? new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]) + offsetDays))
+    : (() => {
+        const now = new Date();
+        return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + offsetDays));
+      })();
+  const year = base.getUTCFullYear();
+  const month = String(base.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(base.getUTCDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
 }
 

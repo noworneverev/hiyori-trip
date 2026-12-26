@@ -9,6 +9,7 @@ import { compressImageFile, storeImageAsMediaRef, resolveMediaSrc, garbageCollec
 import { idbDeleteMedia } from '../../utils/indexedDb';
 import { getStoredTrips } from '../../utils/storage';
 import { copyTextToClipboard } from '../../utils/clipboard';
+import { sanitizeSafeImageDownloadUrl } from '../../utils/url';
 import { MediaImage } from '../UI/MediaImage';
 import { SwipeableExpenseRow } from '../UI/SwipeableExpenseRow';
 import {
@@ -738,7 +739,8 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
       const compressedList: string[] = [];
       for (const file of filesToProcess) {
         const compressed = await compressImageFile(file, 1440, 0.82);
-        const ref = await storeImageAsMediaRef(trip.id, compressed);
+        // Receipts can contain card digits / personal billing details; keep them off public external CDNs
+        const ref = await storeImageAsMediaRef(trip.id, compressed, { allowExternalHost: false });
         compressedList.push(ref);
       }
       setExpenseDraft((prev) => ({
@@ -775,9 +777,10 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
       ownerId: trip.ownerId,
       collabId: trip.collabId,
     });
-    if (!resolved) return;
+    const safeDownloadUrl = sanitizeSafeImageDownloadUrl(resolved);
+    if (!safeDownloadUrl) return;
     const a = document.createElement('a');
-    a.href = resolved;
+    a.href = safeDownloadUrl;
     a.download = `receipt-${viewingReceiptGallery.title}-${viewingReceiptGallery.currentIndex + 1}.jpg`;
     document.body.appendChild(a);
     a.click();
@@ -994,15 +997,22 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
     setShowAddModal(true);
   };
 
+  const isSavingExpenseRef = useRef(false);
+
   // Save Expense Item (New or Edit; supports continueAdding = "再記一筆")
   const handleSaveExpense = (continueAdding: boolean) => {
-    if (!canEdit) return;
+    if (!canEdit || isSavingExpenseRef.current) return;
     if (requireAuth && !requireAuth(() => handleSaveExpense(continueAdding), editingExpenseId ? '編輯支出紀錄' : '新增支出記帳')) {
       return;
     }
     const draftDecimals = CURRENCY_MAP[expenseDraft.currency]?.decimals ?? 0;
     const parsedAmount = evaluateExpenseAmount(expenseDraft.amount, draftDecimals);
     if (isNaN(parsedAmount) || parsedAmount <= 0) return;
+
+    isSavingExpenseRef.current = true;
+    window.setTimeout(() => {
+      isSavingExpenseRef.current = false;
+    }, 180);
 
     const resolvedCatMeta = getCategoryMeta(expenseDraft.category);
     const { title: finalTitle, notes: finalNotes } = parseExpenseDescription(

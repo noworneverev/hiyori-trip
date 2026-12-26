@@ -35,6 +35,35 @@ export function sanitizeExternalUrl(url?: string): string | undefined {
   }
 }
 
+const SAFE_DATA_IMAGE_RE = /^data:image\/(jpeg|jpg|png|webp|gif|avif|heic|heif);base64,[a-z0-9+/=\s]+$/i;
+
+/**
+ * Strict allowlist for programmatic image/receipt download URLs.
+ * Allows only base64 raster data:image/* URIs, blob: URLs, or sanitized HTTP(S) URLs.
+ * Blocks javascript:, data:text/html, data:image/svg+xml, vbscript:, etc.
+ */
+export function sanitizeSafeImageDownloadUrl(url?: string): string | undefined {
+  if (!url || typeof url !== 'string') return undefined;
+  const trimmed = url.trim();
+  if (!trimmed) return undefined;
+  if (SAFE_DATA_IMAGE_RE.test(trimmed)) return trimmed;
+  if (/^blob:/i.test(trimmed)) return trimmed;
+  return sanitizeExternalUrl(trimmed);
+}
+
+/**
+ * Checks whether a URL strictly points to Cloudinary's official CDN host (`res.cloudinary.com`).
+ */
+export function isCloudinaryResUrl(url?: string): boolean {
+  if (!url || typeof url !== 'string') return false;
+  try {
+    const parsed = new URL(url.trim());
+    return (parsed.protocol === 'https:' || parsed.protocol === 'http:') && parsed.hostname === 'res.cloudinary.com';
+  } catch {
+    return false;
+  }
+}
+
 export function sanitizeTelHref(phone?: string): string {
   if (!phone || typeof phone !== 'string') return '#';
   const cleaned = phone.replace(/[^\d+\-*#,;() ]/g, '').trim();

@@ -40,6 +40,10 @@ import {
 } from '../../utils/itineraryOps';
 import { PullSpotSheet } from '../Modals/PullSpotSheet';
 import { isPlaceholderBookingCode } from '../Vault/BookingVaultView';
+import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
+import { useModalLayer } from '../../hooks/useModalHistory';
+import { useWakeLock } from '../../hooks/useWakeLock';
+import { IosModalSheet } from '../UI/IosPrimitives';
 import {
   Navigation,
   Clock,
@@ -348,8 +352,10 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
     const e = rawEnd !== 99999 && rawEnd >= s ? rawEnd : s + 60;
     return { s, e, overnight: false };
   };
+  // On an overnight event's own calendar day (`isViewingToday`), it starts in the evening (`m >= w.s`),
+  // never at 00:30 AM earlier the same morning.
   const isInWindow = (w: { s: number; e: number; overnight: boolean }, m: number) =>
-    w.overnight ? m >= w.s || m <= w.e : m >= w.s && m <= w.e;
+    w.overnight ? m >= w.s : m >= w.s && m <= w.e;
 
   // Keep hero focus pinned to the first uncompleted stop in itinerary order.
   // Never auto-jump to later stops based on wall-clock time; advance only when checked off.
@@ -409,17 +415,10 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
     voucherImages?: string[];
   } | null>(null);
 
-  useEffect(() => {
-    if (!previewSpotPhoto && !counterBooking) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setPreviewSpotPhoto(null);
-        setCounterBooking(null);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [previewSpotPhoto, counterBooking]);
+  // Keep screen awake when showing counter QR/voucher, and lock scroll + history back on spot photo lightbox
+  useWakeLock(Boolean(counterBooking));
+  useBodyScrollLock(Boolean(previewSpotPhoto));
+  useModalLayer(Boolean(previewSpotPhoto), () => setPreviewSpotPhoto(null));
 
   const counterBookingQr = useMemo(() => {
     const code = counterBooking?.code?.trim();
@@ -1765,105 +1764,105 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
       })()}
 
       {/* Fullscreen Booking Counter Card (Code + QR + Screenshots) */}
-      {counterBooking &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-[95] bg-zinc-950/90 flex items-center justify-center p-4"
-            onClick={() => setCounterBooking(null)}
-          >
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm rounded-2xl bg-white text-zinc-950 p-6 space-y-5 shadow-2xl max-h-[90dvh] overflow-y-auto"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="text-xs font-medium text-zinc-500">
-                    {isZh ? '訂位憑證' : 'Booking Voucher'}
-                  </div>
-                  <h3 className="text-lg font-semibold text-zinc-950 leading-snug mt-0.5">
-                    {counterBooking.title}
-                  </h3>
-                  {counterBooking.sub && (
-                    <p className="text-xs text-zinc-500 mt-0.5">{counterBooking.sub}</p>
-                  )}
+      {counterBooking && (
+        <IosModalSheet
+          onClose={() => setCounterBooking(null)}
+          maxWidthClass="sm:max-w-sm"
+          zIndexClass="z-[95]"
+          variant="surface"
+          ariaLabel={isZh ? '訂位憑證' : 'Booking Voucher'}
+        >
+          <div className="p-5 sm:p-6 space-y-5 overflow-y-auto overscroll-contain bg-white text-zinc-950 rounded-t-3xl sm:rounded-2xl pb-[max(1.5rem,env(safe-area-inset-bottom,0px))]">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-xs font-medium text-zinc-500">
+                  {isZh ? '訂位憑證' : 'Booking Voucher'}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setCounterBooking(null)}
-                  className="w-9 h-9 rounded-full bg-zinc-100 hover:bg-zinc-200 text-zinc-600 flex items-center justify-center shrink-0 cursor-pointer"
-                  aria-label={isZh ? '關閉' : 'Close'}
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                <h3 className="text-lg font-semibold text-zinc-950 leading-snug mt-0.5">
+                  {counterBooking.title}
+                </h3>
+                {counterBooking.sub && (
+                  <p className="text-xs text-zinc-500 mt-0.5">{counterBooking.sub}</p>
+                )}
               </div>
-
-              <div className="p-4 rounded-xl bg-zinc-50 border border-zinc-200 text-center space-y-1">
-                <div className="text-[11px] text-zinc-500">{isZh ? '確認代號' : 'Booking Code'}</div>
-                <div className="text-2xl font-bold font-mono tracking-wider text-zinc-950 break-all select-all">
-                  {counterBooking.code}
-                </div>
-              </div>
-
-              {counterBookingQr && (
-                <div className="flex flex-col items-center gap-2">
-                  <div className="p-3 rounded-xl bg-white border border-zinc-200">
-                    <svg
-                      viewBox={`0 0 ${counterBookingQr.size} ${counterBookingQr.size}`}
-                      className="w-44 h-44"
-                      shapeRendering="crispEdges"
-                      aria-label="Booking QR Code"
-                    >
-                      <rect width={counterBookingQr.size} height={counterBookingQr.size} fill="#ffffff" />
-                      <path d={counterBookingQr.path} fill="#09090b" />
-                    </svg>
-                  </div>
-                </div>
-              )}
-
-              {counterBooking.voucherImages && counterBooking.voucherImages.length > 0 && (
-                <div className="space-y-2">
-                  {counterBooking.voucherImages.map((img, idx) => (
-                    <MediaImage
-                      key={idx}
-                      tripId={trip.id}
-                      ownerId={trip.ownerId}
-                      collabId={trip.collabId}
-                      src={img}
-                      alt={`${counterBooking.title} ${idx + 1}`}
-                      className="w-full rounded-xl border border-zinc-200 object-contain max-h-72"
-                    />
-                  ))}
-                </div>
-              )}
-
               <button
                 type="button"
-                onClick={() => handleCopyBookingCode(counterBooking.code, `counter-${counterBooking.code}`)}
-                className="w-full min-h-[42px] rounded-xl bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
+                onClick={() => setCounterBooking(null)}
+                className="w-9 h-9 rounded-full bg-zinc-100 hover:bg-zinc-200 text-zinc-600 flex items-center justify-center shrink-0 cursor-pointer"
+                aria-label={isZh ? '關閉' : 'Close'}
               >
-                {copiedBookingKey === `counter-${counterBooking.code}` ? (
-                  <>
-                    <Check className="w-4 h-4" />
-                    <span>{isZh ? '已複製代號' : 'Copied'}</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-4 h-4" />
-                    <span>{isZh ? '複製代號' : 'Copy Code'}</span>
-                  </>
-                )}
+                <X className="w-4 h-4" />
               </button>
             </div>
-          </div>,
-          document.body
-        )}
+
+            <div className="p-4 rounded-xl bg-zinc-50 border border-zinc-200 text-center space-y-1">
+              <div className="text-[11px] text-zinc-500">{isZh ? '確認代號' : 'Booking Code'}</div>
+              <div className="text-2xl font-bold font-mono tracking-wider text-zinc-950 break-all select-all">
+                {counterBooking.code}
+              </div>
+            </div>
+
+            {counterBookingQr && (
+              <div className="flex flex-col items-center gap-2">
+                <div className="p-3 rounded-xl bg-white border border-zinc-200">
+                  <svg
+                    viewBox={`0 0 ${counterBookingQr.size} ${counterBookingQr.size}`}
+                    className="w-44 h-44"
+                    shapeRendering="crispEdges"
+                    aria-label="Booking QR Code"
+                  >
+                    <rect width={counterBookingQr.size} height={counterBookingQr.size} fill="#ffffff" />
+                    <path d={counterBookingQr.path} fill="#09090b" />
+                  </svg>
+                </div>
+              </div>
+            )}
+
+            {counterBooking.voucherImages && counterBooking.voucherImages.length > 0 && (
+              <div className="space-y-2">
+                {counterBooking.voucherImages.map((img, idx) => (
+                  <MediaImage
+                    key={idx}
+                    tripId={trip.id}
+                    ownerId={trip.ownerId}
+                    collabId={trip.collabId}
+                    src={img}
+                    alt={`${counterBooking.title} ${idx + 1}`}
+                    className="w-full rounded-xl border border-zinc-200 object-contain max-h-72"
+                  />
+                ))}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => handleCopyBookingCode(counterBooking.code, `counter-${counterBooking.code}`)}
+              className="w-full min-h-[44px] rounded-xl bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
+            >
+              {copiedBookingKey === `counter-${counterBooking.code}` ? (
+                <>
+                  <Check className="w-4 h-4" />
+                  <span>{isZh ? '已複製代號' : 'Copied'}</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-4 h-4" />
+                  <span>{isZh ? '複製代號' : 'Copy Code'}</span>
+                </>
+              )}
+            </button>
+          </div>
+        </IosModalSheet>
+      )}
 
       {/* Spot Photo Lightbox */}
       {previewSpotPhoto &&
         typeof document !== 'undefined' &&
         createPortal(
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={isZh ? '景點相片預覽' : 'Spot photo preview'}
             className="fixed inset-0 z-[95] bg-black/90 flex items-center justify-center p-4"
             onClick={() => setPreviewSpotPhoto(null)}
           >

@@ -141,6 +141,8 @@ export function getCachedLiveRates(): LiveRatesCache | null {
   return null;
 }
 
+let inFlightRatesPromise: Promise<LiveRatesCache> | null = null;
+
 /**
  * Fetch latest daily market exchange rates from open exchange rate API
  * (CORS enabled, no API key needed, updated daily by international markets)
@@ -150,68 +152,77 @@ export async function fetchLiveExchangeRates(force = false): Promise<LiveRatesCa
   const SIX_HOURS = 6 * 60 * 60 * 1000;
 
   // Use fresh cache if available and not forced
-  if (!force && cached && Date.now() - cached.updatedAt < SIX_HOURS) {
+  if (!force && cached && cached.updatedAt > 0 && Date.now() - cached.updatedAt < SIX_HOURS) {
     return cached;
   }
 
-  try {
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 8000);
-    const resp = await fetch('https://open.er-api.com/v6/latest/JPY', { signal: controller.signal });
-    window.clearTimeout(timer);
-    if (!resp.ok) throw new Error(`HTTP error ${resp.status}`);
-    const data = await resp.json();
-
-    if (data && data.result === 'success' && data.rates) {
-      const calculatedRates: Record<string, number> = {
-        JPY: 1,
-      };
-
-      for (const cur of SUPPORTED_CURRENCIES) {
-        if (cur.code === 'JPY') continue;
-        const rateAgainstJPY = data.rates[cur.code];
-        if (typeof rateAgainstJPY === 'number' && Number.isFinite(rateAgainstJPY) && rateAgainstJPY > 0) {
-          // Use 6 significant digits so low-unit currencies like VND (~0.00615) & KRW (~0.1085) stay exact
-          const exactRate = Number((1 / rateAgainstJPY).toPrecision(6));
-          calculatedRates[cur.code] = exactRate > 0 ? exactRate : cur.defaultRateToJPY;
-        } else {
-          calculatedRates[cur.code] = cur.defaultRateToJPY;
-        }
-      }
-
-      const result: LiveRatesCache = {
-        rates: calculatedRates,
-        updatedAt: Date.now(),
-        source: 'Open Exchange Rates (當日即時匯率)',
-      };
-
-      memoryLiveRatesCache = result;
-      try {
-        localStorage.setItem(STORAGE_KEY_LIVE_RATES, JSON.stringify(result));
-      } catch {
-        // ignore quota errors
-      }
-      return result;
-    }
-  } catch (err) {
-    console.warn('Failed to fetch live exchange rates, falling back to cache or defaults:', err);
+  if (inFlightRatesPromise) {
+    return inFlightRatesPromise;
   }
 
-  if (cached) return cached;
+  inFlightRatesPromise = (async () => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 8000);
+    try {
+      const resp = await fetch('https://open.er-api.com/v6/latest/JPY', { signal: controller.signal });
+      if (!resp.ok) throw new Error(`HTTP error ${resp.status}`);
+      const data = await resp.json();
 
-  // Fallback defaults
-  const defaults: Record<string, number> = {};
-  SUPPORTED_CURRENCIES.forEach((c) => {
-    defaults[c.code] = c.defaultRateToJPY;
+      if (data && data.result === 'success' && data.rates) {
+        const calculatedRates: Record<string, number> = {
+          JPY: 1,
+        };
+
+        for (const cur of SUPPORTED_CURRENCIES) {
+          if (cur.code === 'JPY') continue;
+          const rateAgainstJPY = data.rates[cur.code];
+          if (typeof rateAgainstJPY === 'number' && Number.isFinite(rateAgainstJPY) && rateAgainstJPY > 0) {
+            // Use 6 significant digits so low-unit currencies like VND (~0.00615) & KRW (~0.1085) stay exact
+            const exactRate = Number((1 / rateAgainstJPY).toPrecision(6));
+            calculatedRates[cur.code] = exactRate > 0 ? exactRate : cur.defaultRateToJPY;
+          } else {
+            calculatedRates[cur.code] = cur.defaultRateToJPY;
+          }
+        }
+
+        const result: LiveRatesCache = {
+          rates: calculatedRates,
+          updatedAt: Date.now(),
+          source: 'Open Exchange Rates (當日即時匯率)',
+        };
+
+        memoryLiveRatesCache = result;
+        try {
+          localStorage.setItem(STORAGE_KEY_LIVE_RATES, JSON.stringify(result));
+        } catch {
+          // ignore quota errors
+        }
+        return result;
+      }
+    } catch (err) {
+      console.warn('Failed to fetch live exchange rates, falling back to cache or defaults:', err);
+    } finally {
+      window.clearTimeout(timer);
+    }
+
+    if (cached) return cached;
+
+    // Fallback defaults: updatedAt = 0 so next call will retry live fetch when back online
+    const defaults: Record<string, number> = {};
+    SUPPORTED_CURRENCIES.forEach((c) => {
+      defaults[c.code] = c.defaultRateToJPY;
+    });
+
+    return {
+      rates: defaults,
+      updatedAt: 0,
+      source: '內建基準匯率',
+    };
+  })().finally(() => {
+    inFlightRatesPromise = null;
   });
 
-  const fallbackResult: LiveRatesCache = {
-    rates: defaults,
-    updatedAt: Date.now(),
-    source: '內建基準匯率',
-  };
-  memoryLiveRatesCache = fallbackResult;
-  return fallbackResult;
+  return inFlightRatesPromise;
 }
 
 /**
