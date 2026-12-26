@@ -33,6 +33,9 @@ jobs:
       - name: Type-check
         run: npm run lint
 
+      - name: Security rules check
+        run: npm run lint:rules
+
       - name: Run unit tests
         run: npm test
 

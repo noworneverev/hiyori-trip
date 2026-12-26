@@ -54,8 +54,16 @@ import {
   subscribeUserTombstones,
   fetchUserImageHostSettings,
   saveUserImageHostSettings,
+  fetchUserPassportSettings,
+  saveUserPassportSettings,
   SnapshotMeta,
 } from './utils/firebase';
+import {
+  loadPassportState,
+  mergePassportStates,
+  PassportState,
+  savePassportState,
+} from './utils/travelPassport';
 import {
   mergeTrips,
   enqueueTripSave,
@@ -781,6 +789,37 @@ export default function App() {
         })
         .catch(() => {});
 
+      // Sync private Travel Passport booklet settings & manual stamps across own signed-in devices
+      fetchUserPassportSettings(user.uid)
+        .then((cloudPassport) => {
+          if (!isEffectMounted || currentUserRef.current?.uid !== user.uid) return;
+          const localPassport = loadPassportState();
+          if (cloudPassport) {
+            const mergedPassport = mergePassportStates(localPassport, cloudPassport);
+            savePassportState(mergedPassport, { silent: true });
+            window.dispatchEvent(
+              new CustomEvent('hiyori_passport_changed', {
+                detail: { state: mergedPassport, fromCloud: true },
+              })
+            );
+            if (
+              mergedPassport.manualStamps.length > (cloudPassport.manualStamps?.length || 0) ||
+              Object.keys(mergedPassport.stampedTripIds).length >
+                Object.keys(cloudPassport.stampedTripIds || {}).length
+            ) {
+              saveUserPassportSettings(user.uid, mergedPassport).catch(() => {});
+            }
+          } else if (
+            localPassport.manualStamps.length > 0 ||
+            localPassport.holderName.trim() ||
+            localPassport.coverTheme !== 'obsidian' ||
+            Object.keys(localPassport.stampedTripIds).length > 0
+          ) {
+            saveUserPassportSettings(user.uid, localPassport).catch(() => {});
+          }
+        })
+        .catch(() => {});
+
       let cloudTombstones: Record<string, number> = {};
       let tombstonesFromServerReady = false;
       let latestCloudTrips: Trip[] | null = null;
@@ -1304,17 +1343,36 @@ export default function App() {
     };
     const handlePageShow = () => refreshOnResume();
 
+    let passportSyncTimer: number | null = null;
+    const handlePassportChanged = (evt: Event) => {
+      const uid = currentUserRef.current?.uid;
+      if (!uid) return;
+      const detail = (evt as CustomEvent<any>).detail;
+      if (detail?.fromCloud) return;
+      const state: PassportState = detail?.state || detail || loadPassportState();
+      if (passportSyncTimer !== null) window.clearTimeout(passportSyncTimer);
+      passportSyncTimer = window.setTimeout(() => {
+        passportSyncTimer = null;
+        if (currentUserRef.current?.uid === uid && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+          saveUserPassportSettings(uid, state).catch(() => {});
+        }
+      }, 1200);
+    };
+
     window.addEventListener('beforeunload', handleBeforeUnload);
     window.addEventListener('hiyori_before_logout', handleBeforeLogout);
     window.addEventListener('hiyori_cross_tab_trips_updated', handleCrossTabTripsUpdated);
     window.addEventListener('hiyori_storage_quota_warning', handleStorageQuotaWarning);
+    window.addEventListener('hiyori_passport_changed', handlePassportChanged);
     document.addEventListener('visibilitychange', handleVisibilityChange);
     window.addEventListener('pageshow', handlePageShow);
     return () => {
+      if (passportSyncTimer !== null) window.clearTimeout(passportSyncTimer);
       window.removeEventListener('beforeunload', handleBeforeUnload);
       window.removeEventListener('hiyori_before_logout', handleBeforeLogout);
       window.removeEventListener('hiyori_cross_tab_trips_updated', handleCrossTabTripsUpdated);
       window.removeEventListener('hiyori_storage_quota_warning', handleStorageQuotaWarning);
+      window.removeEventListener('hiyori_passport_changed', handlePassportChanged);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('pageshow', handlePageShow);
       flushPendingDebouncedSaves(true);

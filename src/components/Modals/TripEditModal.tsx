@@ -170,6 +170,29 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
   const daysClamped = rawDaysCount > MAX_TRIP_DAYS;
   const daysCount = Math.min(MAX_TRIP_DAYS, rawDaysCount);
 
+  // Preview date shift & day merge impact when editing an existing planner trip
+  const dateShiftPreview = useMemo(() => {
+    if (!isEditing || !trip || isPhotoMemoryOnly || tripMode === 'memory') return null;
+    const oldStart = normalizeDateKey(trip.startDate);
+    const newStart = normalizeDateKey(startDate);
+    let dayShift = 0;
+    if (oldStart && newStart && oldStart !== newStart) {
+      const tOld = new Date(`${oldStart}T00:00:00Z`).getTime();
+      const tNew = new Date(`${newStart}T00:00:00Z`).getTime();
+      if (Number.isFinite(tOld) && Number.isFinite(tNew)) {
+        dayShift = Math.round((tNew - tOld) / 86400000);
+      }
+    }
+    const existingDays = (trip.days || []).length;
+    const targetDays = daysCount;
+    const overflowSpots =
+      existingDays > targetDays
+        ? (trip.days || []).slice(targetDays).reduce((acc, d) => acc + (d.items || []).length, 0)
+        : 0;
+    if (dayShift === 0 && existingDays === targetDays) return null;
+    return { dayShift, existingDays, targetDays, overflowSpots };
+  }, [isEditing, trip, isPhotoMemoryOnly, tripMode, startDate, daysCount]);
+
   const handleDestinationChange = (val: string) => {
     setDestination(val);
     setGeoSearchDone(false);
@@ -1127,8 +1150,43 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
                 )}
                 {daysClamped && (
                   <p className="text-[11px] text-amber-700 dark:text-amber-400 font-medium">
-                    單筆行程天數上限為 {MAX_TRIP_DAYS} 天，儲存時將自動截斷至第 {MAX_TRIP_DAYS} 天。
+                    {isZh
+                      ? `單筆行程天數上限為 ${MAX_TRIP_DAYS} 天，儲存時將自動截斷至第 ${MAX_TRIP_DAYS} 天。`
+                      : `Maximum ${MAX_TRIP_DAYS} days per trip; extra days will be trimmed on save.`}
                   </p>
+                )}
+                {dateShiftPreview && (
+                  <div className="rounded-xl bg-zinc-50 dark:bg-zinc-900/70 border border-zinc-200/80 dark:border-zinc-800 px-3 py-2 text-[11px] text-zinc-600 dark:text-zinc-300 space-y-0.5 leading-relaxed">
+                    {dateShiftPreview.dayShift !== 0 && (
+                      <p>
+                        {isZh
+                          ? `日期將${dateShiftPreview.dayShift > 0 ? `順延 +${dateShiftPreview.dayShift}` : `提前 ${dateShiftPreview.dayShift}`} 天，記帳、憑證與回憶日期同步平移。`
+                          : `Dates will shift by ${dateShiftPreview.dayShift > 0 ? `+${dateShiftPreview.dayShift}` : dateShiftPreview.dayShift} day(s); expenses, vouchers & memories shift together.`}
+                      </p>
+                    )}
+                    {dateShiftPreview.targetDays < dateShiftPreview.existingDays && (
+                      <p className="text-amber-700 dark:text-amber-400 font-medium">
+                        {isZh
+                          ? `天數將從 ${dateShiftPreview.existingDays} 天縮短為 ${dateShiftPreview.targetDays} 天${
+                              dateShiftPreview.overflowSpots > 0
+                                ? `，多出天數的 ${dateShiftPreview.overflowSpots} 個景點會自動併入最後一天`
+                                : ''
+                            }。`
+                          : `Shortening from ${dateShiftPreview.existingDays} to ${dateShiftPreview.targetDays} days${
+                              dateShiftPreview.overflowSpots > 0
+                                ? `; ${dateShiftPreview.overflowSpots} spot(s) will merge into the last day`
+                                : ''
+                            }.`}
+                      </p>
+                    )}
+                    {dateShiftPreview.targetDays > dateShiftPreview.existingDays && (
+                      <p>
+                        {isZh
+                          ? `將從 ${dateShiftPreview.existingDays} 天擴增至 ${dateShiftPreview.targetDays} 天（新增 ${dateShiftPreview.targetDays - dateShiftPreview.existingDays} 天空白行程）。`
+                          : `Extending from ${dateShiftPreview.existingDays} to ${dateShiftPreview.targetDays} days (+${dateShiftPreview.targetDays - dateShiftPreview.existingDays} new day(s)).`}
+                      </p>
+                    )}
+                  </div>
                 )}
               </div>
             </IosDisclosureRow>

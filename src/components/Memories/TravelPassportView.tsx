@@ -22,6 +22,11 @@ import {
   ResolvedPassportStamp,
   savePassportState,
 } from '../../utils/travelPassport';
+import {
+  computeJapanCollection,
+  JAPAN_47_PREFECTURES,
+  JAPAN_REGION_META,
+} from '../../utils/japanCollector';
 import { PassportStampSvg } from './PassportStampSvg';
 import {
   IosInsetGroup,
@@ -32,6 +37,8 @@ import {
   ArrowRight,
   ChevronLeft,
   ChevronRight,
+  Download,
+  Loader2,
   Plus,
   RotateCcw,
   SlidersHorizontal,
@@ -77,6 +84,51 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
   const [inspectStampId, setInspectStampId] = useState<string | null>(null);
   const [showAddStamp, setShowAddStamp] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [isExportingPng, setIsExportingPng] = useState(false);
+  const bookStageRef = useRef<HTMLDivElement | null>(null);
+
+  // Reflect cloud-synced or backup-restored PassportState live (no-op if state is identical)
+  useEffect(() => {
+    const syncLocal = () => {
+      const fresh = loadPassportState();
+      setPassportState((prev) => (JSON.stringify(prev) === JSON.stringify(fresh) ? prev : fresh));
+    };
+    window.addEventListener('hiyori_passport_changed', syncLocal);
+    return () => window.removeEventListener('hiyori_passport_changed', syncLocal);
+  }, []);
+
+  const japanCollection = useMemo(
+    () => computeJapanCollection(trips, passportState.manualStamps),
+    [trips, passportState.manualStamps]
+  );
+
+  const handleExportSpreadPng = async () => {
+    if (isExportingPng || !bookStageRef.current) return;
+    setIsExportingPng(true);
+    try {
+      const html2canvasMod = await import('html2canvas');
+      const html2canvas = html2canvasMod.default || html2canvasMod;
+      const canvas = await html2canvas(bookStageRef.current, {
+        scale: 2,
+        backgroundColor: null,
+        useCORS: true,
+        logging: false,
+      });
+      const dataUrl = canvas.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = `hiyori-passport-p${displayedPageIdx}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      onShowToast?.(isZh ? '已匯出護照 PNG 圖檔' : 'Exported passport spread PNG');
+    } catch (err) {
+      console.warn('Passport PNG export failed:', err);
+      onShowToast?.(isZh ? '匯出圖檔失敗，請稍後再試' : 'PNG export failed');
+    } finally {
+      setIsExportingPng(false);
+    }
+  };
 
   // Manual stamp creation form state
   const [newDestination, setNewDestination] = useState('');
@@ -178,22 +230,26 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
 
   const navItems = useMemo(() => {
     const items: Array<{ idx: number; label: string }> = [
-      { idx: 0, label: '封面' },
-      { idx: 1, label: '個資' },
+      { idx: 0, label: isZh ? '封面' : 'Cover' },
+      { idx: 1, label: isZh ? '個資' : 'Bio' },
     ];
     if (isMobile) {
       stampPages.forEach((_, i) => {
         items.push({ idx: i + 2, label: `P.${String(i + 2).padStart(2, '0')}` });
       });
+      items.push({ idx: stampPages.length + 2, label: isZh ? '日本 47' : 'Japan 47' });
     } else {
       for (let i = 0; i < stampPages.length; i += 2) {
         const leftNum = String(i + 3).padStart(2, '0');
         const rightNum = String(i + 4).padStart(2, '0');
         items.push({ idx: 2 + i / 2, label: `P.${leftNum}–${rightNum}` });
       }
+      items.push({ idx: 2 + stampPages.length / 2, label: isZh ? '日本 47' : 'Japan 47' });
     }
     return items;
-  }, [stampPages, isMobile]);
+  }, [stampPages, isMobile, isZh]);
+
+  const japanAppendixIdx = navItems.length - 1;
 
   const maxPageIdx = navItems.length - 1;
   const safePageIdx = Math.min(pageIdx, maxPageIdx);
@@ -871,12 +927,138 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
     </div>
   );
 
+  // Render Archival Appendix Left Page: Japan 47 Prefectures Auto-Collector
+  const renderJapanPrefecturesPage = (pageNum: number, side: 'left' | 'single') => {
+    const visitedCount = japanCollection.visitedPrefCodes.size;
+    return (
+      <div
+        className={`passport-paper relative flex flex-col justify-between p-4 sm:p-6 min-h-[370px] sm:min-h-[455px] h-full text-stone-800 overflow-hidden select-none ${
+          side === 'left'
+            ? 'rounded-l-[12px] border-r border-stone-400/35 sm:pr-7'
+            : 'rounded-[14px]'
+        }`}
+      >
+        {renderPageSpineEffects(side)}
+
+        <div className="relative z-10 flex items-center justify-between text-[10px] font-mono tracking-[0.18em] text-stone-400 border-b border-stone-400/35 pb-2">
+          <span>JAPAN 47 ATLAS</span>
+          <span className="font-semibold text-[#9E2A2B] tabular-nums">
+            {visitedCount} / 47 {isZh ? '都道府縣' : 'PREF'}
+          </span>
+        </div>
+
+        <div className="relative z-10 flex-1 py-2.5 space-y-2 overflow-y-auto">
+          {JAPAN_REGION_META.map((reg) => {
+            const prefs = JAPAN_47_PREFECTURES.filter((p) => p.region === reg.key);
+            return (
+              <div key={reg.key} className="space-y-1">
+                <div className="text-[9px] font-mono tracking-[0.14em] uppercase text-stone-500">
+                  {isZh ? reg.labelZh : reg.labelEn}
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {prefs.map((pref) => {
+                    const lit = japanCollection.visitedPrefCodes.has(pref.code);
+                    const matchedTrips = japanCollection.prefTripMap.get(pref.code);
+                    return (
+                      <span
+                        key={pref.code}
+                        title={
+                          lit && matchedTrips?.length
+                            ? `${pref.nameZh} (${matchedTrips.join('、')})`
+                            : `${pref.nameZh} (${pref.nameEn})`
+                        }
+                        className={`px-1.5 py-0.5 rounded-[5px] text-[10px] leading-tight font-medium border transition ${
+                          lit
+                            ? 'bg-[#9E2A2B]/12 border-[#9E2A2B]/55 text-[#8A1F20] font-semibold'
+                            : 'bg-stone-200/55 border-stone-300/85 text-stone-500'
+                        }`}
+                      >
+                        {isZh ? pref.nameZh : pref.nameEn}
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="relative z-10 pt-2 border-t border-stone-400/30 flex items-center justify-between text-[10px] font-mono text-stone-400">
+          <span>{isZh ? '依行程地點與 GPS 自動點亮' : 'Auto-lit from trips & GPS'}</span>
+          <span>P.{String(pageNum).padStart(2, '0')}</span>
+        </div>
+      </div>
+    );
+  };
+
+  // Render Archival Appendix Right Page: Japan 100 Famous Castles Collector
+  const renderJapanCastlesPage = (pageNum: number, side: 'right' | 'single') => {
+    const castles = japanCollection.visitedCastles;
+    return (
+      <div
+        className={`passport-paper relative flex flex-col justify-between p-4 sm:p-6 min-h-[370px] sm:min-h-[455px] h-full text-stone-800 overflow-hidden select-none ${
+          side === 'right' ? 'rounded-r-[12px] sm:pl-7' : 'rounded-[14px]'
+        }`}
+      >
+        {renderPageSpineEffects(side)}
+
+        <div className="relative z-10 flex items-center justify-between text-[10px] font-mono tracking-[0.18em] text-stone-400 border-b border-stone-400/35 pb-2">
+          <span>100 FAMOUS CASTLES</span>
+          <span className="font-semibold text-[#1E3A5F] tabular-nums">
+            {castles.length} / 100 {isZh ? '百名城' : 'CASTLES'}
+          </span>
+        </div>
+
+        <div className="relative z-10 flex-1 py-3 flex flex-col">
+          {castles.length === 0 ? (
+            <div className="flex-1 flex flex-col items-center justify-center text-center px-4 space-y-1.5">
+              <div className="text-xs font-serif font-semibold text-stone-700">
+                {isZh ? '尚未收錄日本百名城' : 'No Famous Castles Collected Yet'}
+              </div>
+              <p className="text-[11px] text-stone-500 leading-relaxed max-w-[230px]">
+                {isZh
+                  ? '行程景點或回憶包含任一日本 100 名城（如姬路城、松本城、岡山城、備中松山城），將自動點亮登城印記。'
+                  : 'Add any Japan 100 Famous Castle to your trips or memories to light up your collector ledger.'}
+              </p>
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-1.5 content-start overflow-y-auto max-h-[350px] pr-0.5">
+              {castles.map((c) => (
+                <div
+                  key={c.no}
+                  className="px-2.5 py-1 rounded-md border border-[#1E3A5F]/40 bg-[#1E3A5F]/[0.07] text-[#1E3A5F] flex items-center gap-1.5"
+                >
+                  <span className="text-[9px] font-mono font-bold opacity-75">
+                    #{String(c.no).padStart(2, '0')}
+                  </span>
+                  <span className="text-[11px] font-semibold tracking-tight">{c.nameZh}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="relative z-10 pt-2 border-t border-stone-400/30 flex items-center justify-between text-[10px] font-mono text-stone-400">
+          <span>日本城郭協會 · 100 名城</span>
+          <span>P.{String(pageNum).padStart(2, '0')}</span>
+        </div>
+      </div>
+    );
+  };
+
   // Resolve Desktop Left + Right faces for any open spread index (>= 1)
   const getDesktopSpreadFaces = (spreadIndex: number, interactive: boolean) => {
     if (spreadIndex <= 1) {
       return {
         left: renderPrefaceLeftPage(interactive),
         right: renderBioDataPage(true),
+      };
+    }
+    if (spreadIndex === japanAppendixIdx) {
+      const baseNum = stampPages.length + 3;
+      return {
+        left: renderJapanPrefecturesPage(baseNum, 'left'),
+        right: renderJapanCastlesPage(baseNum + 1, 'right'),
       };
     }
     const stampSpread = spreadIndex - 2;
@@ -904,6 +1086,32 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
   const getMobilePageFace = (idx: number, interactive: boolean) => {
     if (idx <= 1) {
       return renderBioDataPage(false);
+    }
+    if (idx === japanAppendixIdx) {
+      return (
+        <div className="space-y-3">
+          {renderJapanPrefecturesPage(stampPages.length + 2, 'single')}
+          {japanCollection.visitedCastles.length > 0 && (
+            <div className="passport-paper relative rounded-[14px] p-4 text-stone-800 border border-stone-400/35 space-y-2 overflow-hidden">
+              {renderPageSpineEffects('single')}
+              <div className="relative z-10 flex items-center justify-between text-[10px] font-mono text-[#1E3A5F] font-semibold pb-1.5 border-b border-stone-400/30">
+                <span>{isZh ? '日本百名城' : '100 FAMOUS CASTLES'}</span>
+                <span className="tabular-nums">{japanCollection.visitedCastles.length} / 100</span>
+              </div>
+              <div className="relative z-10 flex flex-wrap gap-1.5">
+                {japanCollection.visitedCastles.map((c) => (
+                  <span
+                    key={c.no}
+                    className="px-2 py-0.5 rounded border border-[#1E3A5F]/40 bg-[#1E3A5F]/[0.07] text-[#1E3A5F] text-[10px] font-semibold"
+                  >
+                    #{String(c.no).padStart(2, '0')} {c.nameZh}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      );
     }
     const stampIdx = idx - 2;
     return renderStampPage(
@@ -968,11 +1176,25 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
 
           <button
             type="button"
+            disabled={isExportingPng}
+            onClick={handleExportSpreadPng}
+            className="min-h-[36px] px-3 py-1.5 rounded-xl border border-zinc-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-200 text-xs font-medium inline-flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
+          >
+            {isExportingPng ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-zinc-500" />
+            ) : (
+              <Download className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
+            )}
+            <span>{isZh ? '匯出圖檔' : 'PNG'}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setShowSettings(true)}
             className="min-h-[36px] px-3 py-1.5 rounded-xl border border-zinc-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-200 text-xs font-medium inline-flex items-center gap-1.5 transition cursor-pointer"
           >
             <SlidersHorizontal className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
-            <span>持照資訊</span>
+            <span>{isZh ? '持照資訊' : 'Holder'}</span>
           </button>
 
           <button
@@ -981,13 +1203,14 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
             className="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
           >
             <Stamp className="w-3.5 h-3.5" />
-            <span>手動補蓋</span>
+            <span>{isZh ? '手動補蓋' : 'Add Stamp'}</span>
           </button>
         </div>
       </div>
 
       {/* Physical Booklet Center Stage */}
       <div
+        ref={bookStageRef}
         className="flex flex-col items-center justify-center py-1 sm:py-2"
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}

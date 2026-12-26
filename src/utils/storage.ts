@@ -11,6 +11,7 @@ import {
 } from './indexedDb';
 import { extractInlineImagesToMediaRefs, hydrateTripMediaForExport } from './image';
 import { ensureUniqueDayItemIds } from './itineraryOps';
+import { loadPassportState } from './travelPassport';
 
 const STORAGE_KEY_TRIPS = 'hiyori_trips_data_v1';
 const LEGACY_STORAGE_KEY_TRIPS = 'wayfarer_trips_data_v1';
@@ -491,7 +492,13 @@ export async function exportTripToJSON(trip: Trip): Promise<void> {
 
 export async function exportAllTripsToJSON(trips: Trip[]): Promise<void> {
   const hydratedList = await Promise.all((trips || []).map((t) => hydrateTripMediaForExport(t)));
-  const blob = new Blob([JSON.stringify(hydratedList, null, 2)], {
+  const envelope = {
+    format: 'hiyori-backup-v2',
+    exportedAt: Date.now(),
+    trips: hydratedList,
+    passport: loadPassportState(),
+  };
+  const blob = new Blob([JSON.stringify(envelope, null, 2)], {
     type: 'application/json;charset=utf-8',
   });
   triggerBlobDownload(blob, `日和手帳_所有旅遊行程完整備份_${getTodayLocal()}.json`);

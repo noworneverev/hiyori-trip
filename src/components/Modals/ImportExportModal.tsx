@@ -8,6 +8,8 @@ import {
   exportTripToMarkdown,
   exportTripToCSV,
 } from '../../utils/storage';
+import { exportTripToGPX, exportTripToICS } from '../../utils/tripExporters';
+import { loadPassportState, mergePassportStates, PassportState, savePassportState } from '../../utils/travelPassport';
 import { universalParseItinerary, checkAiAvailability, AiBackendMode } from '../../utils/aiClient';
 import { extractInlineImagesToMediaRefs, rebindTripMediaIds } from '../../utils/image';
 import {
@@ -67,6 +69,7 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
   const [tripTitleInput, setTripTitleInput] = useState('');
   const [parsedPreviewTrip, setParsedPreviewTrip] = useState<Trip | null>(null);
   const [parsedMultiTrips, setParsedMultiTrips] = useState<Trip[] | null>(null);
+  const [pendingPassportBackup, setPendingPassportBackup] = useState<Partial<PassportState> | null>(null);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
   const [isConfirmingImport, setIsConfirmingImport] = useState(false);
   const [parseSource, setParseSource] = useState<'server_ai' | 'local_fallback' | null>(null);
@@ -121,9 +124,21 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
         const content = event.target?.result as string;
         if (fileName.endsWith('.json')) {
           const rawParsed = JSON.parse(content);
-          if (Array.isArray(rawParsed)) {
-            const validList = rawParsed.filter(
-              (item) => item && typeof item.title === 'string' && Array.isArray(item.days)
+          // Support both v2 envelope `{ format: 'hiyori-backup-v2', trips, passport }` and legacy `Trip[]` / single `Trip`
+          const envelopeTrips =
+            rawParsed && !Array.isArray(rawParsed) && Array.isArray(rawParsed.trips)
+              ? rawParsed.trips
+              : null;
+          const envelopePassport =
+            rawParsed && !Array.isArray(rawParsed) && rawParsed.passport && typeof rawParsed.passport === 'object'
+              ? (rawParsed.passport as Partial<PassportState>)
+              : null;
+          setPendingPassportBackup(envelopePassport);
+
+          const candidateList = Array.isArray(rawParsed) ? rawParsed : envelopeTrips;
+          if (candidateList) {
+            const validList = candidateList.filter(
+              (item: any) => item && typeof item.title === 'string' && Array.isArray(item.days)
             );
             if (validList.length === 0) {
               throw new Error('JSON 陣列中找不到有效的行程結構');
@@ -135,7 +150,7 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
               // Full multi-trip database backup round-trip support!
               setParseSource(null);
               setParsedPreviewTrip(null);
-              setParsedMultiTrips(validList.map((item, idx) => normalizeImportedTrip(item, idx)));
+              setParsedMultiTrips(validList.map((item: any, idx: number) => normalizeImportedTrip(item, idx)));
             }
           } else if (rawParsed && typeof rawParsed.title === 'string' && Array.isArray(rawParsed.days)) {
             // Defer IDB media extraction until user actually clicks Confirm Import (prevents IDB media leaks on cancel)
@@ -262,6 +277,10 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
           });
           await onImportTrip(rebound);
         }
+        if (pendingPassportBackup) {
+          savePassportState(mergePassportStates(loadPassportState(), pendingPassportBackup));
+          setPendingPassportBackup(null);
+        }
         onClose();
       } catch (err: any) {
         setErrorMessage(`批次還原失敗: ${err?.message || '未知錯誤'}`);
@@ -282,6 +301,10 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
           skipMediaIds,
         });
         await onImportTrip(rebound);
+        if (pendingPassportBackup) {
+          savePassportState(mergePassportStates(loadPassportState(), pendingPassportBackup));
+          setPendingPassportBackup(null);
+        }
         onClose();
       } catch (err: any) {
         setErrorMessage(`匯入失敗: ${err?.message || '未知錯誤'}`);
@@ -788,17 +811,53 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
                     {isExporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <HardDrive className="w-4 h-4" />}
                   </div>
                 }
-                label="備份全部旅程 (.JSON)"
-                subtitle={`打包全部 ${allTrips.length} 趟旅程`}
+                label={isZh ? '備份全部旅程與護照 (.JSON)' : 'Backup All Trips & Passport (.JSON)'}
+                subtitle={
+                  isZh
+                    ? `打包全部 ${allTrips.length} 趟旅程與旅行護照印章`
+                    : `All ${allTrips.length} trips + Travel Passport stamps`
+                }
                 trailing={<ChevronRight className="w-4 h-4 text-slate-400" />}
               />
             </IosInsetGroup>
 
-            <IosInsetGroup header="進階格式（選用）">
+            <IosInsetGroup header={isZh ? '跨工具匯出（行事曆 / 地圖 / 試算表）' : 'Export to Calendar, Maps & Docs'}>
+              <IosRow
+                onClick={() => exportTripToICS(currentTrip)}
+                icon={
+                  <div className="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 flex items-center justify-center">
+                    <Calendar className="w-4 h-4" />
+                  </div>
+                }
+                label={isZh ? '匯出行事曆 (.ICS)' : 'Export Calendar (.ICS)'}
+                subtitle={
+                  isZh
+                    ? '匯入 Apple 行事曆或 Google Calendar（含當地時區與訂位代號）'
+                    : 'Import into Apple or Google Calendar with local timezone'
+                }
+                trailing={<ChevronRight className="w-4 h-4 text-slate-400" />}
+              />
+
+              <IosRow
+                onClick={() => exportTripToGPX(currentTrip)}
+                icon={
+                  <div className="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 flex items-center justify-center">
+                    <MapPin className="w-4 h-4" />
+                  </div>
+                }
+                label={isZh ? '匯出路線軌跡 (.GPX)' : 'Export GPS Track (.GPX)'}
+                subtitle={
+                  isZh
+                    ? '匯入 Google 我的地圖、Organic Maps 或離線導航 App'
+                    : 'Open in Google My Maps, Organic Maps, or GPS apps'
+                }
+                trailing={<ChevronRight className="w-4 h-4 text-slate-400" />}
+              />
+
               <IosDisclosureRow
                 icon={<FileText className="w-4 h-4 text-slate-500 dark:text-slate-400" />}
-                label="CSV 表格與 Markdown 筆記"
-                value="2 種格式"
+                label={isZh ? 'CSV 表格與 Markdown 筆記' : 'CSV Spreadsheet & Markdown'}
+                value={isZh ? '2 種格式' : '2 formats'}
                 expanded={showAdvancedExportFormats}
                 onToggle={() => setShowAdvancedExportFormats((v) => !v)}
               >
@@ -810,8 +869,8 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
                         <Table className="w-4 h-4" />
                       </div>
                     }
-                    label="匯出 CSV"
-                    subtitle="適用 Excel 與 Google 試算表"
+                    label={isZh ? '匯出 CSV' : 'Export CSV'}
+                    subtitle={isZh ? '適用 Excel 與 Google 試算表' : 'For Excel & Google Sheets'}
                     trailing={<ChevronRight className="w-4 h-4 text-slate-400" />}
                   />
                   <IosRow
@@ -821,8 +880,8 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
                         <FileText className="w-4 h-4" />
                       </div>
                     }
-                    label="匯出 Markdown"
-                    subtitle="適用 Notion、Obsidian 或純文字備存"
+                    label={isZh ? '匯出 Markdown' : 'Export Markdown'}
+                    subtitle={isZh ? '適用 Notion、Obsidian 或純文字備存' : 'For Notion, Obsidian or plain text'}
                     trailing={<ChevronRight className="w-4 h-4 text-slate-400" />}
                   />
                 </div>

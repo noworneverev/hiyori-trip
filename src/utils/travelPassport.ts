@@ -317,13 +317,79 @@ export function loadPassportState(): PassportState {
   }
 }
 
-export function savePassportState(state: PassportState): void {
+export function savePassportState(
+  state: PassportState,
+  options?: { silent?: boolean }
+): void {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(PASSPORT_STORAGE_KEY, JSON.stringify(state));
+    if (!options?.silent) {
+      window.dispatchEvent(new CustomEvent('hiyori_passport_changed', { detail: state }));
+    }
   } catch {
     // Ignore storage quota errors silently
   }
+}
+
+/**
+ * Merges local and cloud/imported PassportState safely without losing manual stamps or overrides.
+ */
+export function mergePassportStates(
+  local: PassportState,
+  incoming: Partial<PassportState> | null | undefined
+): PassportState {
+  if (!incoming || typeof incoming !== 'object') return local;
+  const coverTheme: PassportCoverTheme =
+    incoming.coverTheme && incoming.coverTheme in PASSPORT_COVER_THEMES
+      ? incoming.coverTheme
+      : local.coverTheme;
+
+  const manualById = new Map<string, ManualPassportStamp>();
+  (local.manualStamps || []).forEach((m) => {
+    if (m?.id) manualById.set(m.id, m);
+  });
+  (Array.isArray(incoming.manualStamps) ? incoming.manualStamps : []).forEach((m) => {
+    if (m?.id) {
+      const prev = manualById.get(m.id);
+      if (!prev || (m.stampedAt || 0) >= (prev.stampedAt || 0)) {
+        manualById.set(m.id, m);
+      }
+    }
+  });
+
+  const mergedStamped: Record<string, number> = {
+    ...(local.stampedTripIds || {}),
+    ...(incoming.stampedTripIds || {}),
+  };
+  const mergedUnstamped: Record<string, boolean> = {
+    ...(local.unstampedTripIds || {}),
+    ...(incoming.unstampedTripIds || {}),
+  };
+  // Explicit stamp timestamp wins if present on either side while respecting newer override
+  Object.keys(mergedStamped).forEach((id) => {
+    if (incoming.unstampedTripIds?.[id] && !local.stampedTripIds?.[id]) {
+      delete mergedStamped[id];
+    }
+  });
+
+  return {
+    coverTheme,
+    holderName: (incoming.holderName || '').trim() || local.holderName,
+    holderMotto: (incoming.holderMotto || '').trim() || local.holderMotto,
+    nationalityCode:
+      typeof incoming.nationalityCode === 'string' && incoming.nationalityCode.length === 3
+        ? incoming.nationalityCode.toUpperCase()
+        : local.nationalityCode,
+    passportNo: (incoming.passportNo || '').trim().toUpperCase() || local.passportNo,
+    stampedTripIds: mergedStamped,
+    unstampedTripIds: mergedUnstamped,
+    tripStampOverrides: {
+      ...(local.tripStampOverrides || {}),
+      ...(incoming.tripStampOverrides || {}),
+    },
+    manualStamps: Array.from(manualById.values()),
+  };
 }
 
 export function formatStampDateEnglish(dateStr: string): string {

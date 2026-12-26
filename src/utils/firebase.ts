@@ -45,6 +45,7 @@ import {
 } from './indexedDb';
 import { clampDayNumber } from './tripSanitizer';
 import { CloudImageHostConfig, CloudImageProvider } from './cloudImageHost';
+import type { PassportCoverTheme, PassportState } from './travelPassport';
 import {
   MEDIA_PREFIX,
   extractInlineImagesToMediaRefs,
@@ -866,6 +867,81 @@ export async function saveUserImageHostSettings(
     return true;
   } catch (err) {
     console.warn('[Firestore] saveUserImageHostSettings warning:', err);
+    return false;
+  }
+}
+
+// 6.6 Private User Travel Passport Settings (Gracefully falls back to localStorage if rules aren't deployed yet)
+export async function fetchUserPassportSettings(
+  userId: string
+): Promise<Partial<PassportState> | null> {
+  if (!userId) return null;
+  const path = `users/${userId}/settings/passport`;
+  const docRef = doc(db, path);
+  try {
+    const snap =
+      typeof navigator === 'undefined' || navigator.onLine !== false
+        ? await getDocFromServer(docRef).catch(() => getDoc(docRef))
+        : await getDoc(docRef);
+    if (!snap.exists()) return null;
+    const data = snap.data();
+    const validThemes: PassportCoverTheme[] = ['obsidian', 'forest', 'burgundy', 'navy'];
+    const coverTheme: PassportCoverTheme = validThemes.includes(data?.coverTheme)
+      ? data.coverTheme
+      : 'obsidian';
+    return {
+      coverTheme,
+      holderName: typeof data?.holderName === 'string' ? data.holderName : '',
+      holderMotto: typeof data?.holderMotto === 'string' ? data.holderMotto : '日和旅途',
+      nationalityCode:
+        typeof data?.nationalityCode === 'string' && data.nationalityCode.length === 3
+          ? data.nationalityCode.toUpperCase()
+          : 'TWN',
+      passportNo: typeof data?.passportNo === 'string' ? data.passportNo : '',
+      stampedTripIds:
+        data?.stampedTripIds && typeof data.stampedTripIds === 'object' ? data.stampedTripIds : {},
+      unstampedTripIds:
+        data?.unstampedTripIds && typeof data.unstampedTripIds === 'object'
+          ? data.unstampedTripIds
+          : {},
+      tripStampOverrides:
+        data?.tripStampOverrides && typeof data.tripStampOverrides === 'object'
+          ? data.tripStampOverrides
+          : {},
+      manualStamps: Array.isArray(data?.manualStamps) ? data.manualStamps : [],
+    };
+  } catch (err) {
+    console.warn('[Firestore] fetchUserPassportSettings skipped:', err);
+    return null;
+  }
+}
+
+export async function saveUserPassportSettings(
+  userId: string,
+  state: PassportState
+): Promise<boolean> {
+  if (!userId) return false;
+  const path = `users/${userId}/settings/passport`;
+  try {
+    await setDoc(
+      doc(db, path),
+      sanitizeForFirestore({
+        ownerId: userId,
+        coverTheme: state.coverTheme,
+        holderName: state.holderName.slice(0, 120),
+        holderMotto: state.holderMotto.slice(0, 160),
+        nationalityCode: state.nationalityCode.slice(0, 8),
+        passportNo: state.passportNo.slice(0, 32),
+        stampedTripIds: state.stampedTripIds || {},
+        unstampedTripIds: state.unstampedTripIds || {},
+        tripStampOverrides: state.tripStampOverrides || {},
+        manualStamps: (state.manualStamps || []).slice(0, 200),
+        updatedAt: Date.now(),
+      })
+    );
+    return true;
+  } catch (err) {
+    console.warn('[Firestore] saveUserPassportSettings skipped (redeploy firestore.rules to enable):', err);
     return false;
   }
 }

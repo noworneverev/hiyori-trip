@@ -29,7 +29,8 @@ import {
   geocodeCity,
   getWeatherDescription,
 } from '../../utils/weather';
-import { detectTripCurrency, formatCurrencyAmount } from '../../utils/currency';
+import { convertAmount, detectTripCurrency, formatCurrencyAmount } from '../../utils/currency';
+import { getExpenseAmountOnDate } from '../../utils/expenseAmortization';
 import { copyTextToClipboard } from '../../utils/clipboard';
 import { generateQrSvgPath } from '../../utils/qrCode';
 import { triggerHaptic } from '../../utils/pwaUpdater';
@@ -39,6 +40,7 @@ import {
   SpotMoveSource,
 } from '../../utils/itineraryOps';
 import { PullSpotSheet } from '../Modals/PullSpotSheet';
+import { OfflinePackModal } from '../Modals/OfflinePackModal';
 import { isPlaceholderBookingCode } from '../Vault/BookingVaultView';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { useModalLayer } from '../../hooks/useModalHistory';
@@ -52,6 +54,7 @@ import {
   Circle,
   Bookmark,
   Bus,
+  HardDriveDownload,
   CloudSun,
   Sun,
   Cloud,
@@ -292,6 +295,7 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
 
   // Spontaneous Schedule Adjustment Sheet (Pull from other days / wishlist)
   const [showPullSheet, setShowPullSheet] = useState(false);
+  const [showOfflinePack, setShowOfflinePack] = useState(false);
 
   useEffect(() => {
     setIsEditingFocus(false);
@@ -315,6 +319,39 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
   const destTodayStr = destTzInfo.tz ? getTodayInTimezone(destTzInfo.tz) : destNow.dateKey;
   const activeDayDateKey = normalizeDateKey(activeDay.date) || destTodayStr;
   const isViewingToday = activeDayDateKey === destTodayStr;
+
+  // Daily Budget Pacing Intelligence (when budgetTotal > 0)
+  const dailyBudgetPacing = useMemo(() => {
+    const budgetTotal = Number(trip.budgetTotal) || 0;
+    if (budgetTotal <= 0) return null;
+    const baseCur = trip.currency || detectTripCurrency(trip);
+    let totalSpent = 0;
+    let activeDaySpent = 0;
+    (trip.expenses || []).forEach((exp) => {
+      const amt = Number(exp.amount) || 0;
+      if (amt <= 0) return;
+      const converted = convertAmount(
+        amt,
+        exp.currency || baseCur,
+        baseCur,
+        trip.customExchangeRates
+      );
+      totalSpent += converted;
+      activeDaySpent += getExpenseAmountOnDate(exp, activeDayDateKey, converted);
+    });
+    const totalDays = Math.max(1, (trip.days || []).length);
+    const remainingDays = Math.max(1, totalDays - Math.max(0, activeDay.dayNumber - 1));
+    const remainingBudget = budgetTotal - totalSpent;
+    const remainingDailyAvg = remainingBudget / remainingDays;
+    const plannedDailyAvg = budgetTotal / totalDays;
+    return {
+      baseCur,
+      activeDaySpent,
+      remainingBudget,
+      remainingDailyAvg,
+      isOverPace: remainingBudget < 0 || activeDaySpent > plannedDailyAvg * 1.15,
+    };
+  }, [trip.budgetTotal, trip.currency, trip.expenses, trip.customExchangeRates, trip.days, activeDayDateKey, activeDay.dayNumber]);
 
   // Pre-Trip Readiness Intelligence (shown before departure day!)
   const preTripReadiness = useMemo(() => {
@@ -796,15 +833,69 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
           />
         </div>
 
-        {/* Quiet Destination Clock */}
-        <div
-          className="flex items-center gap-1.5 pl-1 text-xs font-mono tabular-nums text-zinc-500 dark:text-zinc-400 shrink-0"
-          title={destTzInfo.label}
-        >
-          <Clock className="w-3.5 h-3.5 text-zinc-400 dark:text-zinc-500" />
-          <span className="font-semibold text-zinc-900 dark:text-zinc-100">{destClock}</span>
+        {/* Quiet Destination Clock + Pre-flight Offline Pack Trigger */}
+        <div className="flex items-center gap-2 pl-1 shrink-0">
+          <button
+            type="button"
+            onClick={() => setShowOfflinePack(true)}
+            className="min-h-[30px] px-2 py-1 rounded-lg border border-zinc-200/85 dark:border-zinc-800 bg-white dark:bg-zinc-900/80 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-[11px] font-medium text-zinc-600 dark:text-zinc-300 inline-flex items-center gap-1 transition cursor-pointer"
+            title={isZh ? '登機前離線打包（更新匯率、氣象與憑證快取）' : 'Pre-flight offline pack'}
+          >
+            <HardDriveDownload className="w-3 h-3 text-zinc-400 dark:text-zinc-500" />
+            <span className="hidden sm:inline">{isZh ? '離線打包' : 'Offline Pack'}</span>
+          </button>
+
+          <div
+            className="flex items-center gap-1.5 text-xs font-mono tabular-nums text-zinc-500 dark:text-zinc-400"
+            title={destTzInfo.label}
+          >
+            <Clock className="w-3.5 h-3.5 text-zinc-400 dark:text-zinc-500" />
+            <span className="font-semibold text-zinc-900 dark:text-zinc-100">{destClock}</span>
+          </div>
         </div>
       </div>
+
+      {/* 1.4 Quiet Daily Budget Pacing Line (Shown only when trip has a budget set) */}
+      {dailyBudgetPacing && (
+        <div className="pb-2.5 border-b border-zinc-100 dark:border-zinc-800/80 flex items-center justify-between gap-2 flex-wrap text-xs font-mono tabular-nums">
+          <span className="text-zinc-500 dark:text-zinc-400">
+            <span className="font-sans mr-1.5">{isZh ? '當日花費' : 'Day spend'}</span>
+            <strong className="text-zinc-900 dark:text-zinc-100">
+              {formatCurrencyAmount(Math.round(dailyBudgetPacing.activeDaySpent), dailyBudgetPacing.baseCur)}
+            </strong>
+          </span>
+          <span
+            className={
+              dailyBudgetPacing.isOverPace
+                ? 'text-amber-700 dark:text-amber-400 font-medium'
+                : 'text-zinc-500 dark:text-zinc-400'
+            }
+          >
+            <span className="font-sans mr-1">
+              {dailyBudgetPacing.remainingBudget < 0
+                ? isZh
+                  ? '已超支'
+                  : 'Over budget'
+                : isZh
+                  ? '剩餘日均'
+                  : 'Daily left'}
+            </span>
+            <strong>
+              {formatCurrencyAmount(
+                Math.round(
+                  dailyBudgetPacing.remainingBudget < 0
+                    ? Math.abs(dailyBudgetPacing.remainingBudget)
+                    : dailyBudgetPacing.remainingDailyAvg
+                ),
+                dailyBudgetPacing.baseCur
+              )}
+            </strong>
+            {dailyBudgetPacing.remainingBudget >= 0 && (
+              <span className="font-sans text-[11px] opacity-75">{isZh ? '/天' : '/d'}</span>
+            )}
+          </span>
+        </div>
+      )}
 
       {/* 1.5 Quiet Pre-Trip Readiness Line (Before Departure Date) */}
       {preTripReadiness && (
@@ -1762,6 +1853,16 @@ export const LiveCompanionTab: React.FC<LiveCompanionTabProps> = ({
           />
         );
       })()}
+
+      {/* Pre-flight Offline Pack Readiness Modal */}
+      {showOfflinePack && (
+        <OfflinePackModal
+          trip={trip}
+          lang={lang}
+          onNavigateToPrep={onNavigateToPrep}
+          onClose={() => setShowOfflinePack(false)}
+        />
+      )}
 
       {/* Fullscreen Booking Counter Card (Code + QR + Screenshots) */}
       {counterBooking && (
