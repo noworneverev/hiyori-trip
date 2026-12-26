@@ -71,6 +71,20 @@ describe('tripSanitizer', () => {
           imageUrl: 'https://res.cloudinary.com/demo/image/upload/v1/ok.jpg',
           caption: '晴空塔夕陽',
         },
+        {
+          imageUrl: 'data:image/jpeg;base64,BBBB',
+          caption: '岡山城百名城章',
+          kind: 'stamp',
+          stampCategory: 'castle',
+          stampBlend: 'ink',
+        },
+        {
+          imageUrl: 'data:image/jpeg;base64,CCCC',
+          caption: '無效類型',
+          kind: 'malicious',
+          stampCategory: 'evil',
+          stampBlend: 'hack',
+        },
       ],
     };
 
@@ -102,7 +116,13 @@ describe('tripSanitizer', () => {
     expect(clean.bookings?.[0].url).toBeUndefined();
     expect(clean.bookings?.[0].voucherImages).toEqual(['data:image/jpeg;base64,AAAA']);
 
-    expect(clean.memories).toHaveLength(1);
+    expect(clean.memories).toHaveLength(3);
     expect(clean.memories?.[0].caption).toBe('晴空塔夕陽');
+    expect(clean.memories?.[1].kind).toBe('stamp');
+    expect(clean.memories?.[1].stampCategory).toBe('castle');
+    expect(clean.memories?.[1].stampBlend).toBe('ink');
+    expect(clean.memories?.[2].kind).toBeUndefined();
+    expect(clean.memories?.[2].stampCategory).toBeUndefined();
+    expect(clean.memories?.[2].stampBlend).toBeUndefined();
   });
 });

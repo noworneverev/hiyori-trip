@@ -23,10 +23,15 @@ import {
   savePassportState,
 } from '../../utils/travelPassport';
 import {
+  collectPhysicalStamps,
+  CollectedPhysicalStamp,
   computeJapanCollection,
   JAPAN_47_PREFECTURES,
   JAPAN_REGION_META,
+  STAMP_CATEGORY_META,
 } from '../../utils/japanCollector';
+import { getPhotoWallSrc } from '../../utils/cloudImageHost';
+import { MediaImage } from '../UI/MediaImage';
 import { PassportStampSvg } from './PassportStampSvg';
 import {
   IosInsetGroup,
@@ -82,6 +87,7 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
   const [bookTransition, setBookTransition] = useState<'open' | 'close' | null>(null);
   const [justStampedId, setJustStampedId] = useState<string | null>(null);
   const [inspectStampId, setInspectStampId] = useState<string | null>(null);
+  const [inspectPhysicalStamp, setInspectPhysicalStamp] = useState<CollectedPhysicalStamp | null>(null);
   const [showAddStamp, setShowAddStamp] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [isExportingPng, setIsExportingPng] = useState(false);
@@ -96,6 +102,8 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
     window.addEventListener('hiyori_passport_changed', syncLocal);
     return () => window.removeEventListener('hiyori_passport_changed', syncLocal);
   }, []);
+
+  const physicalStamps = useMemo(() => collectPhysicalStamps(trips), [trips]);
 
   const japanCollection = useMemo(
     () => computeJapanCollection(trips, passportState.manualStamps),
@@ -228,6 +236,25 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
     return pages;
   }, [allStamps, isMobile]);
 
+  // Split physical commemorative stamps into 4-slot archival pages (min 1 mobile / 2 desktop)
+  const physicalStampPages = useMemo<CollectedPhysicalStamp[][]>(() => {
+    const pages: CollectedPhysicalStamp[][] = [];
+    for (let i = 0; i < physicalStamps.length; i += STAMPS_PER_PAGE) {
+      pages.push(physicalStamps.slice(i, i + STAMPS_PER_PAGE));
+    }
+    if (pages.length === 0) {
+      pages.push([]);
+    }
+    if (!isMobile && pages.length % 2 !== 0) {
+      pages.push([]);
+    }
+    return pages;
+  }, [physicalStamps, isMobile]);
+
+  const visaNavCount = isMobile ? stampPages.length : stampPages.length / 2;
+  const physicalNavStartIdx = 2 + visaNavCount;
+  const physicalNavCount = isMobile ? physicalStampPages.length : physicalStampPages.length / 2;
+
   const navItems = useMemo(() => {
     const items: Array<{ idx: number; label: string }> = [
       { idx: 0, label: isZh ? '封面' : 'Cover' },
@@ -237,17 +264,40 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
       stampPages.forEach((_, i) => {
         items.push({ idx: i + 2, label: `P.${String(i + 2).padStart(2, '0')}` });
       });
-      items.push({ idx: stampPages.length + 2, label: isZh ? '日本 47' : 'Japan 47' });
+      physicalStampPages.forEach((_, i) => {
+        const label =
+          physicalStampPages.length > 1
+            ? isZh
+              ? `實拍章 ${i + 1}`
+              : `Stamps ${i + 1}`
+            : isZh
+              ? '實拍章'
+              : 'Stamps';
+        items.push({ idx: physicalNavStartIdx + i, label });
+      });
+      items.push({ idx: physicalNavStartIdx + physicalNavCount, label: isZh ? '日本 47' : 'Japan 47' });
     } else {
       for (let i = 0; i < stampPages.length; i += 2) {
         const leftNum = String(i + 3).padStart(2, '0');
         const rightNum = String(i + 4).padStart(2, '0');
         items.push({ idx: 2 + i / 2, label: `P.${leftNum}–${rightNum}` });
       }
-      items.push({ idx: 2 + stampPages.length / 2, label: isZh ? '日本 47' : 'Japan 47' });
+      for (let i = 0; i < physicalStampPages.length; i += 2) {
+        const spreadNo = i / 2 + 1;
+        const label =
+          physicalNavCount > 1
+            ? isZh
+              ? `實拍章 ${spreadNo}`
+              : `Stamps ${spreadNo}`
+            : isZh
+              ? '實拍章'
+              : 'Stamps';
+        items.push({ idx: physicalNavStartIdx + i / 2, label });
+      }
+      items.push({ idx: physicalNavStartIdx + physicalNavCount, label: isZh ? '日本 47' : 'Japan 47' });
     }
     return items;
-  }, [stampPages, isMobile, isZh]);
+  }, [stampPages, physicalStampPages, physicalNavStartIdx, physicalNavCount, isMobile, isZh]);
 
   const japanAppendixIdx = navItems.length - 1;
 
@@ -345,7 +395,7 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
   // Keyboard arrow flipping when no sub-modal is open
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (showAddStamp || showSettings || inspectStampId) return;
+      if (showAddStamp || showSettings || inspectStampId || inspectPhysicalStamp) return;
       const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase();
       if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
       if (e.key === 'ArrowRight') {
@@ -358,7 +408,7 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [displayedPageIdx, navigateToPage, showAddStamp, showSettings, inspectStampId]);
+  }, [displayedPageIdx, navigateToPage, showAddStamp, showSettings, inspectStampId, inspectPhysicalStamp]);
 
   useEffect(() => {
     if (!justStampedId) return;
@@ -927,6 +977,115 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
     </div>
   );
 
+  // Render Physical Collected Commemorative Stamps Page (4 real stamps per archival paper page)
+  const renderPhysicalStampsPage = (
+    items: CollectedPhysicalStamp[],
+    pageNum: number,
+    side: 'left' | 'right' | 'single',
+    isFirstPhysicalPage: boolean,
+    interactive = true
+  ) => {
+    return (
+      <div
+        className={`passport-paper relative flex flex-col justify-between p-4 sm:p-6 min-h-[370px] sm:min-h-[455px] h-full text-stone-800 overflow-hidden select-none ${
+          side === 'left'
+            ? 'rounded-l-[12px] border-r border-stone-400/35 sm:pr-7'
+            : side === 'right'
+              ? 'rounded-r-[12px] sm:pl-7'
+              : 'rounded-[14px]'
+        }`}
+      >
+        {renderPageSpineEffects(side)}
+
+        <div className="relative z-10 flex items-center justify-between text-[10px] font-mono tracking-[0.18em] text-stone-400 border-b border-stone-400/35 pb-2">
+          <span>{isZh ? 'COLLECTED STAMPS · 實拍紀念章' : 'COLLECTED STAMPS'}</span>
+          <span className="font-semibold text-[#9E2A2B] tabular-nums">
+            {physicalStamps.length} {isZh ? '枚' : ''}
+          </span>
+        </div>
+
+        <div className="relative z-10 flex-1 py-3 flex flex-col justify-center">
+          {items.length === 0 ? (
+            <div className="flex-1 flex flex-col items-center justify-center text-center px-4 space-y-2">
+              <div className="w-11 h-11 rounded-full border border-dashed border-stone-400/70 flex items-center justify-center text-stone-400">
+                <Stamp className="w-4 h-4" />
+              </div>
+              <div className="text-xs font-serif font-semibold text-stone-700">
+                {isFirstPhysicalPage
+                  ? isZh
+                    ? '尚未收錄實體紀念章'
+                    : 'No Physical Stamps Yet'
+                  : isZh
+                    ? '留白集章頁'
+                    : 'Blank Stamp Page'}
+              </div>
+              <p className="text-[11px] text-stone-500 leading-relaxed max-w-[230px]">
+                {isFirstPhysicalPage
+                  ? isZh
+                    ? '在任一旅程的「回憶 → 紀念章」拍下車站章、百名城／續百名城章或御朱印，系統將自動壓印收錄於此。'
+                    : 'Add station stamps, Japan castle stamps, or Goshuin inside any trip’s Memories tab to print them here.'
+                  : isZh
+                    ? '繼續收集旅途中的車站與景點紀念章，這裡會自動填滿。'
+                    : 'Collect more physical stamps on your next journey to fill this page.'}
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-3 sm:gap-3.5 h-full content-start">
+              {items.map((ps, idx) => {
+                const catMeta = STAMP_CATEGORY_META[ps.stampCategory];
+                const isInk = ps.stampBlend !== 'original';
+                const subtleTilt = isInk ? ((idx % 2 === 0 ? -1 : 1) * (1.2 + (idx % 3) * 0.6)) : 0;
+                return (
+                  <button
+                    key={ps.id}
+                    type="button"
+                    disabled={!interactive}
+                    onClick={() => interactive && setInspectPhysicalStamp(ps)}
+                    className="group flex flex-col items-center text-center p-1.5 rounded-xl hover:bg-stone-900/[0.04] transition cursor-pointer disabled:pointer-events-none"
+                  >
+                    <div className="w-full aspect-square max-h-[126px] sm:max-h-[138px] flex items-center justify-center p-1 overflow-hidden">
+                      <MediaImage
+                        tripId={ps.tripId}
+                        ownerId={ps.ownerId}
+                        collabId={ps.collabId}
+                        src={getPhotoWallSrc(ps.imageUrl)}
+                        alt={ps.title}
+                        loading="lazy"
+                        style={{ transform: subtleTilt ? `rotate(${subtleTilt}deg)` : undefined }}
+                        className={`max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-105 ${
+                          isInk ? 'mix-blend-multiply' : 'rounded-md shadow-xs border border-stone-300/60'
+                        }`}
+                      />
+                    </div>
+                    <div className="mt-1 w-full space-y-0.5 px-0.5">
+                      <div className="text-[11px] font-semibold text-stone-800 truncate leading-tight">
+                        {ps.matchedCastle ? `#${ps.matchedCastle.no} ${ps.matchedCastle.nameZh}` : ps.title}
+                      </div>
+                      <div className="text-[9px] font-mono tabular-nums text-stone-500 flex items-center justify-center gap-1 truncate">
+                        <span>{isZh ? catMeta.shortZh : catMeta.labelEn}</span>
+                        {ps.date && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span>{formatDateSlash(ps.date)}</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        <div className="relative z-10 pt-2 border-t border-stone-400/30 flex items-center justify-between text-[10px] font-mono text-stone-400">
+          <span>{isZh ? '車站 · 名城 · 御朱印 · 景點' : 'STATION · CASTLE · GOSHUIN'}</span>
+          <span>P.{String(pageNum).padStart(2, '0')}</span>
+        </div>
+      </div>
+    );
+  };
+
   // Render Archival Appendix Left Page: Japan 47 Prefectures Auto-Collector
   const renderJapanPrefecturesPage = (pageNum: number, side: 'left' | 'single') => {
     const visitedCount = japanCollection.visitedPrefCodes.size;
@@ -991,9 +1150,50 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
     );
   };
 
-  // Render Archival Appendix Right Page: Japan 100 Famous Castles Collector
-  const renderJapanCastlesPage = (pageNum: number, side: 'right' | 'single') => {
-    const castles = japanCollection.visitedCastles;
+  // Render Archival Appendix Right Page: Japan 100 Famous Castles + Continued 100 Famous Castles Collector
+  const renderJapanCastlesPage = (pageNum: number, side: 'right' | 'single', interactive = true) => {
+    const castles100 = japanCollection.visitedCastles;
+    const castlesZoku = japanCollection.visitedZokuCastles;
+    const totalCollected = castles100.length + castlesZoku.length;
+    const renderCastleChip = (c: (typeof castles100)[number]) => {
+      const linkedStamp = japanCollection.castleStampMap.get(c.no);
+      const isZoku = c.series === 'zoku100';
+      const toneClass = isZoku
+        ? 'border-[#1F4D3F]/45 bg-[#1F4D3F]/[0.07] text-[#1F4D3F]'
+        : 'border-[#1E3A5F]/40 bg-[#1E3A5F]/[0.07] text-[#1E3A5F]';
+
+      if (linkedStamp && interactive) {
+        return (
+          <button
+            key={c.no}
+            type="button"
+            onClick={() => setInspectPhysicalStamp(linkedStamp)}
+            title={isZh ? `點擊查看實拍名城章：${c.nameZh}` : `View collected stamp: ${c.nameZh}`}
+            className={`px-2.5 py-1 rounded-md border ${toneClass} hover:ring-1 hover:ring-[#9E2A2B]/60 flex items-center gap-1.5 transition cursor-pointer`}
+          >
+            <span className="text-[9px] font-mono font-bold opacity-75">
+              #{String(c.no).padStart(2, '0')}
+            </span>
+            <span className="text-[11px] font-semibold tracking-tight">{c.nameZh}</span>
+            <Stamp className="w-2.5 h-2.5 text-[#9E2A2B] shrink-0" />
+          </button>
+        );
+      }
+
+      return (
+        <div
+          key={c.no}
+          className={`px-2.5 py-1 rounded-md border ${toneClass} flex items-center gap-1.5`}
+        >
+          <span className="text-[9px] font-mono font-bold opacity-75">
+            #{String(c.no).padStart(2, '0')}
+          </span>
+          <span className="text-[11px] font-semibold tracking-tight">{c.nameZh}</span>
+          {linkedStamp && <Stamp className="w-2.5 h-2.5 text-[#9E2A2B] shrink-0" />}
+        </div>
+      );
+    };
+
     return (
       <div
         className={`passport-paper relative flex flex-col justify-between p-4 sm:p-6 min-h-[370px] sm:min-h-[455px] h-full text-stone-800 overflow-hidden select-none ${
@@ -1002,44 +1202,66 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
       >
         {renderPageSpineEffects(side)}
 
-        <div className="relative z-10 flex items-center justify-between text-[10px] font-mono tracking-[0.18em] text-stone-400 border-b border-stone-400/35 pb-2">
-          <span>100 FAMOUS CASTLES</span>
-          <span className="font-semibold text-[#1E3A5F] tabular-nums">
-            {castles.length} / 100 {isZh ? '百名城' : 'CASTLES'}
+        <div className="relative z-10 flex items-center justify-between gap-2 text-[10px] font-mono tracking-[0.14em] text-stone-400 border-b border-stone-400/35 pb-2">
+          <span>JAPAN CASTLES</span>
+          <span className="font-semibold tabular-nums flex items-center gap-1.5">
+            <span className="text-[#1E3A5F]">
+              {isZh ? '百' : '100'} {castles100.length}/100
+            </span>
+            <span className="text-stone-400">·</span>
+            <span className="text-[#1F4D3F]">
+              {isZh ? '續' : 'Zoku'} {castlesZoku.length}/100
+            </span>
           </span>
         </div>
 
         <div className="relative z-10 flex-1 py-3 flex flex-col">
-          {castles.length === 0 ? (
+          {totalCollected === 0 ? (
             <div className="flex-1 flex flex-col items-center justify-center text-center px-4 space-y-1.5">
               <div className="text-xs font-serif font-semibold text-stone-700">
-                {isZh ? '尚未收錄日本百名城' : 'No Famous Castles Collected Yet'}
+                {isZh ? '尚未收錄日本百名城／續百名城' : 'No Famous Castles Collected Yet'}
               </div>
-              <p className="text-[11px] text-stone-500 leading-relaxed max-w-[230px]">
+              <p className="text-[11px] text-stone-500 leading-relaxed max-w-[240px]">
                 {isZh
-                  ? '行程景點或回憶包含任一日本 100 名城（如姬路城、松本城、岡山城、備中松山城），將自動點亮登城印記。'
-                  : 'Add any Japan 100 Famous Castle to your trips or memories to light up your collector ledger.'}
+                  ? '行程景點或回憶包含日本 100 名城（#01–100）或續 100 名城（#101–200，如備中高松城、小倉城），將自動點亮並連動你的實拍名城章。'
+                  : 'Add any Japan 100 or Continued 100 Famous Castle to light up your ledger and link your collected stamps.'}
               </p>
             </div>
           ) : (
-            <div className="flex flex-wrap gap-1.5 content-start overflow-y-auto max-h-[350px] pr-0.5">
-              {castles.map((c) => (
-                <div
-                  key={c.no}
-                  className="px-2.5 py-1 rounded-md border border-[#1E3A5F]/40 bg-[#1E3A5F]/[0.07] text-[#1E3A5F] flex items-center gap-1.5"
-                >
-                  <span className="text-[9px] font-mono font-bold opacity-75">
-                    #{String(c.no).padStart(2, '0')}
-                  </span>
-                  <span className="text-[11px] font-semibold tracking-tight">{c.nameZh}</span>
+            <div className="space-y-3 overflow-y-auto max-h-[350px] pr-0.5">
+              {castles100.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="text-[9px] font-mono tracking-[0.14em] text-[#1E3A5F]/80 uppercase">
+                    {isZh ? `日本百名城 (${castles100.length}/100)` : `TOP 100 CASTLES (${castles100.length}/100)`}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5 content-start">
+                    {castles100.map(renderCastleChip)}
+                  </div>
                 </div>
-              ))}
+              )}
+
+              {castlesZoku.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="text-[9px] font-mono tracking-[0.14em] text-[#1F4D3F]/85 uppercase">
+                    {isZh ? `續日本百名城 (${castlesZoku.length}/100)` : `CONTINUED 100 CASTLES (${castlesZoku.length}/100)`}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5 content-start">
+                    {castlesZoku.map(renderCastleChip)}
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>
 
         <div className="relative z-10 pt-2 border-t border-stone-400/30 flex items-center justify-between text-[10px] font-mono text-stone-400">
-          <span>日本城郭協會 · 100 名城</span>
+          <span>
+            {japanCollection.castleStampMap.size > 0
+              ? isZh
+                ? '帶紅章記號可點擊看實拍章'
+                : 'Tap stamped castle to inspect'
+              : '日本城郭協會 · 100＋續100 名城'}
+          </span>
           <span>P.{String(pageNum).padStart(2, '0')}</span>
         </div>
       </div>
@@ -1055,10 +1277,32 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
       };
     }
     if (spreadIndex === japanAppendixIdx) {
-      const baseNum = stampPages.length + 3;
+      const baseNum = stampPages.length + physicalStampPages.length + 3;
       return {
         left: renderJapanPrefecturesPage(baseNum, 'left'),
-        right: renderJapanCastlesPage(baseNum + 1, 'right'),
+        right: renderJapanCastlesPage(baseNum + 1, 'right', interactive),
+      };
+    }
+    if (spreadIndex >= physicalNavStartIdx && spreadIndex < japanAppendixIdx) {
+      const physSpread = spreadIndex - physicalNavStartIdx;
+      const leftIdx = physSpread * 2;
+      const rightIdx = physSpread * 2 + 1;
+      const baseNum = stampPages.length + 3;
+      return {
+        left: renderPhysicalStampsPage(
+          physicalStampPages[leftIdx] || [],
+          baseNum + leftIdx,
+          'left',
+          leftIdx === 0,
+          interactive
+        ),
+        right: renderPhysicalStampsPage(
+          physicalStampPages[rightIdx] || [],
+          baseNum + rightIdx,
+          'right',
+          false,
+          interactive
+        ),
       };
     }
     const stampSpread = spreadIndex - 2;
@@ -1088,29 +1332,92 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
       return renderBioDataPage(false);
     }
     if (idx === japanAppendixIdx) {
+      const castles100 = japanCollection.visitedCastles;
+      const castlesZoku = japanCollection.visitedZokuCastles;
+      const hasAnyCastle = castles100.length > 0 || castlesZoku.length > 0;
+      const pageBase = stampPages.length + physicalStampPages.length + 2;
       return (
         <div className="space-y-3">
-          {renderJapanPrefecturesPage(stampPages.length + 2, 'single')}
-          {japanCollection.visitedCastles.length > 0 && (
-            <div className="passport-paper relative rounded-[14px] p-4 text-stone-800 border border-stone-400/35 space-y-2 overflow-hidden">
+          {renderJapanPrefecturesPage(pageBase, 'single')}
+          {hasAnyCastle && (
+            <div className="passport-paper relative rounded-[14px] p-4 text-stone-800 border border-stone-400/35 space-y-2.5 overflow-hidden">
               {renderPageSpineEffects('single')}
-              <div className="relative z-10 flex items-center justify-between text-[10px] font-mono text-[#1E3A5F] font-semibold pb-1.5 border-b border-stone-400/30">
-                <span>{isZh ? '日本百名城' : '100 FAMOUS CASTLES'}</span>
-                <span className="tabular-nums">{japanCollection.visitedCastles.length} / 100</span>
+              <div className="relative z-10 flex items-center justify-between text-[10px] font-mono font-semibold pb-1.5 border-b border-stone-400/30">
+                <span className="text-stone-600">{isZh ? '日本名城登城錄' : 'JAPAN CASTLES'}</span>
+                <span className="tabular-nums flex items-center gap-1.5">
+                  <span className="text-[#1E3A5F]">百 {castles100.length}/100</span>
+                  <span className="text-stone-400">·</span>
+                  <span className="text-[#1F4D3F]">續 {castlesZoku.length}/100</span>
+                </span>
               </div>
-              <div className="relative z-10 flex flex-wrap gap-1.5">
-                {japanCollection.visitedCastles.map((c) => (
-                  <span
-                    key={c.no}
-                    className="px-2 py-0.5 rounded border border-[#1E3A5F]/40 bg-[#1E3A5F]/[0.07] text-[#1E3A5F] text-[10px] font-semibold"
-                  >
-                    #{String(c.no).padStart(2, '0')} {c.nameZh}
-                  </span>
-                ))}
-              </div>
+              {castles100.length > 0 && (
+                <div className="relative z-10 flex flex-wrap gap-1.5">
+                  {castles100.map((c) => {
+                    const linkedStamp = japanCollection.castleStampMap.get(c.no);
+                    return linkedStamp && interactive ? (
+                      <button
+                        key={c.no}
+                        type="button"
+                        onClick={() => setInspectPhysicalStamp(linkedStamp)}
+                        className="px-2 py-0.5 rounded border border-[#1E3A5F]/40 bg-[#1E3A5F]/[0.07] text-[#1E3A5F] text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <span>#{String(c.no).padStart(2, '0')} {c.nameZh}</span>
+                        <Stamp className="w-2.5 h-2.5 text-[#9E2A2B]" />
+                      </button>
+                    ) : (
+                      <span
+                        key={c.no}
+                        className="px-2 py-0.5 rounded border border-[#1E3A5F]/40 bg-[#1E3A5F]/[0.07] text-[#1E3A5F] text-[10px] font-semibold"
+                      >
+                        #{String(c.no).padStart(2, '0')} {c.nameZh}
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
+              {castlesZoku.length > 0 && (
+                <div className="relative z-10 space-y-1 pt-1 border-t border-stone-400/20">
+                  <div className="text-[9px] font-mono text-[#1F4D3F]/80">
+                    {isZh ? '續日本百名城' : 'CONTINUED 100'}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {castlesZoku.map((c) => {
+                      const linkedStamp = japanCollection.castleStampMap.get(c.no);
+                      return linkedStamp && interactive ? (
+                        <button
+                          key={c.no}
+                          type="button"
+                          onClick={() => setInspectPhysicalStamp(linkedStamp)}
+                          className="px-2 py-0.5 rounded border border-[#1F4D3F]/45 bg-[#1F4D3F]/[0.07] text-[#1F4D3F] text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <span>#{c.no} {c.nameZh}</span>
+                          <Stamp className="w-2.5 h-2.5 text-[#9E2A2B]" />
+                        </button>
+                      ) : (
+                        <span
+                          key={c.no}
+                          className="px-2 py-0.5 rounded border border-[#1F4D3F]/45 bg-[#1F4D3F]/[0.07] text-[#1F4D3F] text-[10px] font-semibold"
+                        >
+                          #{c.no} {c.nameZh}
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>
+      );
+    }
+    if (idx >= physicalNavStartIdx && idx < japanAppendixIdx) {
+      const physIdx = idx - physicalNavStartIdx;
+      return renderPhysicalStampsPage(
+        physicalStampPages[physIdx] || [],
+        stampPages.length + 2 + physIdx,
+        'single',
+        physIdx === 0,
+        interactive
       );
     }
     const stampIdx = idx - 2;
@@ -1138,6 +1445,7 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
             </h3>
             <p className="text-xs text-zinc-500 dark:text-zinc-400 font-mono tabular-nums">
               已蓋 {summaryStats.stampedCount} 枚
+              {physicalStamps.length > 0 ? ` · ${physicalStamps.length} 枚實拍章` : ''}
               {unstampedTripsCount > 0 ? ` · ${unstampedTripsCount} 趟待蓋章` : ''}
               {summaryStats.regionsCount > 0 ? ` · ${summaryStats.regionsCount} 個地區` : ''}
             </p>
@@ -1606,6 +1914,96 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
           <ChevronRight className="w-4 h-4" />
         </button>
       </div>
+
+      {/* ================= PHYSICAL COLLECTED STAMP INSPECTOR SHEET ================= */}
+      {inspectPhysicalStamp && (
+        <IosModalSheet
+          onClose={() => setInspectPhysicalStamp(null)}
+          variant="grouped"
+          maxWidthClass="sm:max-w-md"
+          zIndexClass="z-[94]"
+          ariaLabel={isZh ? '實拍紀念章詳情' : 'Collected Stamp Details'}
+        >
+          <IosNavBar
+            title={
+              inspectPhysicalStamp.matchedCastle
+                ? `#${inspectPhysicalStamp.matchedCastle.no} ${inspectPhysicalStamp.matchedCastle.nameZh}`
+                : inspectPhysicalStamp.title
+            }
+            subtitle={inspectPhysicalStamp.date ? formatDateSlash(inspectPhysicalStamp.date) : undefined}
+            leftLabel=""
+            rightLabel={isZh ? '完成' : 'Done'}
+            onRightClick={() => setInspectPhysicalStamp(null)}
+          />
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-4 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))]">
+            <div className="passport-paper rounded-2xl border border-stone-300/80 p-5 flex items-center justify-center">
+              <MediaImage
+                tripId={inspectPhysicalStamp.tripId}
+                ownerId={inspectPhysicalStamp.ownerId}
+                collabId={inspectPhysicalStamp.collabId}
+                src={getPhotoWallSrc(inspectPhysicalStamp.imageUrl)}
+                alt={inspectPhysicalStamp.title}
+                className={`max-h-[290px] max-w-full object-contain ${
+                  inspectPhysicalStamp.stampBlend !== 'original'
+                    ? 'mix-blend-multiply'
+                    : 'rounded-lg shadow-xs'
+                }`}
+              />
+            </div>
+
+            <IosInsetGroup>
+              <div className="px-4 py-3 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-semibold text-zinc-900 dark:text-white truncate">
+                    {inspectPhysicalStamp.title}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 text-[10px] font-mono shrink-0">
+                    {isZh
+                      ? STAMP_CATEGORY_META[inspectPhysicalStamp.stampCategory].labelZh
+                      : STAMP_CATEGORY_META[inspectPhysicalStamp.stampCategory].labelEn}
+                  </span>
+                </div>
+                {inspectPhysicalStamp.matchedCastle && (
+                  <div className="text-xs font-medium text-[#1E3A5F] dark:text-sky-300">
+                    {inspectPhysicalStamp.matchedCastle.series === 'zoku100'
+                      ? isZh
+                        ? `續日本 100 名城 · 第 ${inspectPhysicalStamp.matchedCastle.no} 號`
+                        : `Continued Japan 100 Famous Castles #${inspectPhysicalStamp.matchedCastle.no}`
+                      : isZh
+                        ? `日本 100 名城 · 第 ${inspectPhysicalStamp.matchedCastle.no} 號`
+                        : `Japan 100 Famous Castles #${inspectPhysicalStamp.matchedCastle.no}`}
+                  </div>
+                )}
+                <div className="text-xs text-zinc-500 dark:text-zinc-400 font-mono tabular-nums">
+                  {inspectPhysicalStamp.tripTitle}
+                  {inspectPhysicalStamp.date ? ` · ${formatDateSlash(inspectPhysicalStamp.date)}` : ''}
+                </div>
+                {inspectPhysicalStamp.caption &&
+                  inspectPhysicalStamp.caption !== inspectPhysicalStamp.title && (
+                    <p className="text-xs text-zinc-600 dark:text-zinc-300 pt-1 leading-relaxed">
+                      {inspectPhysicalStamp.caption}
+                    </p>
+                  )}
+              </div>
+            </IosInsetGroup>
+
+            <button
+              type="button"
+              onClick={() => {
+                const targetTripId = inspectPhysicalStamp.tripId;
+                const targetSpotId = inspectPhysicalStamp.spotId;
+                setInspectPhysicalStamp(null);
+                onSelectTrip(targetTripId, targetSpotId);
+                onCloseHub();
+              }}
+              className="w-full min-h-[44px] px-4 py-2 rounded-xl bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
+            >
+              <span>{isZh ? '前往該趟旅程回憶' : 'Open Trip Memories'}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </IosModalSheet>
+      )}
 
       {/* ================= STAMP INSPECTOR SHEET ================= */}
       {inspectedStamp && (

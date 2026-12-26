@@ -2,11 +2,22 @@ import React, { useState, useRef, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { useModalLayer, useHasActiveModalLayer } from '../../hooks/useModalHistory';
-import { Trip, TripMemoryItem, ItineraryItem } from '../../types/itinerary';
+import { Trip, TripMemoryItem, ItineraryItem, MemoryItemKind, StampBlendMode, StampCategory } from '../../types/itinerary';
 import { formatDateSlash, formatMonthDaySlash, getDayOfWeek } from '../../utils/date';
 import { Language } from '../../utils/i18n';
 import { preparePhotoWithExif } from '../../utils/exif';
 import { searchLocationOSM } from '../../utils/geo';
+import {
+  inferStampCategoryFromText,
+  matchCastleFromText,
+  STAMP_CATEGORY_META,
+} from '../../utils/japanCollector';
+import {
+  DEFAULT_INK_STAMP_OPTIONS,
+  ProcessedStampResult,
+  processStampImage,
+} from '../../utils/stampProcessor';
+import { StampLabModal } from './StampLabModal';
 import { canUploadImages, canSyncCloudMediaToFirestore } from '../../utils/userPermissions';
 import { isCloudinaryResUrl, sanitizeExternalUrl, sanitizeSafeImageDownloadUrl } from '../../utils/url';
 import {
@@ -96,6 +107,8 @@ import {
   MoreHorizontal,
   SlidersHorizontal,
   ArrowRight,
+  Stamp,
+  Crop,
 } from 'lucide-react';
 
 interface TripMemoriesViewProps {
@@ -144,6 +157,8 @@ const isLikelyDirectImageUrl = (url?: string): boolean => {
 export interface PendingMemoryUpload {
   id: string;
   compressedDataUrl: string;
+  /** Preserves uncropped original data URL so re-opening StampLabModal never double-crops */
+  originalSourceDataUrl?: string;
   takenDate: string;
   hasExifDate: boolean;
   lat?: number;
@@ -170,7 +185,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
   requireAuth,
 }) => {
   const isZh = lang === 'zh' || lang === 'zh-CN';
-  const [viewMode, setViewMode] = useState<'itinerary' | 'gallery' | 'polaroid'>(() =>
+  const [viewMode, setViewMode] = useState<'itinerary' | 'gallery' | 'stamps' | 'polaroid'>(() =>
     initialSpotId ? 'itinerary' : 'gallery'
   );
   const [showMoreMenu, setShowMoreMenu] = useState(false);
@@ -232,7 +247,15 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
   const [editDayNumber, setEditDayNumber] = useState<number | 'all'>('all');
   const [editDate, setEditDate] = useState('');
   const [editGoogleUrl, setEditGoogleUrl] = useState('');
+  const [editKind, setEditKind] = useState<MemoryItemKind>('photo');
+  const [editStampCategory, setEditStampCategory] = useState<StampCategory>('station');
+  const [editStampBlend, setEditStampBlend] = useState<StampBlendMode>('ink');
   const [editPicker, setEditPicker] = useState<'none' | 'trip' | 'spot' | 'day'>('none');
+  const [stampLabTarget, setStampLabTarget] = useState<
+    | { source: 'upload'; index: number; sourceUrl: string; titleHint?: string }
+    | { source: 'edit'; memory: TripMemoryItem; sourceUrl: string; titleHint?: string }
+    | null
+  >(null);
 
   // Editable trips available for multi-trip target selection & cross-trip photo moving
   const editableTrips = useMemo(() => {
@@ -484,6 +507,10 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
   const [customDate, setCustomDate] = useState<string>('');
   const [uploadCaption, setUploadCaption] = useState('');
   const [uploadGooglePhotosUrl, setUploadGooglePhotosUrl] = useState('');
+  const [uploadKind, setUploadKind] = useState<MemoryItemKind>('photo');
+  const [uploadStampCategory, setUploadStampCategory] = useState<StampCategory>('station');
+  const [uploadStampBlend, setUploadStampBlend] = useState<StampBlendMode>('ink');
+  const [uploadStampCategoryTouched, setUploadStampCategoryTouched] = useState(false);
   const [uploadImagePreviews, setUploadImagePreviews] = useState<PendingMemoryUpload[]>([]);
   const [uploadBatchProgress, setUploadBatchProgress] = useState<{ done: number; total: number } | null>(null);
   const [uploadLimitWarning, setUploadLimitWarning] = useState<string | null>(null);
@@ -520,6 +547,11 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
     setUploadSpotId('');
     setUploadTargetTripId(trip.id);
     setUploadGooglePhotosUrl('');
+    setUploadKind('photo');
+    setUploadStampCategory('station');
+    setUploadStampBlend('ink');
+    setUploadStampCategoryTouched(false);
+    setStampLabTarget(null);
     setIsCustomSpot(false);
     setCustomLocationName('');
     setCustomDayNumber('all');
@@ -643,12 +675,26 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
 
   const canShowUploadAction = isAuthorizedUploader && canEdit;
 
-  const handleTriggerUpload = (spotId?: string, isCustom = false) => {
+  const handleTriggerUpload = (
+    spotId?: string,
+    isCustom = false,
+    initialKind: MemoryItemKind = 'photo'
+  ) => {
     if (!canEdit) return;
     const openUpload = () => {
       setUploadTargetTripId(trip.id);
       setUploadSpotId(spotId || '');
       setIsCustomSpot(isCustom);
+      setUploadKind(initialKind);
+      if (initialKind === 'stamp') {
+        const spotObj = spotId ? allSpots.find((s) => s.spot.id === spotId)?.spot : undefined;
+        const inferred = spotObj
+          ? inferStampCategoryFromText(`${spotObj.title} ${spotObj.locationName || ''}`)
+          : 'station';
+        setUploadStampCategory(inferred);
+        setUploadStampBlend(STAMP_CATEGORY_META[inferred].defaultBlend);
+        setUploadStampCategoryTouched(false);
+      }
       setShowUploadModal(true);
     };
     if (requireAuth && !requireAuth(openUpload, lang === 'zh' ? '上傳打卡相片' : 'Upload photo')) {
@@ -702,6 +748,16 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
     performToggleSpotCompleted(spotId);
   };
 
+  // Separate regular photos from physical commemorative stamps so stamps don't clutter scenic photo walls
+  const photoMemories = useMemo(
+    () => allMemories.filter((m) => m.kind !== 'stamp'),
+    [allMemories]
+  );
+  const stampMemories = useMemo(
+    () => allMemories.filter((m) => m.kind === 'stamp'),
+    [allMemories]
+  );
+
   // Unassigned / general trip snapshots (not bound to a specific day spot or with custom dayNumber not matching days)
   const unassignedMemories = useMemo(() => {
     return allMemories.filter(
@@ -709,12 +765,31 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
     );
   }, [allMemories, trip.days]);
 
-  // Filter memories
+  // Filter memories according to active viewMode (photos vs stamps) and selectedDayFilter
+  const filteredPhotoMemories = useMemo(() => {
+    if (selectedDayFilter === 'all') return photoMemories;
+    if (selectedDayFilter === 'custom') {
+      return photoMemories.filter(
+        (m) => !m.dayNumber || !trip.days.some((d) => d.dayNumber === m.dayNumber)
+      );
+    }
+    return photoMemories.filter((m) => m.dayNumber === selectedDayFilter);
+  }, [photoMemories, selectedDayFilter, trip.days]);
+
+  const filteredStampMemories = useMemo(() => {
+    if (selectedDayFilter === 'all') return stampMemories;
+    if (selectedDayFilter === 'custom') {
+      return stampMemories.filter(
+        (m) => !m.dayNumber || !trip.days.some((d) => d.dayNumber === m.dayNumber)
+      );
+    }
+    return stampMemories.filter((m) => m.dayNumber === selectedDayFilter);
+  }, [stampMemories, selectedDayFilter, trip.days]);
+
   const filteredMemories = useMemo(() => {
-    if (selectedDayFilter === 'all') return allMemories;
-    if (selectedDayFilter === 'custom') return unassignedMemories;
-    return allMemories.filter((m) => m.dayNumber === selectedDayFilter);
-  }, [allMemories, selectedDayFilter, unassignedMemories]);
+    if (viewMode === 'stamps') return filteredStampMemories;
+    return filteredPhotoMemories;
+  }, [viewMode, filteredStampMemories, filteredPhotoMemories]);
 
   // Lightbox carousel playlist & navigation
   const lightboxPlaylist = useMemo(() => {
@@ -865,7 +940,102 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
     setEditDayNumber(mem.dayNumber && trip.days.some((d) => d.dayNumber === mem.dayNumber) ? mem.dayNumber : 'all');
     setEditDate(mem.date || '');
     setEditGoogleUrl(mem.googlePhotosUrl || '');
+    const initialKind: MemoryItemKind = mem.kind === 'stamp' ? 'stamp' : 'photo';
+    const inferredCat =
+      mem.stampCategory ||
+      inferStampCategoryFromText(`${mem.spotTitle || ''} ${mem.location || ''} ${mem.caption || ''}`);
+    setEditKind(initialKind);
+    setEditStampCategory(inferredCat);
+    setEditStampBlend(mem.stampBlend || STAMP_CATEGORY_META[inferredCat].defaultBlend);
     setEditPicker('none');
+  };
+
+  const handleOpenEditStampLab = async () => {
+    if (!editingMemory || !editingMemory.imageUrl) return;
+    try {
+      const resolved = await resolveMediaSrc(editingMemory.imageUrl, {
+        tripId: trip.id,
+        ownerId: trip.ownerId,
+        collabId: trip.collabId,
+      });
+      const url = resolved || editingMemory.imageUrl;
+      setStampLabTarget({
+        source: 'edit',
+        memory: editingMemory,
+        sourceUrl: url,
+        titleHint: editLocation || editingMemory.spotTitle || editingMemory.location,
+      });
+    } catch {
+      setToastTone('warning');
+      setToastMessage(isZh ? '無法載入此圖檔進行修整' : 'Unable to load image for stamp editing');
+      scheduleDismissSaveToast(3000);
+    }
+  };
+
+  const handleApplyStampLab = async (result: ProcessedStampResult, appliedMode: StampBlendMode) => {
+    const target = stampLabTarget;
+    setStampLabTarget(null);
+    if (!target) return;
+
+    if (target.source === 'upload') {
+      setUploadStampBlend(appliedMode);
+      setUploadImagePreviews((prev) =>
+        prev.map((item, idx) =>
+          idx === target.index
+            ? {
+                ...item,
+                compressedDataUrl: result.dataUrl,
+                rawFile: result.file,
+                originalBytes: result.bytes,
+                originalWidth: result.width,
+                originalHeight: result.height,
+                originalMimeType: result.file.type,
+              }
+            : item
+        )
+      );
+      return;
+    }
+
+    // Re-processing an existing saved memory from Edit Modal
+    const mem = target.memory;
+    try {
+      const stored = await storePhotoWithOriginalDetailed(trip.id, result.file, result.dataUrl);
+      const now = Date.now();
+      const updatedFields: Partial<TripMemoryItem> = {
+        imageUrl: stored.ref,
+        kind: 'stamp',
+        stampCategory: editStampCategory,
+        stampBlend: appliedMode,
+        originalBytes: result.bytes,
+        originalWidth: result.width,
+        originalHeight: result.height,
+        originalMimeType: result.file.type,
+      };
+      const existsInMemories = (trip.memories || []).some((m) => m.id === mem.id);
+      const updatedMemories = existsInMemories
+        ? (trip.memories || []).map((m) => (m.id === mem.id ? { ...m, ...updatedFields } : m))
+        : [{ ...mem, ...updatedFields, id: `mem-${now}-${Math.random().toString(36).slice(2, 6)}` }, ...(trip.memories || [])];
+
+      onUpdateTrip({
+        ...trip,
+        memories: updatedMemories,
+        updatedAt: now,
+      });
+      setEditKind('stamp');
+      setEditStampBlend(appliedMode);
+      setEditingMemory((prev) => (prev ? { ...prev, ...updatedFields } : null));
+      if (lightboxMemory?.id === mem.id) {
+        setLightboxMemory((prev) => (prev ? { ...prev, ...updatedFields } : null));
+      }
+      setToastTone('success');
+      setToastMessage(isZh ? '已套用紀念章裁切與去紙底效果' : 'Applied stamp refinement');
+      scheduleDismissSaveToast(2800);
+    } catch {
+      setToastTone('warning');
+      setToastMessage(isZh ? '套用印章失敗，請重試' : 'Failed to apply stamp refinement');
+      scheduleDismissSaveToast(3000);
+    }
   };
 
   const handleSaveEditedMemory = (e: React.FormEvent) => {
@@ -906,6 +1076,9 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
       dayNumber: nextDayNum,
       date: nextDate,
       googlePhotosUrl: safeUrl,
+      kind: editKind === 'stamp' ? 'stamp' : undefined,
+      stampCategory: editKind === 'stamp' ? editStampCategory : undefined,
+      stampBlend: editKind === 'stamp' ? editStampBlend : undefined,
     };
 
     if (isMovingTrip) {
@@ -1183,19 +1356,46 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
           if (isDuplicateMemoryPhoto(prepared, existingTargetMems)) {
             alreadyInTripCount++;
           } else {
+            let finalDataUrl = prepared.compressedDataUrl;
+            let finalFile = prepared.rawFile;
+            let finalBytes = prepared.originalBytes;
+            let finalW = prepared.originalWidth;
+            let finalH = prepared.originalHeight;
+            let finalMime = prepared.originalMimeType;
+
+            // Auto-clean yellowish notebook paper immediately when ingesting a rubber stamp
+            if (uploadKind === 'stamp' && uploadStampBlend === 'ink') {
+              try {
+                const cleaned = await processStampImage(
+                  prepared.compressedDataUrl,
+                  DEFAULT_INK_STAMP_OPTIONS,
+                  customLocationName || 'stamp'
+                );
+                finalDataUrl = cleaned.dataUrl;
+                finalFile = cleaned.file;
+                finalBytes = cleaned.bytes;
+                finalW = cleaned.width;
+                finalH = cleaned.height;
+                finalMime = cleaned.file.type;
+              } catch {
+                // Keep original compressed photo if auto-clean fails
+              }
+            }
+
             processedList.push({
               id: prepared.id,
-              compressedDataUrl: prepared.compressedDataUrl,
+              compressedDataUrl: finalDataUrl,
+              originalSourceDataUrl: prepared.compressedDataUrl,
               takenDate: prepared.takenDate,
               hasExifDate: prepared.hasExifDate,
               lat: prepared.lat,
               lng: prepared.lng,
               hasGps: prepared.hasGps,
-              rawFile: prepared.rawFile,
-              originalBytes: prepared.originalBytes,
-              originalWidth: prepared.originalWidth,
-              originalHeight: prepared.originalHeight,
-              originalMimeType: prepared.originalMimeType,
+              rawFile: finalFile,
+              originalBytes: finalBytes,
+              originalWidth: finalW,
+              originalHeight: finalH,
+              originalMimeType: finalMime,
             });
           }
         } catch (fileErr) {
@@ -1445,12 +1645,21 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
           createdMemoryEntries.push({ idx, memId, uploadedToExternal: stored.uploadedToExternal });
           storedRefsForExplicitSpot.push(stored.ref);
 
-          // If GPS auto-matched an itinerary spot during custom batch upload, also link photo to that spot if space permits
-          if (isCustom && smartLabels.spotId) {
+          // If GPS auto-matched an itinerary spot during custom batch upload, also link photo (not stamps) to spot.memoryPhotos
+          if (uploadKind !== 'stamp' && isCustom && smartLabels.spotId) {
             const list = autoLinkedSpotPhotos.get(smartLabels.spotId) || [];
             list.push(stored.ref);
             autoLinkedSpotPhotos.set(smartLabels.spotId, list);
           }
+
+          const resolvedStampCategory: StampCategory | undefined =
+            uploadKind === 'stamp'
+              ? uploadStampCategoryTouched
+                ? uploadStampCategory
+                : inferStampCategoryFromText(
+                    `${smartLabels.spotTitle || ''} ${smartLabels.location || ''} ${uploadCaption}`
+                  )
+              : undefined;
 
           newMemories.push({
             id: memId,
@@ -1469,6 +1678,9 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
             originalWidth: preview.originalWidth,
             originalHeight: preview.originalHeight,
             originalMimeType: preview.originalMimeType,
+            kind: uploadKind === 'stamp' ? 'stamp' : undefined,
+            stampCategory: resolvedStampCategory,
+            stampBlend: uploadKind === 'stamp' ? uploadStampBlend : undefined,
             createdAt: now + idx * 50,
           });
         }
@@ -1535,9 +1747,10 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
           items: (d.items || []).map((item) => {
             if (!isCustom && item.id === uploadSpotId) {
               const existing = item.memoryPhotos || [];
-              const merged = hasNewPhotos
-                ? [...existing, ...storedRefsForExplicitSpot].slice(0, 3)
-                : existing;
+              const merged =
+                hasNewPhotos && uploadKind !== 'stamp'
+                  ? [...existing, ...storedRefsForExplicitSpot].slice(0, 3)
+                  : existing;
               return {
                 ...item,
                 completed: true,
@@ -1890,8 +2103,8 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
       {/* 1. Apple Photos Minimalist Single-Row Header Toolbar (Clean Underline Tabs) */}
       <div className="no-print space-y-3">
         <div className="flex items-center justify-between gap-2 border-b border-zinc-200/80 dark:border-zinc-800/80">
-          {/* Left: Clean Underline Sub-Tabs (相片牆 / 景點足跡) */}
-          <div className="flex items-center gap-5">
+          {/* Left: Clean Underline Sub-Tabs (相片牆 / 紀念章 / 景點足跡) */}
+          <div className="flex items-center gap-4 sm:gap-5 overflow-x-auto scrollbar-none">
             <button
               type="button"
               onClick={() => setViewMode('gallery')}
@@ -1906,12 +2119,32 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                   ? lang === 'zh' ? '拍立得' : 'Polaroid'
                   : lang === 'zh' ? '相片牆' : 'Photos'}
               </span>
-              {allMemories.length > 0 && (
+              {photoMemories.length > 0 && (
                 <span className="ml-1.5 font-mono tabular-nums text-xs text-zinc-400 dark:text-zinc-500">
-                  {allMemories.length}
+                  {photoMemories.length}
                 </span>
               )}
               {(viewMode === 'gallery' || viewMode === 'polaroid') && (
+                <span className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-zinc-950 dark:bg-white rounded-full" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setViewMode('stamps')}
+              className={`relative pb-2.5 text-sm transition whitespace-nowrap cursor-pointer inline-flex items-center gap-1 ${
+                viewMode === 'stamps'
+                  ? 'text-zinc-950 dark:text-white font-semibold'
+                  : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 font-medium'
+              }`}
+            >
+              <span>{lang === 'zh' ? '紀念章' : 'Stamps'}</span>
+              {stampMemories.length > 0 && (
+                <span className="font-mono tabular-nums text-xs text-[#9E2A2B] dark:text-rose-400 font-semibold">
+                  {stampMemories.length}
+                </span>
+              )}
+              {viewMode === 'stamps' && (
                 <span className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-zinc-950 dark:bg-white rounded-full" />
               )}
             </button>
@@ -1979,14 +2212,36 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
             </button>
 
             {canShowUploadAction && (
-              <button
-                type="button"
-                onClick={() => handleTriggerUpload('', true)}
-                className="hidden sm:inline-flex min-h-[34px] px-3.5 py-1.5 rounded-lg bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 text-xs font-semibold items-center gap-1.5 transition cursor-pointer ml-0.5"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>{lang === 'zh' ? '上傳相片' : 'Add Photos'}</span>
-              </button>
+              <>
+                {viewMode !== 'stamps' && (
+                  <button
+                    type="button"
+                    onClick={() => handleTriggerUpload('', true, 'stamp')}
+                    className="hidden md:inline-flex min-h-[34px] px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-200 text-xs font-medium items-center gap-1.5 transition cursor-pointer"
+                  >
+                    <Stamp className="w-3.5 h-3.5 text-[#9E2A2B] dark:text-rose-400" />
+                    <span>{lang === 'zh' ? '收錄紀念章' : 'Add Stamp'}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleTriggerUpload('', true, viewMode === 'stamps' ? 'stamp' : 'photo')
+                  }
+                  className="hidden sm:inline-flex min-h-[34px] px-3.5 py-1.5 rounded-lg bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 text-xs font-semibold items-center gap-1.5 transition cursor-pointer ml-0.5"
+                >
+                  {viewMode === 'stamps' ? (
+                    <Stamp className="w-3.5 h-3.5" />
+                  ) : (
+                    <Plus className="w-3.5 h-3.5" />
+                  )}
+                  <span>
+                    {viewMode === 'stamps'
+                      ? lang === 'zh' ? '收錄紀念章' : 'Add Stamp'
+                      : lang === 'zh' ? '上傳相片' : 'Add Photos'}
+                  </span>
+                </button>
+              </>
             )}
           </div>
         </div>
@@ -2305,14 +2560,20 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                     }
 
                     if (hasPhotos) {
-                      const firstPhoto = spotMems[0];
+                      const firstPhoto = spotMems.find((m) => m.kind !== 'stamp') || spotMems[0];
+                      const spotHasStamp = spotMems.some((m) => m.kind === 'stamp');
+                      const isFirstStampOnly = firstPhoto.kind === 'stamp';
                       return (
                         <div
                           key={spot.id}
                           className="group rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 overflow-hidden hover:border-zinc-300 dark:hover:border-zinc-700 transition flex flex-col"
                         >
                           <div
-                            className="relative aspect-16/10 bg-slate-100 dark:bg-slate-800 overflow-hidden cursor-pointer"
+                            className={`relative aspect-16/10 overflow-hidden cursor-pointer ${
+                              isFirstStampOnly
+                                ? 'passport-paper flex items-center justify-center p-3'
+                                : 'bg-slate-100 dark:bg-slate-800'
+                            }`}
                             onClick={() => setLightboxMemory(firstPhoto)}
                           >
                             <MediaImage
@@ -2321,7 +2582,13 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                               collabId={trip.collabId}
                               src={getPhotoWallSrc(firstPhoto.imageUrl)}
                               alt={spot.title}
-                              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                              className={
+                                isFirstStampOnly
+                                  ? `max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-105 ${
+                                      firstPhoto.stampBlend !== 'original' ? 'mix-blend-multiply' : ''
+                                    }`
+                                  : 'w-full h-full object-cover transition-transform duration-500 group-hover:scale-105'
+                              }
                             />
                             <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
                               {canEdit && (
@@ -2340,6 +2607,15 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                                 >
                                   <Check className="w-3 h-3 stroke-[3]" />
                                 </button>
+                              )}
+                              {spotHasStamp && (
+                                <span
+                                  className="px-2 py-0.5 rounded-full bg-[#9E2A2B]/90 text-white text-[10px] font-semibold inline-flex items-center gap-1 backdrop-blur-md"
+                                  title={isZh ? '已收錄紀念章' : 'Commemorative stamp collected'}
+                                >
+                                  <Stamp className="w-2.5 h-2.5" />
+                                  <span>{isZh ? '已蓋章' : 'Stamped'}</span>
+                                </span>
                               )}
                             </div>
                             {/* Sync Status Badge (Click to force sync) */}
@@ -2724,6 +3000,172 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
             );
           })}
         </div>
+      ) : viewMode === 'stamps' ? (
+        /* ================= 2S. ARCHIVAL COMMEMORATIVE STAMPS SPECIMEN GRID ================= */
+        filteredStampMemories.length === 0 ? (
+          <div className="px-6 py-20 text-center space-y-3 mb-24">
+            <div className="w-12 h-12 rounded-2xl bg-stone-100 dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 text-[#9E2A2B] dark:text-rose-400 flex items-center justify-center mx-auto">
+              <Stamp className="w-5 h-5" />
+            </div>
+            <h4 className="font-medium text-sm text-zinc-800 dark:text-zinc-200">
+              {isZh ? '尚未收錄紀念章' : 'No commemorative stamps yet'}
+            </h4>
+            <p className="text-xs text-zinc-400 dark:text-zinc-500 max-w-xs mx-auto leading-relaxed">
+              {isZh
+                ? '拍下車站章、日本百名城／續百名城章或御朱印，可一鍵去紙底裁切，並自動收錄進旅行護照集章頁。'
+                : 'Capture station stamps, Japan 100/Continued 100 Castle stamps, or Goshuin to clean paper backgrounds and display them in your Travel Passport.'}
+            </p>
+            {canShowUploadAction && (
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => handleTriggerUpload('', true, 'stamp')}
+                  className="min-h-[38px] px-4 py-1.5 rounded-lg bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
+                >
+                  <Stamp className="w-3.5 h-3.5" />
+                  <span>{isZh ? '收錄紀念章' : 'Add Stamp'}</span>
+                </button>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-3 pb-24">
+            <div className="flex items-center justify-between gap-2 text-xs text-zinc-500 dark:text-zinc-400 px-0.5">
+              <span>
+                {isZh
+                  ? `已收錄 ${filteredStampMemories.length} 枚實體紀念章 · 同步顯示於「所有足跡 → 旅行護照」`
+                  : `${filteredStampMemories.length} stamps collected · Synced to Travel Passport`}
+              </span>
+              {onOpenGlobalHub && (
+                <button
+                  type="button"
+                  onClick={onOpenGlobalHub}
+                  className="text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white font-medium inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                >
+                  <span>{isZh ? '開啟護照冊' : 'Open Passport'}</span>
+                  <ArrowRight className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
+              {filteredStampMemories.map((mem) => {
+                const headingText = (mem.location || mem.spotTitle || trip.destination || '').trim();
+                const captionText = (mem.caption || '').trim();
+                const showDistinctCaption = Boolean(captionText && captionText !== headingText);
+                const cat =
+                  mem.stampCategory ||
+                  inferStampCategoryFromText(`${mem.spotTitle || ''} ${mem.location || ''} ${mem.caption || ''}`);
+                const catMeta = STAMP_CATEGORY_META[cat];
+                const isInkBlend = (mem.stampBlend || catMeta.defaultBlend) !== 'original';
+                const matchedCastle = matchCastleFromText(
+                  `${mem.spotTitle || ''} ${mem.location || ''} ${mem.caption || ''}`
+                );
+
+                return (
+                  <div
+                    key={mem.id}
+                    className="group rounded-xl bg-white dark:bg-[#111113] border border-zinc-200/80 dark:border-zinc-800 overflow-hidden flex flex-col"
+                  >
+                    {/* Archival Specimen Paper Frame */}
+                    <div
+                      onClick={() => setLightboxMemory(mem)}
+                      className="passport-paper relative aspect-square p-4 sm:p-5 flex items-center justify-center overflow-hidden cursor-pointer border-b border-stone-200/80 dark:border-zinc-800"
+                    >
+                      <MediaImage
+                        tripId={trip.id}
+                        ownerId={trip.ownerId}
+                        collabId={trip.collabId}
+                        src={getPhotoWallSrc(mem.imageUrl)}
+                        alt={headingText}
+                        loading="lazy"
+                        className={`max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-[1.04] ${
+                          isInkBlend ? 'mix-blend-multiply' : 'rounded-md shadow-xs'
+                        }`}
+                      />
+                      <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded-[5px] bg-stone-900/10 text-stone-700 text-[10px] font-mono font-semibold">
+                        {isZh ? catMeta.shortZh : catMeta.labelEn}
+                      </span>
+                      <div className="absolute top-2 right-2 z-10">{renderSyncBadge(mem)}</div>
+                    </div>
+
+                    {/* Specimen Caption Footer */}
+                    <div className="p-3 flex-1 flex flex-col justify-between gap-2">
+                      <div className="space-y-1">
+                        <div className="flex items-start justify-between gap-1.5">
+                          <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate">
+                            {headingText}
+                          </span>
+                          <span className="text-[10px] font-mono tabular-nums text-zinc-400 shrink-0">
+                            {mem.date ? formatMonthDaySlash(mem.date) : mem.dayNumber ? `D${mem.dayNumber}` : ''}
+                          </span>
+                        </div>
+                        {matchedCastle && (
+                          <div className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#1E3A5F]/10 dark:bg-sky-950/60 text-[#1E3A5F] dark:text-sky-300 text-[10px] font-mono font-semibold">
+                            <span>#{String(matchedCastle.no).padStart(2, '0')}</span>
+                            <span className="font-sans">{matchedCastle.nameZh}</span>
+                            <span className="opacity-70 font-sans">
+                              {matchedCastle.series === 'zoku100'
+                                ? isZh ? '· 續百名城' : '· Cont.'
+                                : isZh ? '· 百名城' : '· Top 100'}
+                            </span>
+                          </div>
+                        )}
+                        {showDistinctCaption && (
+                          <p className="text-[11px] text-zinc-500 dark:text-zinc-400 line-clamp-2">
+                            {captionText}
+                          </p>
+                        )}
+                      </div>
+
+                      {canShowUploadAction && (
+                        <div className="pt-1.5 border-t border-zinc-100 dark:border-zinc-800/80 flex items-center justify-end gap-1 text-xs">
+                          {confirmDeleteMemId === mem.id ? (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteMemory(mem.id)}
+                                className="px-2 py-0.5 rounded bg-rose-600 text-white font-semibold text-[11px] cursor-pointer"
+                              >
+                                刪除
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteMemId(null)}
+                                className="px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 text-[11px] cursor-pointer"
+                              >
+                                取消
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                onClick={(e) => handleOpenEditMemory(mem, e)}
+                                className="px-2 py-0.5 rounded text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 inline-flex items-center gap-1 transition cursor-pointer text-[11px]"
+                              >
+                                <Edit2 className="w-3 h-3" />
+                                <span>編輯</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteMemId(mem.id)}
+                                className="px-2 py-0.5 rounded text-zinc-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 inline-flex items-center gap-1 transition cursor-pointer text-[11px]"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                                <span>刪除</span>
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )
       ) : filteredMemories.length === 0 ? (
         <div className="px-6 py-20 text-center space-y-3 mb-24">
           <h4 className="font-medium text-sm text-zinc-800 dark:text-zinc-200">
@@ -3010,10 +3452,18 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
               closeUploadModalAndCleanup();
             }
           }}
-          ariaLabel={lang === 'zh' ? '新增相片' : 'Add Photo'}
+          ariaLabel={
+            uploadKind === 'stamp'
+              ? lang === 'zh' ? '收錄紀念章' : 'Add Stamp'
+              : lang === 'zh' ? '新增相片' : 'Add Photo'
+          }
         >
           <IosNavBar
-            title={lang === 'zh' ? '新增相片' : 'Add Photo'}
+            title={
+              uploadKind === 'stamp'
+                ? lang === 'zh' ? '收錄紀念章' : 'Add Stamp'
+                : lang === 'zh' ? '新增相片' : 'Add Photo'
+            }
             leftLabel="取消"
             leftDisabled={isSavingMemory || isProcessingImage}
             onLeftClick={() => {
@@ -3045,8 +3495,85 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
             onSubmit={handleSaveMemory}
             className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y p-4 space-y-4 text-xs pb-[max(1.5rem,env(safe-area-inset-bottom,0px))]"
           >
+            {/* Kind Switcher: Travel Photo vs Commemorative Stamp */}
+            <div className="space-y-2.5">
+              <div className="grid grid-cols-2 p-1 rounded-xl bg-zinc-200/75 dark:bg-zinc-900 gap-1">
+                <button
+                  type="button"
+                  onClick={() => setUploadKind('photo')}
+                  className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold transition inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                    uploadKind === 'photo'
+                      ? 'bg-white dark:bg-[#161618] text-zinc-950 dark:text-white shadow-2xs'
+                      : 'text-zinc-500 dark:text-zinc-400'
+                  }`}
+                >
+                  <Camera className="w-3.5 h-3.5" />
+                  <span>{isZh ? '旅遊相片' : 'Travel Photo'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setUploadKind('stamp')}
+                  className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold transition inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                    uploadKind === 'stamp'
+                      ? 'bg-white dark:bg-[#161618] text-zinc-950 dark:text-white shadow-2xs'
+                      : 'text-zinc-500 dark:text-zinc-400'
+                  }`}
+                >
+                  <Stamp className="w-3.5 h-3.5 text-[#9E2A2B] dark:text-rose-400" />
+                  <span>{isZh ? '實體紀念章' : 'Commemorative Stamp'}</span>
+                </button>
+              </div>
+
+              {uploadKind === 'stamp' && (
+                <div className="space-y-2">
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {(['station', 'castle', 'shrine', 'spot'] as StampCategory[]).map((cat) => {
+                      const meta = STAMP_CATEGORY_META[cat];
+                      const active = uploadStampCategory === cat;
+                      return (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => {
+                            setUploadStampCategory(cat);
+                            setUploadStampCategoryTouched(true);
+                            setUploadStampBlend(meta.defaultBlend);
+                          }}
+                          className={`min-h-[34px] px-2 rounded-lg border text-[11px] font-semibold transition cursor-pointer ${
+                            active
+                              ? 'bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 border-zinc-950 dark:border-zinc-100'
+                              : 'bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-zinc-800'
+                          }`}
+                        >
+                          {isZh ? meta.labelZh : meta.labelEn}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {(() => {
+                    const spotObj =
+                      !isCustomSpot && uploadSpotId
+                        ? uploadTargetSpots.find((s) => s.spot.id === uploadSpotId)?.spot
+                        : undefined;
+                    const candidateText = `${spotObj?.title || ''} ${spotObj?.locationName || ''} ${customLocationName} ${uploadCaption}`;
+                    const matched = matchCastleFromText(candidateText);
+                    if (!matched) return null;
+                    return (
+                      <div className="px-3 py-2 rounded-xl bg-[#1E3A5F]/[0.08] dark:bg-sky-950/40 border border-[#1E3A5F]/25 dark:border-sky-800/60 text-[#1E3A5F] dark:text-sky-200 text-[11px] flex items-center justify-between gap-2">
+                        <span>
+                          {isZh
+                            ? `自動連動旅行護照：#${matched.no} ${matched.nameZh}（${matched.series === 'zoku100' ? '續百名城' : '日本百名城'}）`
+                            : `Auto-links to Passport: #${matched.no} ${matched.nameZh}`}
+                        </span>
+                      </div>
+                    );
+                  })()}
+                </div>
+              )}
+            </div>
+
             {/* Photos Picker & Previews Group (Always first!) */}
-            <IosInsetGroup header="相片">
+            <IosInsetGroup header={uploadKind === 'stamp' ? (isZh ? '印章影像（可點擊修整裁切／去紙底）' : 'Stamp Image') : '相片'}>
               <div className="p-3.5 space-y-3">
                 <input
                   type="file"
@@ -3177,30 +3704,58 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                         return (
                           <div
                             key={preview.id}
-                            className="relative aspect-square rounded-xl overflow-hidden border border-zinc-300 dark:border-zinc-700 group bg-zinc-100 dark:bg-zinc-900"
+                            className={`relative aspect-square rounded-xl overflow-hidden border border-zinc-300 dark:border-zinc-700 group ${
+                              uploadKind === 'stamp'
+                                ? 'passport-paper flex items-center justify-center p-2'
+                                : 'bg-zinc-100 dark:bg-zinc-900'
+                            }`}
                           >
                             <img
                               src={preview.compressedDataUrl}
                               alt={`預覽 ${idx + 1}`}
-                              className="w-full h-full object-cover"
+                              className={
+                                uploadKind === 'stamp'
+                                  ? `max-h-full max-w-full object-contain ${
+                                      uploadStampBlend === 'ink' ? 'mix-blend-multiply' : ''
+                                    }`
+                                  : 'w-full h-full object-cover'
+                              }
                             />
                             <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-zinc-950/80 text-[9px] text-white font-semibold font-mono tabular-nums">
                               #{idx + 1}
                             </span>
-                            {badgeText && (
-                              <span
-                                className={`absolute bottom-1 left-1 right-1 px-1.5 py-0.5 rounded-md text-[9px] font-mono tabular-nums flex items-center gap-1 truncate ${
-                                  matchInfo?.dateOutsideTrip
-                                    ? 'bg-amber-950/90 text-amber-200'
-                                    : 'bg-zinc-950/80 text-white'
-                                }`}
-                                title={badgeText}
+                            {uploadKind === 'stamp' ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setStampLabTarget({
+                                    source: 'upload',
+                                    index: idx,
+                                    sourceUrl: preview.originalSourceDataUrl || preview.compressedDataUrl,
+                                    titleHint: customLocationName || uploadTargetTrip.destination,
+                                  })
+                                }
+                                className="absolute bottom-1 left-1 right-1 py-1 px-1.5 rounded-md bg-zinc-950/85 hover:bg-zinc-900 text-white text-[10px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer transition"
                               >
-                                {(preview.hasGps || matchInfo?.matchedSpot) && (
-                                  <MapPin className="w-2.5 h-2.5 shrink-0 opacity-80" />
-                                )}
-                                <span className="truncate">{badgeText}</span>
-                              </span>
+                                <Crop className="w-3 h-3" />
+                                <span>{isZh ? '修整去紙底' : 'Refine'}</span>
+                              </button>
+                            ) : (
+                              badgeText && (
+                                <span
+                                  className={`absolute bottom-1 left-1 right-1 px-1.5 py-0.5 rounded-md text-[9px] font-mono tabular-nums flex items-center gap-1 truncate ${
+                                    matchInfo?.dateOutsideTrip
+                                      ? 'bg-amber-950/90 text-amber-200'
+                                      : 'bg-zinc-950/80 text-white'
+                                  }`}
+                                  title={badgeText}
+                                >
+                                  {(preview.hasGps || matchInfo?.matchedSpot) && (
+                                    <MapPin className="w-2.5 h-2.5 shrink-0 opacity-80" />
+                                  )}
+                                  <span className="truncate">{badgeText}</span>
+                                </span>
+                              )
                             )}
                             <button
                               type="button"
@@ -3808,50 +4363,72 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
               )}
 
               {/* Display Drive Original -> Local Lossless Original -> Google Photos URL -> 2K WebP / External Full-Res */}
-              {driveOriginalUrl ? (
-                <div className="relative flex items-center justify-center max-h-[68vh] sm:max-h-[70vh] px-2">
-                  <MediaImage
-                    tripId={trip.id}
-                    ownerId={trip.ownerId}
-                    collabId={trip.collabId}
-                    src={driveOriginalUrl}
-                    alt={lightboxMemory.caption}
-                    className="max-h-[68vh] sm:max-h-[70vh] w-auto max-w-full object-contain pointer-events-none"
-                  />
-                </div>
-              ) : localOriginalInfo?.canDisplayInImg && !localOriginalFailed ? (
-                <div className="relative flex items-center justify-center max-h-[68vh] sm:max-h-[70vh] px-2">
-                  <img
-                    src={localOriginalInfo.url}
-                    alt={lightboxMemory.caption}
-                    onError={() => setLocalOriginalFailed(true)}
-                    className="max-h-[68vh] sm:max-h-[70vh] w-auto max-w-full object-contain pointer-events-none"
-                  />
-                </div>
-              ) : sanitizeExternalUrl(lightboxMemory.googlePhotosUrl) && !lightboxHighResFailed ? (
-                <div className="relative flex items-center justify-center max-h-[68vh] sm:max-h-[70vh] px-2">
-                  <MediaImage
-                    tripId={trip.id}
-                    ownerId={trip.ownerId}
-                    collabId={trip.collabId}
-                    src={sanitizeExternalUrl(lightboxMemory.googlePhotosUrl)!}
-                    alt={lightboxMemory.caption}
-                    onError={() => setLightboxHighResFailed(true)}
-                    className="max-h-[68vh] sm:max-h-[70vh] w-auto max-w-full object-contain pointer-events-none"
-                  />
-                </div>
-              ) : (
-                <div className="relative flex items-center justify-center max-h-[68vh] sm:max-h-[70vh] px-2">
-                  <MediaImage
-                    tripId={trip.id}
-                    ownerId={trip.ownerId}
-                    collabId={trip.collabId}
-                    src={lightboxMemory.imageUrl}
-                    alt={lightboxMemory.caption}
-                    className="max-h-[68vh] sm:max-h-[70vh] w-auto max-w-full object-contain pointer-events-none"
-                  />
-                </div>
-              )}
+              {(() => {
+                const isStampView = lightboxMemory.kind === 'stamp';
+                const isInkStamp = isStampView && lightboxMemory.stampBlend !== 'original';
+                const wrapClass = isStampView
+                  ? 'passport-paper relative flex items-center justify-center max-h-[66vh] sm:max-h-[68vh] p-5 sm:p-8 rounded-2xl border border-stone-300/70 shadow-2xl mx-3'
+                  : 'relative flex items-center justify-center max-h-[68vh] sm:max-h-[70vh] px-2';
+                const imgClass = isStampView
+                  ? `max-h-[56vh] sm:max-h-[58vh] w-auto max-w-[78vw] sm:max-w-[520px] object-contain pointer-events-none ${
+                      isInkStamp ? 'mix-blend-multiply' : 'rounded-lg'
+                    }`
+                  : 'max-h-[68vh] sm:max-h-[70vh] w-auto max-w-full object-contain pointer-events-none';
+
+                if (driveOriginalUrl) {
+                  return (
+                    <div className={wrapClass}>
+                      <MediaImage
+                        tripId={trip.id}
+                        ownerId={trip.ownerId}
+                        collabId={trip.collabId}
+                        src={driveOriginalUrl}
+                        alt={lightboxMemory.caption}
+                        className={imgClass}
+                      />
+                    </div>
+                  );
+                }
+                if (localOriginalInfo?.canDisplayInImg && !localOriginalFailed) {
+                  return (
+                    <div className={wrapClass}>
+                      <img
+                        src={localOriginalInfo.url}
+                        alt={lightboxMemory.caption}
+                        onError={() => setLocalOriginalFailed(true)}
+                        className={imgClass}
+                      />
+                    </div>
+                  );
+                }
+                if (sanitizeExternalUrl(lightboxMemory.googlePhotosUrl) && !lightboxHighResFailed) {
+                  return (
+                    <div className={wrapClass}>
+                      <MediaImage
+                        tripId={trip.id}
+                        ownerId={trip.ownerId}
+                        collabId={trip.collabId}
+                        src={sanitizeExternalUrl(lightboxMemory.googlePhotosUrl)!}
+                        alt={lightboxMemory.caption}
+                        onError={() => setLightboxHighResFailed(true)}
+                        className={imgClass}
+                      />
+                    </div>
+                  );
+                }
+                return (
+                  <div className={wrapClass}>
+                    <MediaImage
+                      tripId={trip.id}
+                      ownerId={trip.ownerId}
+                      collabId={trip.collabId}
+                      src={lightboxMemory.imageUrl}
+                      alt={lightboxMemory.caption}
+                      className={imgClass}
+                    />
+                  </div>
+                );
+              })()}
 
               {/* Next Button */}
               {lightboxPlaylist.length > 1 && (
@@ -4299,6 +4876,102 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
               );
             })()}
 
+            <IosInsetGroup header={isZh ? '類型與印章呈現' : 'Type & Stamp'}>
+              <div className="p-3 space-y-2.5">
+                <div className="grid grid-cols-2 p-1 rounded-xl bg-zinc-100 dark:bg-zinc-900 gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setEditKind('photo')}
+                    className={`min-h-[34px] rounded-lg text-xs font-semibold transition cursor-pointer ${
+                      editKind === 'photo'
+                        ? 'bg-white dark:bg-[#161618] text-zinc-950 dark:text-white shadow-2xs'
+                        : 'text-zinc-500 dark:text-zinc-400'
+                    }`}
+                  >
+                    {isZh ? '旅遊相片' : 'Photo'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditKind('stamp')}
+                    className={`min-h-[34px] rounded-lg text-xs font-semibold transition inline-flex items-center justify-center gap-1 cursor-pointer ${
+                      editKind === 'stamp'
+                        ? 'bg-white dark:bg-[#161618] text-zinc-950 dark:text-white shadow-2xs'
+                        : 'text-zinc-500 dark:text-zinc-400'
+                    }`}
+                  >
+                    <Stamp className="w-3.5 h-3.5 text-[#9E2A2B] dark:text-rose-400" />
+                    <span>{isZh ? '實體紀念章' : 'Stamp'}</span>
+                  </button>
+                </div>
+
+                {editKind === 'stamp' && (
+                  <>
+                    <div className="grid grid-cols-4 gap-1.5">
+                      {(['station', 'castle', 'shrine', 'spot'] as StampCategory[]).map((cat) => {
+                        const meta = STAMP_CATEGORY_META[cat];
+                        const active = editStampCategory === cat;
+                        return (
+                          <button
+                            key={cat}
+                            type="button"
+                            onClick={() => {
+                              setEditStampCategory(cat);
+                              setEditStampBlend(meta.defaultBlend);
+                            }}
+                            className={`min-h-[32px] px-2 rounded-lg border text-[11px] font-semibold transition cursor-pointer ${
+                              active
+                                ? 'bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 border-zinc-950 dark:border-zinc-100'
+                                : 'bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-zinc-800'
+                            }`}
+                          >
+                            {isZh ? meta.labelZh : meta.labelEn}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setEditStampBlend('ink')}
+                          className={`px-2.5 py-1 rounded-md text-[11px] font-medium border cursor-pointer ${
+                            editStampBlend === 'ink'
+                              ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 border-zinc-900 dark:border-zinc-100'
+                              : 'border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400'
+                          }`}
+                        >
+                          {isZh ? '去紙底疊印' : 'Ink Multiply'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditStampBlend('original')}
+                          className={`px-2.5 py-1 rounded-md text-[11px] font-medium border cursor-pointer ${
+                            editStampBlend === 'original'
+                              ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 border-zinc-900 dark:border-zinc-100'
+                              : 'border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400'
+                          }`}
+                        >
+                          {isZh ? '原色保留' : 'Original'}
+                        </button>
+                      </div>
+
+                      {editingMemory.imageUrl && (
+                        <button
+                          type="button"
+                          onClick={handleOpenEditStampLab}
+                          className="min-h-[32px] px-2.5 py-1 rounded-lg bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition"
+                        >
+                          <Crop className="w-3 h-3" />
+                          <span>{isZh ? '裁切／去紙底' : 'Refine'}</span>
+                        </button>
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
+            </IosInsetGroup>
+
             <IosInsetGroup header="文字說明與相簿連結">
               <div className="px-4 py-3 space-y-1.5">
                 <label htmlFor="edit-mem-caption" className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
@@ -4404,6 +5077,17 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
           cancelLabel={lang === 'zh' ? '取消' : 'Cancel'}
           onClose={() => setShowMoreMenu(false)}
           options={[
+            ...(canShowUploadAction
+              ? [
+                  {
+                    label: lang === 'zh' ? '收錄實體紀念章' : 'Add Commemorative Stamp',
+                    onClick: () => {
+                      setShowMoreMenu(false);
+                      handleTriggerUpload('', true, 'stamp');
+                    },
+                  },
+                ]
+              : []),
             ...(onOpenGlobalHub
               ? [
                   {
@@ -4484,15 +5168,39 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
         createPortal(
           <button
             type="button"
-            onClick={() => handleTriggerUpload('', true)}
-            aria-label={lang === 'zh' ? '上傳相片' : 'Add photo'}
-            title={lang === 'zh' ? '上傳相片' : 'Add photo'}
+            onClick={() => handleTriggerUpload('', true, viewMode === 'stamps' ? 'stamp' : 'photo')}
+            aria-label={
+              viewMode === 'stamps'
+                ? lang === 'zh' ? '收錄紀念章' : 'Add stamp'
+                : lang === 'zh' ? '上傳相片' : 'Add photo'
+            }
+            title={
+              viewMode === 'stamps'
+                ? lang === 'zh' ? '收錄紀念章' : 'Add stamp'
+                : lang === 'zh' ? '上傳相片' : 'Add photo'
+            }
             className="no-print sm:hidden fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] z-40 w-13 h-13 rounded-full bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 shadow-lg flex items-center justify-center transition-transform active:scale-95 cursor-pointer"
           >
-            <Plus className="w-6 h-6 stroke-[2.5]" />
+            {viewMode === 'stamps' ? (
+              <Stamp className="w-5 h-5" />
+            ) : (
+              <Plus className="w-6 h-6 stroke-[2.5]" />
+            )}
           </button>,
           document.body
         )}
+
+      {/* ================= 8. PURE-CANVAS STAMP CROP & PAPER-CLEAN LAB ================= */}
+      {stampLabTarget && (
+        <StampLabModal
+          sourceUrl={stampLabTarget.sourceUrl}
+          initialMode={stampLabTarget.source === 'upload' ? uploadStampBlend : editStampBlend}
+          lang={lang}
+          titleHint={stampLabTarget.titleHint}
+          onCancel={() => setStampLabTarget(null)}
+          onApply={handleApplyStampLab}
+        />
+      )}
     </div>
   );
 };

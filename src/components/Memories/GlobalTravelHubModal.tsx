@@ -213,6 +213,7 @@ export const GlobalTravelHubModal: React.FC<GlobalTravelHubModalProps> = ({
         { photos: string[]; notes?: string; mood?: string; googlePhotosUrl?: string }
       > = {};
       (trip.memories || []).forEach((mem) => {
+        if (mem.kind === 'stamp') return;
         if (mem.spotId) {
           if (!memMap[mem.spotId]) memMap[mem.spotId] = { photos: [] };
           if (mem.imageUrl) memMap[mem.spotId].photos.push(mem.imageUrl);
@@ -268,9 +269,9 @@ export const GlobalTravelHubModal: React.FC<GlobalTravelHubModalProps> = ({
         });
       });
 
-      // Project standalone memories (especially for Memory-Archive trips & free snapshots) onto map & timeline
+      // Project standalone photo memories (excluding physical stamps) onto map & timeline
       const standaloneMems = (trip.memories || []).filter(
-        (mem) => !mem.spotId || !tripSpotIds.has(mem.spotId)
+        (mem) => mem.kind !== 'stamp' && (!mem.spotId || !tripSpotIds.has(mem.spotId))
       );
 
       if (standaloneMems.length > 0) {
@@ -516,7 +517,7 @@ export const GlobalTravelHubModal: React.FC<GlobalTravelHubModalProps> = ({
         if (selectedDestination !== 'all' && tr.destination?.trim() !== selectedDestination) return;
 
         (tr.memories || []).forEach((mem, idx) => {
-          if (!mem.imageUrl) return;
+          if (!mem.imageUrl || mem.kind === 'stamp') return;
           const memDate = mem.date || tr.startDate || '';
           if (selectedYear !== 'all' && !memDate.startsWith(selectedYear)) return;
           if (q) {

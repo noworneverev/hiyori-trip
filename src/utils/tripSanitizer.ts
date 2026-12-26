@@ -232,6 +232,17 @@ function sanitizeMemories(rawMemories: unknown): TripMemoryItem[] {
     if (!safeImg && !safeGPhoto && !String(raw.caption || '').trim()) continue;
     const coords = sanitizeCoordPair(raw.lat, raw.lng);
 
+    const rawKind = raw.kind === 'stamp' ? 'stamp' : raw.kind === 'photo' ? 'photo' : undefined;
+    const rawStampCategory =
+      raw.stampCategory === 'station' ||
+      raw.stampCategory === 'castle' ||
+      raw.stampCategory === 'shrine' ||
+      raw.stampCategory === 'spot'
+        ? raw.stampCategory
+        : undefined;
+    const rawStampBlend =
+      raw.stampBlend === 'ink' || raw.stampBlend === 'original' ? raw.stampBlend : undefined;
+
     out.push({
       ...raw,
       id: typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim().slice(0, 100) : `mem-${seed}-${i}`,
@@ -243,6 +254,9 @@ function sanitizeMemories(rawMemories: unknown): TripMemoryItem[] {
       lat: coords.lat,
       lng: coords.lng,
       googlePhotosUrl: safeGPhoto,
+      kind: rawKind,
+      stampCategory: rawKind === 'stamp' ? rawStampCategory : undefined,
+      stampBlend: rawKind === 'stamp' ? rawStampBlend : undefined,
       createdAt: sanitizeFiniteNumber(raw.createdAt) ?? Date.now(),
     });
   }

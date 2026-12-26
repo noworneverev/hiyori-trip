@@ -82,6 +82,10 @@ export interface ExpenseItem {
   spreadDates?: string[];
 }
 
+export type MemoryItemKind = 'photo' | 'stamp';
+export type StampCategory = 'station' | 'castle' | 'shrine' | 'spot';
+export type StampBlendMode = 'ink' | 'original';
+
 export interface TripMemoryItem {
   id: string;
   imageUrl: string;
@@ -101,6 +105,12 @@ export interface TripMemoryItem {
   originalWidth?: number;
   originalHeight?: number;
   originalMimeType?: string;
+  /** Distinguish standard travel photos from collected physical commemorative stamps */
+  kind?: MemoryItemKind;
+  /** Physical stamp taxonomy: station (車站章), castle (百名城/續百名城), shrine (御朱印), spot (景點章) */
+  stampCategory?: StampCategory;
+  /** How the physical stamp is rendered on archival paper: 'ink' (multiply/paper-cleaned) or 'original' */
+  stampBlend?: StampBlendMode;
   createdAt: number;
 }
 
