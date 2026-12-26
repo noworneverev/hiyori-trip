@@ -209,8 +209,7 @@ button:focus:not(:focus-visible),
 a:focus:not(:focus-visible),
 [role="button"]:focus:not(:focus-visible),
 [role="tab"]:focus:not(:focus-visible),
-svg:focus,
-.recharts-wrapper *:focus {
+svg:focus {
   outline: none;
 }
 

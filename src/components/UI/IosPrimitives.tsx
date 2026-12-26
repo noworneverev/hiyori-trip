@@ -1,10 +1,26 @@
-import React, { useId, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, ChevronRight, Loader2 } from 'lucide-react';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { useVisualViewport } from '../../hooks/useVisualViewport';
 import { useModalLayer } from '../../hooks/useModalHistory';
 import { useIsMobileViewport } from '../../hooks/useIsMobileViewport';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
+
+interface IosSheetDragHandlers {
+  onTouchStart: (e: React.TouchEvent<HTMLDivElement>) => void;
+  onTouchMove: (e: React.TouchEvent<HTMLDivElement>) => void;
+  onTouchEnd: () => void;
+}
+
+const IosSheetDragContext = createContext<IosSheetDragHandlers | null>(null);
+
+const getDefaultCancelLabel = (): string => {
+  if (typeof document !== 'undefined' && document.documentElement.lang?.toLowerCase().startsWith('en')) {
+    return 'Cancel';
+  }
+  return '取消';
+};
 
 export interface IosModalSheetProps {
   onClose: () => void;
@@ -38,6 +54,12 @@ export const IosModalSheet: React.FC<IosModalSheetProps> = ({
   const isMobileScreen = useIsMobileViewport();
 
   const sheetRef = useRef<HTMLDivElement | null>(null);
+  useFocusTrap(sheetRef, true);
+  const [hasEntered, setHasEntered] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setHasEntered(true), 180);
+    return () => window.clearTimeout(t);
+  }, []);
   const dragStateRef = useRef<{
     active: boolean;
     startY: number;
@@ -48,6 +70,9 @@ export const IosModalSheet: React.FC<IosModalSheetProps> = ({
 
   const handleGrabberTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
     if (disableBackdropClose || !enableSwipeToDismiss || e.touches.length !== 1) return;
+    // Ignore touch starts on interactive buttons/inputs inside IosNavBar so taps stay crisp
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('button, a, input, select, textarea')) return;
     dragStateRef.current = {
       active: true,
       startY: e.touches[0].clientY,
@@ -138,7 +163,7 @@ export const IosModalSheet: React.FC<IosModalSheetProps> = ({
         className={`w-full ${maxWidthClass} ${bgSurfaceClass} rounded-t-[24px] sm:rounded-2xl shadow-xl border-t sm:border border-[#E4E4E7] dark:border-zinc-800 text-slate-800 dark:text-slate-100 flex flex-col will-change-transform [contain:layout_style] ${
           fullHeightOnMobile ? 'h-[92dvh] sm:h-auto sm:max-h-[86dvh]' : 'max-h-[92dvh] sm:max-h-[86dvh]'
         } overflow-hidden ${
-          isDraggingSheet
+          hasEntered || isDraggingSheet
             ? ''
             : 'animate-in fade-in slide-in-from-bottom-4 sm:slide-in-from-bottom-2 sm:zoom-in-95 duration-150'
         }`}
@@ -155,7 +180,15 @@ export const IosModalSheet: React.FC<IosModalSheetProps> = ({
         >
           <div className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700" />
         </div>
-        {children}
+        <IosSheetDragContext.Provider
+          value={{
+            onTouchStart: handleGrabberTouchStart,
+            onTouchMove: handleGrabberTouchMove,
+            onTouchEnd: handleGrabberTouchEnd,
+          }}
+        >
+          {children}
+        </IosSheetDragContext.Provider>
       </div>
     </div>
   );
@@ -186,7 +219,7 @@ export interface IosNavBarProps {
 export const IosNavBar: React.FC<IosNavBarProps> = ({
   title,
   subtitle,
-  leftLabel = '取消',
+  leftLabel,
   leftIcon,
   onLeftClick,
   leftDisabled = false,
@@ -199,13 +232,21 @@ export const IosNavBar: React.FC<IosNavBarProps> = ({
   rightTone = 'primary',
   rightSlot,
 }) => {
+  const dragHandlers = useContext(IosSheetDragContext);
+  const resolvedLeftLabel = leftLabel !== undefined ? leftLabel : getDefaultCancelLabel();
   const rightColorClass =
     rightTone === 'destructive'
       ? 'text-rose-600 dark:text-rose-400 font-semibold hover:bg-rose-50 dark:hover:bg-rose-950/40'
       : 'text-zinc-950 dark:text-white font-semibold hover:bg-zinc-100 dark:hover:bg-zinc-800 sm:bg-zinc-950 sm:hover:bg-zinc-800 sm:dark:bg-zinc-100 sm:dark:hover:bg-white sm:text-white sm:dark:text-zinc-950';
 
   return (
-    <div className="sticky top-0 z-20 px-2.5 sm:px-4 min-h-[52px] py-1.5 border-b border-[#E4E4E7]/90 dark:border-zinc-800 bg-[#FAFAFA] dark:bg-[#161618] grid grid-cols-[minmax(76px,1fr)_auto_minmax(76px,1fr)] items-center gap-1.5 shrink-0 ios-chrome">
+    <div
+      onTouchStart={dragHandlers?.onTouchStart}
+      onTouchMove={dragHandlers?.onTouchMove}
+      onTouchEnd={dragHandlers?.onTouchEnd}
+      onTouchCancel={dragHandlers?.onTouchEnd}
+      className="sticky top-0 z-20 px-2.5 sm:px-4 min-h-[52px] py-1.5 border-b border-[#E4E4E7]/90 dark:border-zinc-800 bg-[#FAFAFA] dark:bg-[#161618] grid grid-cols-[minmax(76px,1fr)_auto_minmax(76px,1fr)] items-center gap-1.5 shrink-0 ios-chrome"
+    >
       {/* Left Action */}
       <div className="flex items-center justify-start min-w-0">
         {onLeftClick ? (
@@ -216,7 +257,7 @@ export const IosNavBar: React.FC<IosNavBarProps> = ({
             className="min-h-[44px] sm:min-h-[34px] min-w-[44px] sm:min-w-0 px-2 sm:px-2.5 flex items-center gap-1 rounded-xl sm:rounded-lg text-[15px] sm:text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:bg-black/5 dark:hover:bg-white/5 active:opacity-60 disabled:opacity-40 transition cursor-pointer whitespace-nowrap"
           >
             {leftIcon}
-            <span className="truncate">{leftLabel}</span>
+            <span className="truncate">{resolvedLeftLabel}</span>
           </button>
         ) : (
           <span />
@@ -614,13 +655,16 @@ export const IosActionSheet: React.FC<IosActionSheetProps> = ({
   title,
   message,
   options,
-  cancelLabel = '取消',
+  cancelLabel,
   onClose,
   zIndexClass = 'z-[95]',
 }) => {
   const titleId = useId();
+  const actionCardRef = useRef<HTMLDivElement | null>(null);
+  const resolvedCancelLabel = cancelLabel ?? getDefaultCancelLabel();
   useBodyScrollLock(true);
   useModalLayer(true, onClose);
+  useFocusTrap(actionCardRef, true);
 
   const sheet = (
     <div
@@ -631,6 +675,7 @@ export const IosActionSheet: React.FC<IosActionSheetProps> = ({
       aria-labelledby={title ? titleId : undefined}
     >
       <div
+        ref={actionCardRef}
         className="w-full max-w-sm space-y-2 will-change-transform animate-in slide-in-from-bottom sm:slide-in-from-bottom-2 sm:fade-in sm:zoom-in-95 duration-200 ios-chrome"
         onClick={(e) => e.stopPropagation()}
       >
@@ -676,7 +721,7 @@ export const IosActionSheet: React.FC<IosActionSheetProps> = ({
           onClick={onClose}
           className="w-full min-h-[52px] px-4 py-3 rounded-2xl bg-white dark:bg-[#161618] border border-[#E4E4E7] dark:border-slate-800 shadow-xl text-center text-[15px] sm:text-xs font-bold text-slate-800 dark:text-slate-100 hover:bg-[#FAFAFA] dark:hover:bg-slate-800 active:scale-[0.99] transition cursor-pointer"
         >
-          {cancelLabel}
+          {resolvedCancelLabel}
         </button>
       </div>
     </div>

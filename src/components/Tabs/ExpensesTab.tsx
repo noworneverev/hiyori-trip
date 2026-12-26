@@ -3,7 +3,9 @@ import { createPortal } from 'react-dom';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { useModalLayer, useHasActiveModalLayer } from '../../hooks/useModalHistory';
 import { Trip, ExpenseItem, SettlementRecord } from '../../types/itinerary';
-import { formatDateSlash, getTodayLocal } from '../../utils/date';
+import { formatDateSlash, getTodayInTimezone } from '../../utils/date';
+import { resolveDestinationTimezone } from '../../utils/timezone';
+import { scheduleDeferredMediaGc } from '../../utils/deferredMediaGc';
 import { Language, TRANSLATIONS } from '../../utils/i18n';
 import { compressImageFile, storeImageAsMediaRef, resolveMediaSrc, garbageCollectOrphanedMedia, isMediaRef, extractMediaId } from '../../utils/image';
 import { idbDeleteMedia } from '../../utils/indexedDb';
@@ -89,15 +91,7 @@ import {
   normalizeExpenseDateKey,
   normalizeSpreadDates,
 } from '../../utils/expenseAmortization';
-import {
-  ResponsiveContainer,
-  Tooltip as RechartsTooltip,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-} from 'recharts';
+import { DailyExpenseBarChart } from '../Charts/EditorialCharts';
 
 export interface ExpenseQuickPrefill {
   title: string;
@@ -113,6 +107,7 @@ interface ExpensesTabProps {
   lang: Language;
   canEdit?: boolean;
   onUpdateTrip: (updatedTrip: Trip) => void;
+  onShowToast?: (message: string, options?: { undoLabel?: string; onUndo?: () => void }) => void;
   requireAuth?: (action: () => void, reason?: string) => boolean;
   quickPrefill?: ExpenseQuickPrefill | null;
   onConsumeQuickPrefill?: () => void;
@@ -126,6 +121,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
   lang,
   canEdit = true,
   onUpdateTrip,
+  onShowToast,
   requireAuth,
   quickPrefill = null,
   onConsumeQuickPrefill,
@@ -137,8 +133,9 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
   const [baseCurrency, setBaseCurrency] = useState<string>(trip.currency || defaultDetectedCurrency);
   const initialEditReceiptsRef = useRef<string[]>([]);
 
+  const destTzInfo = useMemo(() => resolveDestinationTimezone(trip.destination), [trip.destination]);
   const getInitialExpenseDate = () => {
-    const today = getTodayLocal();
+    const today = getTodayInTimezone(destTzInfo.tz);
     if (trip.startDate && trip.endDate && today >= trip.startDate && today <= trip.endDate) return today;
     return trip.startDate || today;
   };
@@ -432,8 +429,8 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
     return convertAmount(trip.budgetTotal, tripPrimaryCurrency, baseCurrency, trip.customExchangeRates);
   }, [trip.budgetTotal, tripPrimaryCurrency, baseCurrency, trip.customExchangeRates, ratesVersion]);
 
-  // Today's spending in base currency (local timezone)
-  const todayStr = getTodayLocal();
+  // Today's spending in base currency (destination timezone)
+  const todayStr = getTodayInTimezone(destTzInfo.tz);
 
   const todaySpentInBase = useMemo(() => {
     return roundForBase(
@@ -1133,6 +1130,9 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
     if (requireAuth && !requireAuth(() => handleDeleteExpense(id), lang === 'zh' ? '刪除支出紀錄' : 'Delete expense')) {
       return;
     }
+    const deletedExpense = trip.expenses.find((e) => e.id === id);
+    if (!deletedExpense) return;
+    const prevTripSnapshot = trip;
     const now = Date.now();
     const deletedItemIds: Record<string, number> = {
       ...(trip.deletedItemIds || {}),
@@ -1145,9 +1145,27 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
       updatedAt: now,
     };
     onUpdateTrip(updatedTrip);
-    garbageCollectOrphanedMedia(
+    const cancelGc = scheduleDeferredMediaGc(() =>
       getStoredTrips().map((t) => (t.id === updatedTrip.id ? updatedTrip : t))
-    ).catch(() => {});
+    );
+    onShowToast?.(
+      lang === 'zh' || lang === 'zh-CN'
+        ? `已刪除「${deletedExpense.title}」`
+        : `Deleted "${deletedExpense.title}"`,
+      {
+        onUndo: () => {
+          cancelGc();
+          const restoredDeleted = { ...(prevTripSnapshot.deletedItemIds || {}) };
+          delete restoredDeleted[id];
+          onUpdateTrip({
+            ...prevTripSnapshot,
+            deletedItemIds: Object.keys(restoredDeleted).length > 0 ? restoredDeleted : undefined,
+            updatedAt: Date.now(),
+          });
+          onShowToast?.(lang === 'zh' || lang === 'zh-CN' ? '已復原支出紀錄' : 'Expense restored');
+        },
+      }
+    );
   };
 
   const handleConfirmDeleteCurrentlyEditing = () => {
@@ -2189,56 +2207,17 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
             )}
           </div>
         ) : chartView === 'daily' ? (
-          /* Daily Spending Bar Chart */
+          /* Daily Spending Bar Chart (Zero-dep crisp SVG) */
           <div className="space-y-4">
-            <div className="w-full h-56 sm:h-64 min-w-0">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={dailyChartData} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.15} />
-                  <XAxis
-                    dataKey="label"
-                    interval="preserveStartEnd"
-                    minTickGap={16}
-                    tick={{ fontSize: 11, fill: '#94a3b8' }}
-                    tickLine={false}
-                    axisLine={{ stroke: '#cbd5e1', opacity: 0.3 }}
-                  />
-                  <YAxis
-                    width={42}
-                    tick={{ fontSize: 10, fill: '#94a3b8' }}
-                    tickLine={false}
-                    axisLine={false}
-                    tickFormatter={(val) => `${val >= 1000 ? `${Math.round(val / 1000)}k` : val}`}
-                  />
-                  <RechartsTooltip
-                    cursor={{ fill: 'rgba(113, 113, 122, 0.12)' }}
-                    formatter={(val: any) => [`${formatCurrencyAmount(Number(val), baseCurrency)}`, '當日花費']}
-                    labelFormatter={(label) => `日期: ${label}`}
-                    contentStyle={{
-                      backgroundColor: '#18181b',
-                      border: '1px solid rgba(255,255,255,0.1)',
-                      borderRadius: '10px',
-                      color: '#fff',
-                      fontSize: '12px',
-                      padding: '8px 12px',
-                    }}
-                  />
-                  <Bar
-                    dataKey="amount"
-                    fill="currentColor"
-                    radius={[5, 5, 0, 0]}
-                    maxBarSize={44}
-                    isAnimationActive={false}
-                    onClick={(entry: any) => {
-                      if (entry && entry.date) {
-                        setChartDateDetail((prev) => (prev === entry.date ? null : entry.date));
-                      }
-                    }}
-                    className="text-zinc-900 dark:text-zinc-200 cursor-pointer hover:opacity-80 transition"
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+            <DailyExpenseBarChart
+              data={dailyChartData}
+              baseCurrency={baseCurrency}
+              selectedDate={chartDateDetail}
+              onSelectDate={(date) =>
+                setChartDateDetail((prev) => (prev === date ? null : date))
+              }
+              isZh={lang === 'zh' || lang === 'zh-CN'}
+            />
 
             {/* Quick Daily Badges (Clickable to view day's details) */}
             <div className="space-y-1.5">

@@ -10,7 +10,9 @@ interface ModalLayerEntry {
 const modalStack: ModalLayerEntry[] = [];
 const stackSubscribers = new Set<() => void>();
 let globalListenersAttached = false;
-let suppressedPopCount = 0;
+// Deterministic set of history-back modal IDs currently unwinding (replaces racy numeric counter + 160ms timeout)
+const pendingSyntheticBackIds = new Set<string>();
+const pendingSyntheticBackTimers = new Map<string, number>();
 
 function notifyStackSubscribers() {
   stackSubscribers.forEach((fn) => {
@@ -33,8 +35,17 @@ function handleGlobalKeyDown(e: KeyboardEvent) {
 }
 
 function handleGlobalPopState() {
-  if (suppressedPopCount > 0) {
-    suppressedPopCount = Math.max(0, suppressedPopCount - 1);
+  if (pendingSyntheticBackIds.size > 0) {
+    // Consume exactly one expected synthetic history.back() event
+    const oldestId = pendingSyntheticBackIds.values().next().value;
+    if (oldestId !== undefined) {
+      pendingSyntheticBackIds.delete(oldestId);
+      const timer = pendingSyntheticBackTimers.get(oldestId);
+      if (timer !== undefined) {
+        window.clearTimeout(timer);
+        pendingSyntheticBackTimers.delete(oldestId);
+      }
+    }
     return;
   }
   if (modalStack.length === 0) return;
@@ -75,8 +86,7 @@ export function useHasActiveModalLayer(): boolean {
  * Registers an open modal/sheet onto a LIFO stack so:
  * 1. Pressing Escape ONLY closes the topmost modal (never cascades through stacked modals).
  * 2. Mobile hardware Back / iOS edge-swipe Back dismisses the topmost sheet instead of exiting the PWA.
- * 3. Modal-to-Modal handoffs (closing Sheet A while opening Sheet B in the same tick) defer history.back()
- *    so asynchronous browser history pops never clobber Sheet B's newly pushed history state.
+ * 3. Modal-to-Modal handoffs & simultaneous unmounts unwind history cleanly without racing pops.
  */
 export function useModalLayer(
   isOpen: boolean,
@@ -98,8 +108,6 @@ export function useModalLayer(
 
     if (enableHistoryBack && typeof window.history?.pushState === 'function') {
       try {
-        // If the current history entry is already an orphaned/replaced modal slot with 0 active modals,
-        // replaceState cleanly instead of stacking unbounded entries; otherwise pushState.
         if (modalStack.length === 0 && window.history.state?.__hiyoriModalId) {
           window.history.replaceState({ ...(window.history.state || {}), __hiyoriModalId: id }, '');
         } else {
@@ -128,19 +136,21 @@ export function useModalLayer(
         notifyStackSubscribers();
 
         if (removed.pushedHistory) {
-          // Defer history.back() by 1 macrotask so synchronous Modal A -> Modal B transitions
-          // can inspect whether another modal immediately took top-of-stack!
           window.setTimeout(() => {
             if (window.history.state && window.history.state.__hiyoriModalId === id) {
-              suppressedPopCount++;
+              pendingSyntheticBackIds.add(id);
+              const safetyTimer = window.setTimeout(() => {
+                pendingSyntheticBackIds.delete(id);
+                pendingSyntheticBackTimers.delete(id);
+              }, 500);
+              pendingSyntheticBackTimers.set(id, safetyTimer);
               try {
                 window.history.back();
               } catch {
-                suppressedPopCount = Math.max(0, suppressedPopCount - 1);
+                pendingSyntheticBackIds.delete(id);
+                window.clearTimeout(safetyTimer);
+                pendingSyntheticBackTimers.delete(id);
               }
-              window.setTimeout(() => {
-                suppressedPopCount = Math.max(0, suppressedPopCount - 1);
-              }, 160);
             }
           }, 0);
         }

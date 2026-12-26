@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { User } from 'firebase/auth';
 import { Trip } from '../../types/itinerary';
+import { Language } from '../../utils/i18n';
 import { formatDateSlash, getTodayLocal } from '../../utils/date';
 import { triggerHaptic } from '../../utils/pwaUpdater';
 import { useIsMobileViewport } from '../../hooks/useIsMobileViewport';
@@ -41,6 +42,8 @@ import {
 interface TravelPassportViewProps {
   trips: Trip[];
   currentUser?: User | null;
+  lang?: Language;
+  onShowToast?: (message: string, options?: { undoLabel?: string; onUndo?: () => void }) => void;
   onSelectTrip: (tripId: string, targetSpotId?: string) => void;
   onCloseHub: () => void;
 }
@@ -59,9 +62,12 @@ const MOBILE_TURN_MS = 440;
 export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
   trips,
   currentUser = null,
+  lang = 'zh',
+  onShowToast,
   onSelectTrip,
   onCloseHub,
 }) => {
+  const isZh = lang === 'zh' || lang === 'zh-CN';
   const isMobile = useIsMobileViewport();
   const [passportState, setPassportState] = useState<PassportState>(() => loadPassportState());
   const [pageIdx, setPageIdx] = useState<number>(0);
@@ -390,11 +396,27 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
   };
 
   const handleDeleteManualStamp = (id: string) => {
+    const removed = passportState.manualStamps.find((m) => m.id === id);
+    const prevManual = passportState.manualStamps;
     updateState((prev) => ({
       ...prev,
       manualStamps: prev.manualStamps.filter((m) => m.id !== id),
     }));
     setInspectStampId(null);
+    if (removed) {
+      onShowToast?.(
+        isZh ? `已刪除「${removed.destination}」印章` : `Deleted "${removed.destination}" stamp`,
+        {
+          onUndo: () => {
+            updateState((prev) => ({
+              ...prev,
+              manualStamps: prevManual,
+            }));
+            onShowToast?.(isZh ? '已復原護照印章' : 'Stamp restored');
+          },
+        }
+      );
+    }
   };
 
   const openAddManualStamp = () => {

@@ -549,10 +549,12 @@ export const TRANSLATIONS: Record<Language, Translations> = {
 export const LANGUAGE_OPTIONS: { code: Language; name: string; flag: string }[] = [
   { code: 'zh', name: '繁體中文', flag: '🇹🇼' },
   { code: 'en', name: 'English', flag: '🇺🇸' },
-  { code: 'ja', name: '日本語', flag: '🇯🇵' },
-  { code: 'ko', name: '한국어', flag: '🇰🇷' },
-  { code: 'zh-CN', name: '简体中文', flag: '🇨🇳' },
 ];
+
+export const isZhLang = (lang?: Language): boolean => !lang || lang === 'zh' || lang === 'zh-CN';
+
+export const pickLang = (lang: Language | undefined, zh: string, en: string): string =>
+  isZhLang(lang) ? zh : en;
 
 const LANG_KEY = 'hiyori_preferred_lang';
 const LEGACY_LANG_KEY = 'wayfarer_preferred_lang';
@@ -560,7 +562,9 @@ const LEGACY_LANG_KEY = 'wayfarer_preferred_lang';
 export function getStoredLanguage(): Language {
   try {
     const saved = (localStorage.getItem(LANG_KEY) || localStorage.getItem(LEGACY_LANG_KEY)) as Language;
-    if (saved && TRANSLATIONS[saved]) return saved;
+    if (saved === 'en') return 'en';
+    if (saved === 'zh' || saved === 'zh-CN') return 'zh';
+    if (saved === 'ja' || saved === 'ko') return 'en';
   } catch {}
   return 'zh';
 }

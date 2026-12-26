@@ -9,6 +9,7 @@ import { normalizeDateKey } from '../../utils/date';
 import { generateQrSvgPath } from '../../utils/qrCode';
 import { parseBookingConfirmationText } from '../../utils/bookingTextParser';
 import { getStoredTrips } from '../../utils/storage';
+import { scheduleDeferredMediaGc } from '../../utils/deferredMediaGc';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { MediaImage } from '../UI/MediaImage';
 import {
@@ -49,6 +50,7 @@ interface BookingVaultViewProps {
   lang: Language;
   canEdit?: boolean;
   onUpdateTrip: (updatedTrip: Trip) => void;
+  onShowToast?: (message: string, options?: { undoLabel?: string; onUndo?: () => void }) => void;
   requireAuth?: (action: () => void, reason?: string) => boolean;
   onJumpToDay?: (dayNumber: number) => void;
   hideInlineAddButton?: boolean;
@@ -108,6 +110,7 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
   lang,
   canEdit = true,
   onUpdateTrip,
+  onShowToast,
   requireAuth,
   onJumpToDay,
   hideInlineAddButton = false,
@@ -408,6 +411,8 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
     if (requireAuth && !requireAuth(() => handleDeleteVoucher(id), isZh ? '刪除訂位憑證' : 'Delete booking voucher')) {
       return;
     }
+    const deletedVoucher = (trip.bookings || []).find((b) => b.id === id);
+    const prevTripSnapshot = trip;
     const now = Date.now();
     const updatedTrip: Trip = {
       ...trip,
@@ -420,9 +425,27 @@ export const BookingVaultView: React.FC<BookingVaultViewProps> = ({
     };
     onUpdateTrip(updatedTrip);
     setPendingDeleteVoucher(null);
-    garbageCollectOrphanedMedia(
+    const cancelGc = scheduleDeferredMediaGc(() =>
       getStoredTrips().map((stored) => (stored.id === updatedTrip.id ? updatedTrip : stored))
-    ).catch(() => {});
+    );
+    onShowToast?.(
+      isZh
+        ? `已刪除「${deletedVoucher?.title || '預約憑證'}」`
+        : `Deleted "${deletedVoucher?.title || 'voucher'}"`,
+      {
+        onUndo: () => {
+          cancelGc();
+          const restoredDeleted = { ...(prevTripSnapshot.deletedItemIds || {}) };
+          delete restoredDeleted[id];
+          onUpdateTrip({
+            ...prevTripSnapshot,
+            deletedItemIds: Object.keys(restoredDeleted).length > 0 ? restoredDeleted : undefined,
+            updatedAt: Date.now(),
+          });
+          onShowToast?.(isZh ? '已復原預約憑證' : 'Voucher restored');
+        },
+      }
+    );
   };
 
   const handleCopy = async (value: string, keyId: string) => {

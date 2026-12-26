@@ -33,15 +33,18 @@ export function saveUserGeminiApiKey(apiKey: string): void {
 }
 
 /**
- * Probes /api/health once per session to distinguish full server deployments from static hosts
- * (such as GitHub Pages) so the UI never presents broken AI server buttons.
+ * Checks whether an optional API proxy or BYOK Gemini key is configured.
+ * On static hosts (GitHub Pages), skips `/api/health` probing unless `VITE_ENABLE_API_PROXY=true`
+ * so zero dead 404 requests fire on modal open.
  */
 export async function checkAiAvailability(forceRefresh = false): Promise<AiBackendMode> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return 'local_only';
   }
 
-  if (cachedServerAiAvailable === null || forceRefresh) {
+  const proxyEnabled = String((import.meta as any)?.env?.VITE_ENABLE_API_PROXY || '').toLowerCase() === 'true';
+
+  if (proxyEnabled && (cachedServerAiAvailable === null || forceRefresh)) {
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), 3500);
     try {
@@ -62,6 +65,8 @@ export async function checkAiAvailability(forceRefresh = false): Promise<AiBacke
     } finally {
       window.clearTimeout(timer);
     }
+  } else if (!proxyEnabled) {
+    cachedServerAiAvailable = false;
   }
 
   if (cachedServerAiAvailable) return 'server';

@@ -24,6 +24,15 @@ const SNAP_THRESHOLD_PX = 54;
 const OPEN_FLICK_VELOCITY = -0.32;
 const CLOSE_FLICK_VELOCITY = 0.32;
 
+const getDefaultEditLabel = () =>
+  typeof document !== 'undefined' && document.documentElement.lang?.toLowerCase().startsWith('en')
+    ? 'Edit'
+    : '編輯';
+const getDefaultDeleteLabel = () =>
+  typeof document !== 'undefined' && document.documentElement.lang?.toLowerCase().startsWith('en')
+    ? 'Delete'
+    : '刪除';
+
 export const SwipeableActionRow: React.FC<SwipeableActionRowProps> = ({
   id,
   isOpen,
@@ -33,12 +42,14 @@ export const SwipeableActionRow: React.FC<SwipeableActionRowProps> = ({
   onRowClick,
   onEdit,
   onDelete,
-  editLabel = '編輯',
-  deleteLabel = '刪除',
+  editLabel,
+  deleteLabel,
   className = '',
   containerClassName = 'bg-white dark:bg-[#161618]',
   children,
 }) => {
+  const resolvedEditLabel = editLabel ?? getDefaultEditLabel();
+  const resolvedDeleteLabel = deleteLabel ?? getDefaultDeleteLabel();
   const actionCount = (onEdit ? 1 : 0) + (onDelete ? 1 : 0);
   const trayWidth = actionCount * ACTION_BTN_WIDTH;
   const swipeEnabled = canEdit && actionCount > 0;
@@ -304,10 +315,10 @@ export const SwipeableActionRow: React.FC<SwipeableActionRowProps> = ({
                 onEdit();
               }}
               className="w-[72px] min-h-[44px] bg-zinc-800 active:bg-zinc-900 dark:bg-zinc-200 dark:active:bg-zinc-300 text-white dark:text-zinc-950 flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors cursor-pointer"
-              aria-label={editLabel}
+              aria-label={resolvedEditLabel}
             >
               <Pencil className="w-4 h-4" />
-              <span>{editLabel}</span>
+              <span>{resolvedEditLabel}</span>
             </button>
           )}
           {onDelete && (
@@ -320,10 +331,10 @@ export const SwipeableActionRow: React.FC<SwipeableActionRowProps> = ({
                 onDelete();
               }}
               className="w-[72px] min-h-[44px] bg-rose-600 active:bg-rose-700 text-white flex flex-col items-center justify-center gap-1 text-[11px] font-bold transition-colors cursor-pointer"
-              aria-label={deleteLabel}
+              aria-label={resolvedDeleteLabel}
             >
               <Trash2 className="w-4 h-4" />
-              <span>{deleteLabel}</span>
+              <span>{resolvedDeleteLabel}</span>
             </button>
           )}
         </div>

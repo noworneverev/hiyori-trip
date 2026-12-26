@@ -14,6 +14,7 @@ interface NotesAndPrepTabProps {
   lang: Language;
   canEdit?: boolean;
   onUpdateTrip: (updatedTrip: Trip) => void;
+  onShowToast?: (message: string, options?: { undoLabel?: string; onUndo?: () => void }) => void;
   requireAuth?: (action: () => void, reason?: string) => boolean;
   onJumpToDay?: (dayNumber: number) => void;
   requestedSubTab?: { tab: 'checklist' | 'bookings'; nonce: number } | null;
@@ -25,6 +26,7 @@ export const NotesAndPrepTab: React.FC<NotesAndPrepTabProps> = ({
   lang,
   canEdit = true,
   onUpdateTrip,
+  onShowToast,
   requireAuth,
   onJumpToDay,
   requestedSubTab = null,
@@ -145,6 +147,7 @@ export const NotesAndPrepTab: React.FC<NotesAndPrepTabProps> = ({
           lang={lang}
           canEdit={canEdit}
           onUpdateTrip={onUpdateTrip}
+          onShowToast={onShowToast}
           requireAuth={requireAuth}
           externalAddTrigger={addTodoTrigger}
         />
@@ -154,6 +157,7 @@ export const NotesAndPrepTab: React.FC<NotesAndPrepTabProps> = ({
           lang={lang}
           canEdit={canEdit}
           onUpdateTrip={onUpdateTrip}
+          onShowToast={onShowToast}
           requireAuth={requireAuth}
           onJumpToDay={onJumpToDay}
           hideInlineAddButton

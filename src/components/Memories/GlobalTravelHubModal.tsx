@@ -61,6 +61,7 @@ interface GlobalTravelHubModalProps {
   lang: Language;
   onSelectTrip: (tripId: string, targetSpotId?: string) => void;
   onUpdateTrip?: (updatedTrip: Trip) => void;
+  onShowToast?: (message: string, options?: { undoLabel?: string; onUndo?: () => void }) => void;
   onCreateMemoryTrip?: () => void;
   onClose: () => void;
   requireAuth?: (action: () => void, reason?: string) => boolean;
@@ -73,6 +74,7 @@ export const GlobalTravelHubModal: React.FC<GlobalTravelHubModalProps> = ({
   lang,
   onSelectTrip,
   onUpdateTrip,
+  onShowToast,
   onCreateMemoryTrip,
   onClose,
   requireAuth,
@@ -146,7 +148,7 @@ export const GlobalTravelHubModal: React.FC<GlobalTravelHubModalProps> = ({
   const [showShareStudio, setShowShareStudio] = useState(false);
   const [lightboxState, setLightboxState] = useState<LightboxPhotoState | null>(null);
 
-  // Register Global Travel Hub with modal history stack (handles iOS swipe-back & hides underlying + FABs)
+  // Register Global Travel Hub with modal history stack (handles Escape LIFO, iOS swipe-back & hides underlying + FABs)
   useModalLayer(true, () => {
     if (lightboxState) {
       setLightboxState(null);
@@ -158,24 +160,6 @@ export const GlobalTravelHubModal: React.FC<GlobalTravelHubModalProps> = ({
       onClose();
     }
   });
-
-  // Escape key closes topmost overlay cleanly
-  useEffect(() => {
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      if (lightboxState) {
-        setLightboxState(null);
-      } else if (showShareStudio) {
-        setShowShareStudio(false);
-      } else if (showMobileFilters) {
-        setShowMobileFilters(false);
-      } else {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
-  }, [lightboxState, showShareStudio, showMobileFilters, onClose]);
 
   const performToggleSpotVisited = (tripId: string, dayNumber: number, spotId: string) => {
     if (!onUpdateTrip) return;
@@ -1164,6 +1148,8 @@ export const GlobalTravelHubModal: React.FC<GlobalTravelHubModalProps> = ({
                 <TravelPassportView
                   trips={uniqueTrips}
                   currentUser={currentUser}
+                  lang={lang}
+                  onShowToast={onShowToast}
                   onSelectTrip={onSelectTrip}
                   onCloseHub={onClose}
                 />
@@ -1617,6 +1603,7 @@ export const GlobalTravelHubModal: React.FC<GlobalTravelHubModalProps> = ({
                     })
                   }
                   onCloseHub={onClose}
+                  lang={lang}
                 />
               )}
             </div>

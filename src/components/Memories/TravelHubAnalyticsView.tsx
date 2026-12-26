@@ -1,16 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import {
-  Bar,
-  CartesianGrid,
-  Cell,
-  ComposedChart,
-  Line,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import { MonthlyTrendChart } from '../Charts/EditorialCharts';
 import { CategoryType, Trip } from '../../types/itinerary';
+import { Language } from '../../utils/i18n';
 import { formatDateSlash } from '../../utils/date';
 import {
   convertAmount,
@@ -54,6 +45,7 @@ interface TravelHubAnalyticsViewProps {
   onOpenShareStudio: () => void;
   onOpenLightbox: (photos: GalleryPhotoItem[], index: number) => void;
   onCloseHub: () => void;
+  lang?: Language;
 }
 
 export const TravelHubAnalyticsView: React.FC<TravelHubAnalyticsViewProps> = ({
@@ -70,7 +62,9 @@ export const TravelHubAnalyticsView: React.FC<TravelHubAnalyticsViewProps> = ({
   onOpenShareStudio,
   onOpenLightbox,
   onCloseHub,
+  lang = 'zh',
 }) => {
+  const isZh = lang === 'zh' || lang === 'zh-CN';
   const [selectedMonthDrill, setSelectedMonthDrill] = useState<number | null>(null);
   const [copiedReport, setCopiedReport] = useState(false);
 
@@ -521,99 +515,16 @@ export const TravelHubAnalyticsView: React.FC<TravelHubAnalyticsViewProps> = ({
             )}
           </div>
 
-          <div className="h-[240px] w-full min-w-0">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart
-                data={analytics.monthlySeries}
-                margin={{ top: 10, right: 12, left: 0, bottom: 0 }}
-                onClick={(state: any) => {
-                  const rawIdx = state?.activeTooltipIndex;
-                  const idx = rawIdx !== undefined && rawIdx !== null ? Number(rawIdx) : NaN;
-                  if (Number.isInteger(idx) && idx >= 0 && idx < analytics.monthlySeries.length) {
-                    const m = analytics.monthlySeries[idx];
-                    if (m && (m.days > 0 || m.spotsCount > 0)) {
-                      setSelectedMonthDrill((prev) => (prev === m.month ? null : m.month));
-                    }
-                  }
-                }}
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.2)" vertical={false} />
-                <XAxis
-                  dataKey="name"
-                  interval="preserveStartEnd"
-                  minTickGap={10}
-                  tick={{ fontSize: 11, fill: '#94a3b8' }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <YAxis
-                  yAxisId="left"
-                  width={30}
-                  allowDecimals={false}
-                  tick={{ fontSize: 11, fill: '#94a3b8' }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <YAxis
-                  yAxisId="right"
-                  orientation="right"
-                  hide
-                />
-                <Tooltip
-                  cursor={{ fill: 'rgba(13,148,136,0.08)' }}
-                  contentStyle={{
-                    borderRadius: '12px',
-                    border: '1px solid rgba(148,163,184,0.25)',
-                    backgroundColor: '#0f172a',
-                    color: '#f8fafc',
-                    fontSize: '12px',
-                  }}
-                  formatter={(value, name) => {
-                    if (name === 'expense') {
-                      return [formatCurrencyAmount(Number(value) || 0, displayCurrency), '月度花費'];
-                    }
-                    return [`${value ?? 0} 天`, '出遊天數'];
-                  }}
-                />
-                <Bar
-                  yAxisId="left"
-                  dataKey="days"
-                  radius={[6, 6, 0, 0]}
-                  maxBarSize={28}
-                  isAnimationActive={false}
-                  onClick={(entry: any) => {
-                    const m = entry?.payload || entry;
-                    if (m && typeof m.month === 'number' && (m.days > 0 || m.spotsCount > 0)) {
-                      setSelectedMonthDrill((prev) => (prev === m.month ? null : m.month));
-                    }
-                  }}
-                  className="cursor-pointer"
-                >
-                  {analytics.monthlySeries.map((entry) => (
-                    <Cell
-                      key={entry.month}
-                      fill={
-                        selectedMonthDrill === entry.month
-                          ? '#d97706'
-                          : entry.days > 0
-                          ? '#0d9488'
-                          : 'rgba(148,163,184,0.22)'
-                      }
-                    />
-                  ))}
-                </Bar>
-                <Line
-                  yAxisId="right"
-                  type="monotone"
-                  dataKey="expense"
-                  stroke="#f59e0b"
-                  strokeWidth={2}
-                  isAnimationActive={false}
-                  dot={{ r: 3, fill: '#f59e0b' }}
-                  activeDot={{ r: 5 }}
-                />
-              </ComposedChart>
-            </ResponsiveContainer>
+          <div className="w-full min-w-0">
+            <MonthlyTrendChart
+              data={analytics.monthlySeries}
+              displayCurrency={displayCurrency}
+              selectedMonth={selectedMonthDrill}
+              onSelectMonth={(month) =>
+                setSelectedMonthDrill((prev) => (prev === month ? null : month))
+              }
+              isZh={isZh}
+            />
           </div>
 
           {selectedMonthDrill !== null && (

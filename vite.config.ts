@@ -20,8 +20,8 @@ export default defineConfig(({ command }) => {
           lang: 'zh-TW',
           description:
             '日和 Hiyori：免費、離線可用的自由行規劃與多幣別記帳手帳，整合行程路線地圖、隨行天氣、多日分攤記帳、預約憑證與 PDF 手冊。',
-          theme_color: '#FAF9F6',
-          background_color: '#FAF9F6',
+          theme_color: '#FFFFFF',
+          background_color: '#FFFFFF',
           display: 'standalone',
           start_url: './',
           scope: './',
@@ -141,7 +141,6 @@ export default defineConfig(({ command }) => {
               { name: 'vendor-react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 30 },
               { name: 'vendor-firebase', test: /node_modules[\\/](firebase|@firebase)[\\/]/, priority: 25 },
               { name: 'vendor-leaflet', test: /node_modules[\\/]leaflet[\\/]/, priority: 25 },
-              { name: 'vendor-charts', test: /node_modules[\\/](recharts|d3-[^\\/]+|victory-vendor)[\\/]/, priority: 25 },
               { name: 'vendor-pdf', test: /node_modules[\\/](jspdf|html2canvas|canvg|fflate|rgbcolor|stackblur-canvas)[\\/]/, priority: 25 },
               { name: 'vendor-icons', test: /node_modules[\\/]lucide-react[\\/]/, priority: 20 },
             ],

@@ -27,7 +27,7 @@ interface RemindersTodoListProps {
   canEdit: boolean;
   onUpdateTrip: (updatedTrip: Trip) => void;
   requireAuth?: (action: () => void, reason?: string) => boolean;
-  onShowToast?: (msg: string) => void;
+  onShowToast?: (msg: string, options?: { undoLabel?: string; onUndo?: () => void }) => void;
   compact?: boolean;
   hideInlineAddRow?: boolean;
   externalAddTrigger?: number;
@@ -245,6 +245,9 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
     if (requireAuth && !requireAuth(() => handleDeleteTodo(id), isZh ? '刪除待辦事項' : 'Delete reminder')) {
       return;
     }
+    const targetTodo = todos.find((t) => t.id === id);
+    if (!targetTodo) return;
+    const prevTripSnapshot = trip;
     const updated = todos.filter((t) => t.id !== id);
     onUpdateTrip({
       ...trip,
@@ -254,6 +257,21 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
     });
     if (detailTodo?.id === id) setDetailTodo(null);
     if (focusedTodoId === id) setFocusedTodoId(null);
+    onShowToast?.(
+      isZh ? `已刪除「${targetTodo.title}」` : `Deleted "${targetTodo.title}"`,
+      {
+        onUndo: () => {
+          const restoredDeleted = { ...(prevTripSnapshot.deletedItemIds || {}) };
+          delete restoredDeleted[id];
+          onUpdateTrip({
+            ...prevTripSnapshot,
+            deletedItemIds: Object.keys(restoredDeleted).length > 0 ? restoredDeleted : undefined,
+            updatedAt: Date.now(),
+          });
+          onShowToast?.(isZh ? '已復原待辦事項' : 'Reminder restored');
+        },
+      }
+    );
   };
 
   const executeClearCompleted = () => {
@@ -261,10 +279,12 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
       setConfirmClearCompleted(false);
       return;
     }
+    const prevTripSnapshot = trip;
+    const removedIds = completedTodos.map((t) => t.id);
     const now = Date.now();
     const deletedMap = { ...(trip.deletedItemIds || {}) };
-    completedTodos.forEach((t) => {
-      deletedMap[t.id] = now;
+    removedIds.forEach((id) => {
+      deletedMap[id] = now;
     });
     onUpdateTrip({
       ...trip,
@@ -273,7 +293,21 @@ export const RemindersTodoList: React.FC<RemindersTodoListProps> = ({
       updatedAt: now,
     });
     setConfirmClearCompleted(false);
-    onShowToast?.(isZh ? '已清除所有已完成項目' : 'Cleared completed reminders');
+    onShowToast?.(
+      isZh ? `已清除 ${removedIds.length} 項已完成待辦` : `Cleared ${removedIds.length} completed item(s)`,
+      {
+        onUndo: () => {
+          const restoredDeleted = { ...(prevTripSnapshot.deletedItemIds || {}) };
+          removedIds.forEach((id) => delete restoredDeleted[id]);
+          onUpdateTrip({
+            ...prevTripSnapshot,
+            deletedItemIds: Object.keys(restoredDeleted).length > 0 ? restoredDeleted : undefined,
+            updatedAt: Date.now(),
+          });
+          onShowToast?.(isZh ? '已復原已完成待辦' : 'Completed items restored');
+        },
+      }
+    );
   };
 
   const commitNewReminder = (keepFocus: boolean) => {

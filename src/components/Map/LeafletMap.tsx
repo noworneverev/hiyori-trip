@@ -83,7 +83,7 @@ function buildSpiderfiedCoords(
   return result;
 }
 
-export const LeafletMap: React.FC<LeafletMapProps> = ({
+export const LeafletMap: React.FC<LeafletMapProps> = React.memo(({
   items,
   wishlistItems = [],
   onPromoteWishlistItem,
@@ -598,4 +598,4 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
       )}
     </div>
   );
-};
+});

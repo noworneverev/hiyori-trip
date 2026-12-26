@@ -157,7 +157,7 @@ export const AppMenu: React.FC<AppMenuProps> = ({
   const currentLangOption = LANGUAGE_OPTIONS.find((l) => l.code === lang) || LANGUAGE_OPTIONS[0];
   const currentScaleOption =
     ACCESSIBILITY_OPTIONS.find((o) => o.id === scale) || ACCESSIBILITY_OPTIONS[0];
-  const scaleLabel = `${currentScaleOption.label} ${currentScaleOption.badge}`;
+  const scaleLabel = `${isZh ? currentScaleOption.label : currentScaleOption.labelEn} ${currentScaleOption.badge}`;
 
   const renderGroupedSections = () => (
     <div className="space-y-3">
@@ -211,8 +211,8 @@ export const AppMenu: React.FC<AppMenuProps> = ({
               <IosCheckmarkRow
                 key={item.id}
                 inset
-                label={`${item.label} ${item.badge}`}
-                subtitle={item.description}
+                label={`${isZh ? item.label : item.labelEn} ${item.badge}`}
+                subtitle={isZh ? item.description : item.descriptionEn}
                 selected={scale === item.id}
                 onSelect={() => {
                   handleSelectScale(item.id);

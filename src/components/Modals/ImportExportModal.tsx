@@ -15,7 +15,8 @@ import {
   MAX_JSON_IMPORT_BYTES,
   normalizeImportedTrip,
 } from '../../utils/tripSanitizer';
-import { TRIP_TEMPLATES } from '../../data/presetTrips';
+import { Language } from '../../utils/i18n';
+import { TRIP_TEMPLATES } from '../../data/tripTemplates';
 import {
   IosModalSheet,
   IosNavBar,
@@ -43,6 +44,7 @@ import {
 interface ImportExportModalProps {
   currentTrip: Trip;
   allTrips: Trip[];
+  lang?: Language;
   onImportTrip: (trip: Trip) => void;
   onOpenExportPDF?: () => void;
   onClose: () => void;
@@ -51,10 +53,12 @@ interface ImportExportModalProps {
 export const ImportExportModal: React.FC<ImportExportModalProps> = ({
   currentTrip,
   allTrips,
+  lang = 'zh',
   onImportTrip,
   onOpenExportPDF,
   onClose,
 }) => {
+  const isZh = lang === 'zh' || lang === 'zh-CN';
   const [activeTab, setActiveTab] = useState<'import' | 'export' | 'presets'>('import');
 
   // File Upload & Paste States
@@ -349,13 +353,17 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
       maxWidthClass="sm:max-w-2xl"
       variant="grouped"
       fullHeightOnMobile
-      ariaLabel="匯入與匯出中心"
+      ariaLabel={isZh ? '匯入與匯出中心' : 'Import & Export'}
     >
       <IosNavBar
-        title="匯入與匯出"
-        leftLabel="關閉"
+        title={isZh ? '匯入與匯出' : 'Import & Export'}
+        leftLabel={isZh ? '關閉' : 'Close'}
         onLeftClick={onClose}
-        rightLabel={activeTab === 'import' && hasPendingImport ? '套用匯入' : '完成'}
+        rightLabel={
+          activeTab === 'import' && hasPendingImport
+            ? (isZh ? '套用匯入' : 'Apply')
+            : (isZh ? '完成' : 'Done')
+        }
         rightLoading={isConfirmingImport}
         onRightClick={activeTab === 'import' && hasPendingImport ? handleConfirmImport : onClose}
       />
@@ -373,7 +381,7 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
             }`}
           >
             <Upload className="w-3.5 h-3.5 shrink-0" />
-            <span>上傳解析</span>
+            <span>{isZh ? '上傳解析' : 'Import'}</span>
           </button>
           <button
             type="button"
@@ -385,7 +393,7 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
             }`}
           >
             <Bookmark className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400 shrink-0" />
-            <span>示範行程</span>
+            <span>{isZh ? '示範行程' : 'Templates'}</span>
           </button>
           <button
             type="button"
@@ -397,7 +405,7 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
             }`}
           >
             <Download className="w-3.5 h-3.5 shrink-0" />
-            <span>備份匯出</span>
+            <span>{isZh ? '備份匯出' : 'Export'}</span>
           </button>
         </div>
       </div>

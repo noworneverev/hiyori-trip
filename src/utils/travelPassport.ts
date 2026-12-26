@@ -1,5 +1,6 @@
 import { Trip } from '../types/itinerary';
-import { getTodayLocal, normalizeDateKey } from './date';
+import { getTodayInTimezone, getTodayLocal, normalizeDateKey } from './date';
+import { resolveDestinationTimezone } from './timezone';
 
 export type PassportCoverTheme = 'obsidian' | 'forest' | 'burgundy' | 'navy';
 export type PassportStampShape = 'rect' | 'oval' | 'circle' | 'octagon';
@@ -341,10 +342,12 @@ export function resolveAllPassportStamps(
   trips: Trip[],
   state: PassportState
 ): ResolvedPassportStamp[] {
-  const todayStr = getTodayLocal();
+  const localTodayStr = getTodayLocal();
   const list: ResolvedPassportStamp[] = [];
 
   trips.forEach((trip) => {
+    const tzInfo = resolveDestinationTimezone(trip.destination);
+    const todayStr = tzInfo.tz ? getTodayInTimezone(tzInfo.tz) : localTodayStr;
     const startKey = normalizeDateKey(trip.startDate) || normalizeDateKey(trip.days?.[0]?.date) || '';
     const endKey =
       normalizeDateKey(trip.endDate) ||

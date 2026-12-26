@@ -9,6 +9,7 @@ import {
   setCurrentTripId,
   getDeletedTripIds,
   recordDeletedTripId,
+  clearDeletedTripId,
   hydrateStorageFromIndexedDB,
   resetAllLocalData,
 } from './utils/storage';
@@ -69,6 +70,7 @@ import {
 } from './utils/syncManager';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { OfflineIndicator } from './components/PWA/OfflineIndicator';
+import { ChunkErrorBoundary } from './components/ChunkErrorBoundary';
 import { HiyoriLogo } from './components/UI/HiyoriLogo';
 import { initAccessibilityScale } from './utils/accessibility';
 import { UpdateNotificationBanner } from './components/UI/UpdateNotificationBanner';
@@ -1654,6 +1656,8 @@ export default function App() {
     }
 
     const tripToDeleteId = targetTrip.id;
+    const deletedIndex = currentAll.findIndex((tr) => tr.id === tripToDeleteId);
+    const prevActiveTripId = currentTrip.id;
     cancelPendingWriteForTrip(user?.uid, tripToDeleteId, targetTrip.collabId);
 
     recordDeletedTripId(tripToDeleteId);
@@ -1670,27 +1674,49 @@ export default function App() {
     setShowDeleteTripModal(false);
     setDeleteTargetTripId(null);
 
-    idbDeleteMediaByTrip(tripToDeleteId)
-      .then(() => garbageCollectOrphanedMedia(remaining))
-      .catch(() => {});
-
-    if (user) {
-      const ownedCollabId =
-        targetTrip.isCollaborative && targetTrip.ownerId === user.uid ? targetTrip.collabId : undefined;
-      const tripMediaIds = Array.from(collectReferencedMediaIdsFromTrips([targetTrip]));
-      const deleteMeta = {
-        ...(ownedCollabId ? { collabId: ownedCollabId } : {}),
-        ...(tripMediaIds.length > 0 ? { mediaIds: tripMediaIds } : {}),
-      };
-      if (typeof navigator !== 'undefined' && !navigator.onLine) {
-        enqueueTripDelete(user.uid, tripToDeleteId, deleteMeta);
-      } else {
-        deleteTripFromCloud(user.uid, tripToDeleteId, deleteMeta).catch(() => {
+    // Defer destructive IDB media & cloud deletion past the 6s Undo window so accidental trip deletion is 100% recoverable!
+    const ownedCollabId =
+      user && targetTrip.isCollaborative && targetTrip.ownerId === user.uid ? targetTrip.collabId : undefined;
+    const tripMediaIds = Array.from(collectReferencedMediaIdsFromTrips([targetTrip]));
+    const deleteMeta = {
+      ...(ownedCollabId ? { collabId: ownedCollabId } : {}),
+      ...(tripMediaIds.length > 0 ? { mediaIds: tripMediaIds } : {}),
+    };
+    const commitTimer = window.setTimeout(() => {
+      idbDeleteMediaByTrip(tripToDeleteId)
+        .then(() => garbageCollectOrphanedMedia(tripsRef.current))
+        .catch(() => {});
+      if (user) {
+        if (typeof navigator !== 'undefined' && !navigator.onLine) {
           enqueueTripDelete(user.uid, tripToDeleteId, deleteMeta);
-        });
+        } else {
+          deleteTripFromCloud(user.uid, tripToDeleteId, deleteMeta).catch(() => {
+            enqueueTripDelete(user.uid, tripToDeleteId, deleteMeta);
+          });
+        }
       }
-    }
-    showToast(isZh ? '已刪除旅程' : 'Trip deleted');
+    }, 6600);
+
+    showToast(
+      isZh ? `已刪除「${targetTrip.title}」` : `Deleted "${targetTrip.title}"`,
+      {
+        onUndo: () => {
+          window.clearTimeout(commitTimer);
+          clearDeletedTripId(tripToDeleteId);
+          const restored: Trip = { ...targetTrip, updatedAt: Date.now() };
+          persistTripsState((prev) => {
+            if (prev.some((tr) => tr.id === restored.id)) return prev;
+            const copy = [...prev];
+            const insertAt = Math.min(Math.max(0, deletedIndex), copy.length);
+            copy.splice(insertAt, 0, restored);
+            return copy;
+          });
+          setCurrentTripIdState(prevActiveTripId);
+          setCurrentTripId(prevActiveTripId);
+          showToast(isZh ? '已復原旅程' : 'Trip restored');
+        },
+      }
+    );
   };
 
   const handleSaveItem = (
@@ -2708,6 +2734,7 @@ export default function App() {
         )}
 
         {/* Active Tab Content */}
+        <ChunkErrorBoundary isZh={isZh}>
         <Suspense fallback={<TabLoadingFallback />}>
           {activeTab === 'timeline' && (
             <TimelineTab
@@ -2821,6 +2848,7 @@ export default function App() {
               lang={lang}
               canEdit={permission.canEdit}
               onUpdateTrip={handleUpdateTrip}
+              onShowToast={showToast}
               requireAuth={requireAuth}
               quickPrefill={pendingExpensePrefill}
               onConsumeQuickPrefill={() => setPendingExpensePrefill(null)}
@@ -2834,6 +2862,7 @@ export default function App() {
               lang={lang}
               canEdit={permission.canEdit}
               onUpdateTrip={handleUpdateTrip}
+              onShowToast={showToast}
               requireAuth={requireAuth}
               requestedSubTab={requestedPrepSubTab}
               onJumpToDay={(dayNumber) => {
@@ -2850,6 +2879,7 @@ export default function App() {
               lang={lang}
               canEdit={permission.canEdit}
               onUpdateTrip={handleUpdateTrip}
+              onShowToast={showToast}
               onSelectTrip={handleSelectTrip}
               onOpenGlobalHub={() => setShowGlobalHubModal(true)}
               initialSpotId={memoriesSpotId}
@@ -2858,6 +2888,7 @@ export default function App() {
             />
           )}
         </Suspense>
+        </ChunkErrorBoundary>
       </main>
 
       {/* Footer - Desktop Only */}
@@ -2946,11 +2977,13 @@ export default function App() {
       </nav>
 
       {/* Lazy-Loaded Modals */}
+      <ChunkErrorBoundary isZh={isZh}>
       <Suspense fallback={null}>
         {showTripModal && (
           <TripEditModal
             trip={tripModalData}
             initialMode={tripModalInitialMode}
+            lang={lang}
             onSave={handleSaveTripModal}
             onClose={() => {
               setShowTripModal(false);
@@ -3004,6 +3037,7 @@ export default function App() {
           <ImportExportModal
             currentTrip={currentTrip}
             allTrips={trips}
+            lang={lang}
             onImportTrip={handleImportTrip}
             onOpenExportPDF={() => setShowPDFExportModal(true)}
             onClose={() => setShowImportExportModal(false)}
@@ -3104,6 +3138,7 @@ export default function App() {
             currentUser={currentUser}
             lang={lang}
             onUpdateTrip={handleUpdateTrip}
+            onShowToast={showToast}
             requireAuth={requireAuth}
             onCreateMemoryTrip={() => {
               setShowGlobalHubModal(false);
@@ -3170,6 +3205,7 @@ export default function App() {
           />
         )}
       </Suspense>
+      </ChunkErrorBoundary>
 
       {/* Global Toast Notification — Portaled to document.body at z-[120], supports one-tap Undo */}
       {toastState &&
@@ -3213,7 +3249,7 @@ export default function App() {
         )}
 
       {/* Passive Connectivity Indicator */}
-      <OfflineIndicator />
+      <OfflineIndicator lang={lang} />
 
       {/* Prompt-Based PWA Update Banner */}
       <UpdateNotificationBanner lang={lang} />

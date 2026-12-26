@@ -31,6 +31,7 @@ import {
   suggestBestTripForBatch,
 } from '../../utils/memoryMatching';
 import { getStoredTrips } from '../../utils/storage';
+import { scheduleDeferredMediaGc } from '../../utils/deferredMediaGc';
 import { enqueueTripSave, getPendingQueue } from '../../utils/syncManager';
 import {
   auth,
@@ -103,6 +104,7 @@ interface TripMemoriesViewProps {
   lang: Language;
   canEdit?: boolean;
   onUpdateTrip: (updatedTrip: Trip) => void;
+  onShowToast?: (message: string, options?: { undoLabel?: string; onUndo?: () => void }) => void;
   onSelectTrip?: (tripId: string) => void;
   onOpenGlobalHub?: () => void;
   initialSpotId?: string;
@@ -160,6 +162,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
   lang,
   canEdit = true,
   onUpdateTrip,
+  onShowToast,
   onSelectTrip,
   onOpenGlobalHub,
   initialSpotId,
@@ -176,6 +179,25 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
   const [selectedDayFilter, setSelectedDayFilter] = useState<number | 'all' | 'custom'>('all');
   const [lightboxMemory, setLightboxMemory] = useState<TripMemoryItem | null>(null);
   const [saveSuccessToast, setSaveSuccessToast] = useState(false);
+  const saveToastTimerRef = useRef<number | null>(null);
+  const scheduleDismissSaveToast = (delayMs = 3500) => {
+    if (saveToastTimerRef.current !== null) {
+      window.clearTimeout(saveToastTimerRef.current);
+    }
+    setSaveSuccessToast(true);
+    saveToastTimerRef.current = window.setTimeout(() => {
+      setSaveSuccessToast(false);
+      saveToastTimerRef.current = null;
+    }, delayMs);
+  };
+  useEffect(() => {
+    return () => {
+      if (saveToastTimerRef.current !== null) {
+        window.clearTimeout(saveToastTimerRef.current);
+        saveToastTimerRef.current = null;
+      }
+    };
+  }, []);
   const [toastMessage, setToastMessage] = useState('相片已同步至雲端');
   const [toastTone, setToastTone] = useState<'success' | 'warning'>('success');
   const [toastActionTripId, setToastActionTripId] = useState<string | null>(null);
@@ -1281,6 +1303,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
       return;
     }
 
+    const prevTripSnapshot = trip;
     const now = Date.now();
     const removedMemIds = (trip.memories || []).filter((m) => m.imageUrl === photoUrl).map((m) => m.id);
     const deletedItemIds: Record<string, number> = { ...(trip.deletedItemIds || {}) };
@@ -1312,9 +1335,22 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
       updatedAt: now,
     };
     onUpdateTrip(updatedTrip);
-    garbageCollectOrphanedMedia(
+    const cancelGc = scheduleDeferredMediaGc(() =>
       (allTrips || getStoredTrips()).map((t) => (t.id === updatedTrip.id ? updatedTrip : t))
-    ).catch(() => {});
+    );
+    onShowToast?.(isZh ? '已移除相片' : 'Photo removed', {
+      onUndo: () => {
+        cancelGc();
+        const restoredDeleted = { ...(prevTripSnapshot.deletedItemIds || {}) };
+        removedMemIds.forEach((id) => delete restoredDeleted[id]);
+        onUpdateTrip({
+          ...prevTripSnapshot,
+          deletedItemIds: Object.keys(restoredDeleted).length > 0 ? restoredDeleted : undefined,
+          updatedAt: Date.now(),
+        });
+        onShowToast?.(isZh ? '已復原相片' : 'Photo restored');
+      },
+    });
   };
 
   const savingMemoryRef = useRef(false);
@@ -1685,15 +1721,13 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
         setToastTone('success');
         setToastMessage('已存於本機，登入可跨裝置同步');
       }
-      setSaveSuccessToast(true);
-      setTimeout(() => setSaveSuccessToast(false), firstExternalError || savedToDifferentTrip ? 5500 : 3800);
+      scheduleDismissSaveToast(firstExternalError || savedToDifferentTrip ? 5500 : 3800);
     } catch (err) {
       console.error('Failed to save memory:', err);
       setToastTone('warning');
       setToastActionTripId(null);
       setToastMessage('儲存失敗，請確認後重試');
-      setSaveSuccessToast(true);
-      setTimeout(() => setSaveSuccessToast(false), 3500);
+      scheduleDismissSaveToast(3500);
     } finally {
       savingMemoryRef.current = false;
       setIsSavingMemory(false);

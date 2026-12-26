@@ -13,6 +13,7 @@ import { DriveAuthExpiredError, uploadOriginalPhotoToDrive } from '../../utils/g
 import { sanitizeExternalUrl } from '../../utils/url';
 import { storePhotoWithOriginalDetailed } from '../../utils/image';
 import { MAX_TRIP_DAYS } from '../../utils/tripSanitizer';
+import { Language } from '../../utils/i18n';
 import {
   IosModalSheet,
   IosNavBar,
@@ -45,6 +46,7 @@ import {
 interface TripEditModalProps {
   trip?: Trip | null;
   initialMode?: 'planner' | 'memory';
+  lang?: Language;
   onSave: (tripData: Partial<Trip> | Trip) => void;
   onClose: () => void;
 }
@@ -64,9 +66,11 @@ const AI_STYLES = [
 export const TripEditModal: React.FC<TripEditModalProps> = ({
   trip,
   initialMode = 'planner',
+  lang = 'zh',
   onSave,
   onClose,
 }) => {
+  const isZh = lang === 'zh' || lang === 'zh-CN';
   const isEditing = Boolean(trip);
   const today = getTodayLocal();
   const defaultEnd = addDaysLocal(today, 4);
@@ -758,16 +762,16 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
 
   const dateSummaryText =
     isPhotoMemoryOnly && tripMode === 'planner'
-      ? '相簿模式'
-      : `${startDate.slice(5).replace('-', '/')} ~ ${endDate.slice(5).replace('-', '/')} · ${daysCount} 天`;
+      ? (isZh ? '相簿模式' : 'Album mode')
+      : `${startDate.slice(5).replace('-', '/')} ~ ${endDate.slice(5).replace('-', '/')} · ${daysCount} ${isZh ? '天' : 'd'}`;
 
   const navRightLabel = driveUploadProgress
     ? `${driveUploadProgress.done}/${driveUploadProgress.total}`
     : isEditing
-    ? '儲存'
+    ? (isZh ? '儲存' : 'Save')
     : tripMode === 'memory' && batchPhotos.length > 0
-    ? `建立 (${batchPhotos.length})`
-    : '建立';
+    ? `${isZh ? '建立' : 'Create'} (${batchPhotos.length})`
+    : (isZh ? '建立' : 'Create');
 
   return (
     <IosModalSheet
@@ -775,12 +779,18 @@ export const TripEditModal: React.FC<TripEditModalProps> = ({
       maxWidthClass="sm:max-w-lg"
       variant="grouped"
       disableBackdropClose={Boolean(driveUploadProgress)}
-      ariaLabel={isEditing ? '編輯旅程' : '新增旅程'}
+      ariaLabel={isEditing ? (isZh ? '編輯旅程' : 'Edit Trip') : (isZh ? '新增旅程' : 'New Trip')}
     >
       <IosNavBar
-        title={isEditing ? '編輯旅程' : '新增旅程'}
-        subtitle={isEditing ? trip?.title : tripMode === 'memory' ? '過往回憶相簿' : '規劃新行程'}
-        leftLabel="取消"
+        title={isEditing ? (isZh ? '編輯旅程' : 'Edit Trip') : (isZh ? '新增旅程' : 'New Trip')}
+        subtitle={
+          isEditing
+            ? trip?.title
+            : tripMode === 'memory'
+              ? (isZh ? '過往回憶相簿' : 'Memory Album')
+              : (isZh ? '規劃新行程' : 'Plan New Trip')
+        }
+        leftLabel={isZh ? '取消' : 'Cancel'}
         onLeftClick={handleCloseAndCleanup}
         leftDisabled={Boolean(driveUploadProgress)}
         rightLabel={navRightLabel}

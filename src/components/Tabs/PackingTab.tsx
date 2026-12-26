@@ -10,11 +10,12 @@ interface PackingTabProps {
   lang: Language;
   canEdit?: boolean;
   onUpdateTrip: (updatedTrip: Trip) => void;
+  onShowToast?: (message: string, options?: { undoLabel?: string; onUndo?: () => void }) => void;
   requireAuth?: (action: () => void, reason?: string) => boolean;
   externalAddTrigger?: number;
 }
 
-const DEFAULT_TODOS: Array<Omit<TodoItem, 'id'>> = [
+const DEFAULT_TODOS_ZH: Array<Omit<TodoItem, 'id'>> = [
   {
     title: '確認護照效期大於 6 個月並備妥數位電子截圖',
     category: 'preparation',
@@ -47,16 +48,51 @@ const DEFAULT_TODOS: Array<Omit<TodoItem, 'id'>> = [
   },
 ];
 
+const DEFAULT_TODOS_EN: Array<Omit<TodoItem, 'id'>> = [
+  {
+    title: 'Check passport validity (>6 months) & save digital copy',
+    category: 'preparation',
+    completed: false,
+    essential: true,
+  },
+  {
+    title: 'Complete immigration & customs declaration (e.g. Visit Japan Web)',
+    category: 'preparation',
+    completed: false,
+    essential: true,
+  },
+  {
+    title: 'Enable international card payments & ATM withdrawals',
+    category: 'finance',
+    completed: false,
+    essential: true,
+  },
+  {
+    title: 'Set up travel SIM / eSIM or roaming plan',
+    category: 'preparation',
+    completed: false,
+    essential: true,
+  },
+  {
+    title: 'Purchase travel insurance & save policy number',
+    category: 'booking',
+    completed: false,
+    essential: true,
+  },
+];
+
 export const PackingTab: React.FC<PackingTabProps> = ({
   trip,
   allTrips = [],
   lang,
   canEdit = true,
   onUpdateTrip,
+  onShowToast,
   requireAuth,
   externalAddTrigger = 0,
 }) => {
   const isZh = lang === 'zh' || lang === 'zh-CN';
+  const defaultTodos = isZh ? DEFAULT_TODOS_ZH : DEFAULT_TODOS_EN;
   const todos = trip.todos || [];
   const [showCopyPicker, setShowCopyPicker] = useState(false);
 
@@ -66,8 +102,8 @@ export const PackingTab: React.FC<PackingTabProps> = ({
 
   const hasMissingDefaults = useMemo(() => {
     const existing = new Set(todos.map((t) => t.title));
-    return DEFAULT_TODOS.some((d) => !existing.has(d.title));
-  }, [todos]);
+    return defaultTodos.some((d) => !existing.has(d.title));
+  }, [todos, defaultTodos]);
 
   const otherTripsWithTodos = useMemo(
     () =>
@@ -86,7 +122,7 @@ export const PackingTab: React.FC<PackingTabProps> = ({
       return;
     }
     const existing = new Set(todos.map((t) => t.title));
-    const additions: TodoItem[] = DEFAULT_TODOS.filter((t) => !existing.has(t.title)).map((t, idx) => ({
+    const additions: TodoItem[] = defaultTodos.filter((t) => !existing.has(t.title)).map((t, idx) => ({
       ...t,
       id: `todo-rec-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 5)}`,
     }));
@@ -209,6 +245,7 @@ export const PackingTab: React.FC<PackingTabProps> = ({
             lang={lang}
             canEdit={canEdit}
             onUpdateTrip={onUpdateTrip}
+            onShowToast={onShowToast}
             requireAuth={requireAuth}
             hideInlineAddRow
             externalAddTrigger={externalAddTrigger}

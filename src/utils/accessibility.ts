@@ -12,8 +12,10 @@ export type AccessibilityScale = 'normal' | 'comfortable' | 'senior' | 'presbyop
 export interface AccessibilityOption {
   id: AccessibilityScale;
   label: string;
+  labelEn: string;
   badge: string;
   description: string;
+  descriptionEn: string;
   multiplier: number;
 }
 
@@ -21,29 +23,37 @@ export const ACCESSIBILITY_OPTIONS: AccessibilityOption[] = [
   {
     id: 'normal',
     label: '標準',
+    labelEn: 'Standard',
     badge: '100%',
     description: '預設大小',
+    descriptionEn: 'Default size',
     multiplier: 1.0,
   },
   {
     id: 'comfortable',
     label: '放大',
+    labelEn: 'Large',
     badge: '115%',
     description: '字體略大',
+    descriptionEn: 'Slightly larger text',
     multiplier: 1.15,
   },
   {
     id: 'senior',
     label: '特大',
+    labelEn: 'XL',
     badge: '130%',
     description: '大字體與高對比',
+    descriptionEn: 'Large text & high contrast',
     multiplier: 1.3,
   },
   {
     id: 'presbyopia',
     label: '超大',
+    labelEn: 'XXL',
     badge: '150%',
     description: '最大字體與高對比',
+    descriptionEn: 'Maximum legibility & contrast',
     multiplier: 1.5,
   },
 ];

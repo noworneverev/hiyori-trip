@@ -241,7 +241,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   const activeScaleOpt =
     ACCESSIBILITY_OPTIONS.find((o) => o.id === scale) || ACCESSIBILITY_OPTIONS[0];
-  const currentScaleLabel = `${activeScaleOpt.label} ${activeScaleOpt.badge}`;
+  const currentScaleLabel = `${isZh ? activeScaleOpt.label : activeScaleOpt.labelEn} ${activeScaleOpt.badge}`;
 
   return (
     <IosModalSheet onClose={onClose} zIndexClass="z-[85]" variant="grouped" ariaLabel={t.settings}>
@@ -367,8 +367,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <IosCheckmarkRow
                   key={opt.id}
                   inset
-                  label={opt.label}
-                  subtitle={opt.description}
+                  label={isZh ? opt.label : opt.labelEn}
+                  subtitle={isZh ? opt.description : opt.descriptionEn}
                   trailingMeta={
                     <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
                       {opt.badge}

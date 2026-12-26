@@ -139,6 +139,7 @@ function renderTimelineWeatherIcon(code?: number): React.ReactNode {
   return <CloudSun className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />;
 }
 import { MediaImage } from '../UI/MediaImage';
+import { scheduleDeferredMediaGc } from '../../utils/deferredMediaGc';
 
 interface TimelineTabProps {
   trip: Trip;
@@ -628,12 +629,28 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
 
   const handleTouchStart = (e: React.TouchEvent) => {
     if (e.touches.length !== 1) return;
-    if (isInsideHorizontalScroller(e.target)) {
+    if (dragStateRef.current) {
       touchStartRef.current = null;
       return;
     }
     const touch = e.touches[0];
+    // Preserve iOS Safari edge-swipe back/forward gestures (24px edge guard)
+    if (
+      typeof window !== 'undefined' &&
+      (touch.clientX < 24 || touch.clientX > window.innerWidth - 24)
+    ) {
+      touchStartRef.current = null;
+      return;
+    }
+    if (isInsideHorizontalScroller(e.target)) {
+      touchStartRef.current = null;
+      return;
+    }
     touchStartRef.current = { x: touch.clientX, y: touch.clientY, time: Date.now() };
+  };
+
+  const handleTouchCancel = () => {
+    touchStartRef.current = null;
   };
 
   const handleTouchEnd = (e: React.TouchEvent) => {
@@ -676,6 +693,8 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
 
   const executeDeleteItem = (itemId: string) => {
     if (!canEdit) return;
+    const targetItem = activeDay.items.find((it) => it.id === itemId);
+    const prevTripSnapshot = trip;
     const now = Date.now();
     // Guard against legacy duplicate IDs across days: only tombstone & strip linked memories
     // when no other day or wishlist still owns an item with the same ID.
@@ -713,9 +732,28 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
     };
     onUpdateTrip(updatedTrip);
     setConfirmDeleteItem(null);
-    garbageCollectOrphanedMedia(
+    const cancelGc = scheduleDeferredMediaGc(() =>
       getStoredTrips().map((stored) => (stored.id === updatedTrip.id ? updatedTrip : stored))
-    ).catch(() => {});
+    );
+    onShowToast?.(
+      isZh
+        ? `已刪除「${targetItem?.title || '景點'}」`
+        : `Deleted "${targetItem?.title || 'spot'}"`,
+      {
+        onUndo: () => {
+          cancelGc();
+          const restoredDeleted = { ...(prevTripSnapshot.deletedItemIds || {}) };
+          delete restoredDeleted[itemId];
+          removedMemIds.forEach((mid) => delete restoredDeleted[mid]);
+          onUpdateTrip({
+            ...prevTripSnapshot,
+            deletedItemIds: Object.keys(restoredDeleted).length > 0 ? restoredDeleted : undefined,
+            updatedAt: Date.now(),
+          });
+          onShowToast?.(isZh ? '已復原景點' : 'Spot restored');
+        },
+      }
+    );
   };
 
   /**
@@ -1290,6 +1328,8 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
       return copy;
     });
 
+    const prevTripSnapshot = trip;
+    const prevSelectedDayNum = selectedDayNumber;
     const updatedTrip: Trip = {
       ...trip,
       days: remainingDays,
@@ -1303,9 +1343,23 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
     onUpdateTrip(updatedTrip);
     setConfirmDeleteDay(null);
     setSelectedDayNumber(Math.min(deletedDayNum, remainingDays.length));
-    garbageCollectOrphanedMedia(
+    const cancelGc = scheduleDeferredMediaGc(() =>
       getStoredTrips().map((stored) => (stored.id === updatedTrip.id ? updatedTrip : stored))
-    ).catch(() => {});
+    );
+    onShowToast?.(
+      isZh ? `已刪除 Day ${deletedDayNum}` : `Deleted Day ${deletedDayNum}`,
+      {
+        onUndo: () => {
+          cancelGc();
+          onUpdateTrip({
+            ...prevTripSnapshot,
+            updatedAt: Date.now(),
+          });
+          setSelectedDayNumber(prevSelectedDayNum);
+          onShowToast?.(isZh ? `已復原 Day ${deletedDayNum}` : `Restored Day ${deletedDayNum}`);
+        },
+      }
+    );
   };
 
   // Inline Day Theme & Notes save
@@ -1955,6 +2009,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
             className={`touch-pan-y ${isMapExpanded ? 'lg:col-span-7 lg:order-1 min-w-0' : ''}`}
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
+            onTouchCancel={handleTouchCancel}
           >
             <div
               key={activeDay.dayNumber}
