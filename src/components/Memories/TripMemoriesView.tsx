@@ -2248,7 +2248,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
 
         {/* Collapsible Day Filter Strip */}
         {(showDayFilterBar || selectedDayFilter !== 'all') && (allMemories.length > 0 || viewMode === 'itinerary') && (
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar scroll-smooth animate-in fade-in duration-150">
+          <div className="flex items-center gap-1.5 overflow-x-auto py-1.5 -my-1 px-0.5 no-scrollbar scroll-smooth animate-in fade-in duration-150">
             <button
               type="button"
               onClick={() => setSelectedDayFilter('all')}

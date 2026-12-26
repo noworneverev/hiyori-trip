@@ -25,8 +25,8 @@ describe('uiStyle engine', () => {
     expect(isValidUiStyle('invalid-theme')).toBe(false);
     expect(isValidUiStyle(null)).toBe(false);
 
-    expect(getUiStyleCanvasColor('kawaii', false)).toBe('#FAF3E5');
-    expect(getUiStyleCanvasColor('kawaii', true)).toBe('#1C1613');
+    expect(getUiStyleCanvasColor('kawaii', false)).toBe('#FAF7F0');
+    expect(getUiStyleCanvasColor('kawaii', true)).toBe('#1D1916');
     expect(getUiStyleCanvasColor('zine', false)).toBe('#F4EFE4');
     expect(getUiStyleOption('pastel').labelZh).toBe('棉花糖粉彩');
   });

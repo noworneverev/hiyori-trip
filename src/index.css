@@ -778,181 +778,212 @@ html[data-text-scale="presbyopia"] .divide-y > * {
 
 /* ==========================================================================
    Hiyori Multi-Style UI Themes (`kawaii` / `pastel` / `zine`)
-   Zero duplicated components — transforms typography, paper texture, button
+   Zero duplicated components — transforms typography, paper canvas, button
    geometry & tactile press physics, cards, photo frames, and map grading
    while preserving Light/Dark contrast, Lightbox raw photos & Passport paper.
    ========================================================================== */
 
+/* Universal high-contrast safeguard for nested counters/dates/icons inside themed active pills */
+html[data-ui-style]:not([data-ui-style="minimal"]) :is(button, a):is(.bg-zinc-950, .bg-zinc-900, .dark\:bg-zinc-100, .dark\:bg-white):not(.hiyori-style-card):not(.hiyori-style-card *):not([data-hiyori-lightbox] *) > span,
+html[data-ui-style]:not([data-ui-style="minimal"]) :is(button, a):is(.bg-zinc-950, .bg-zinc-900, .dark\:bg-zinc-100, .dark\:bg-white):not(.hiyori-style-card):not(.hiyori-style-card *):not([data-hiyori-lightbox] *) > svg {
+  color: inherit !important;
+}
+
 /* --------------------------------------------------------------------------
-   1. 奶油手帳 (kawaii) — Warm Cream Paper, Cocoa Outlines & Sticker Physics
+   1. 奶油手帳 (kawaii) — Japanese Illustrated Storybook Cream, Honey-Butter & Espresso Ink
    -------------------------------------------------------------------------- */
 html[data-ui-style="kawaii"] {
   --font-sans: "Zen Maru Gothic", "PingFang TC", "Hiragino Maru Gothic ProN", "Noto Sans TC", -apple-system, BlinkMacSystemFont, sans-serif;
-  --bg-canvas: #FAF3E5;
-  --bg-surface: #FFFDF7;
-  --bg-subtle: #F3E8D3;
-  --border-hairline: #D8C4AA;
-  --text-primary: #3E2C23;
-  --text-secondary: #6E5648;
-  --text-muted: #937A6B;
-  --accent-primary: #D96B52;
-  --accent-hover: #C45941;
-  --accent-soft: #FCECE5;
+  --bg-canvas: #FAF7F0;
+  --bg-surface: #FFFDF9;
+  --bg-subtle: #F2ECE0;
+  --border-hairline: #D8CFC0;
+  --text-primary: #3D342E;
+  --text-secondary: #685D55;
+  --text-muted: #8E8278;
+  --accent-primary: #F4D37E;
+  --accent-hover: #EDC661;
+  --accent-soft: #FCF4DD;
 
-  --color-zinc-50: #FDF8EE;
-  --color-zinc-100: #F5ECDC;
-  --color-zinc-200: #E5D4BD;
-  --color-zinc-300: #D1B99E;
-  --color-zinc-400: #A58B78;
-  --color-zinc-500: #7E6556;
-  --color-zinc-600: #634C3F;
-  --color-zinc-700: #523D32;
-  --color-zinc-800: #433027;
-  --color-zinc-900: #3A2820;
-  --color-zinc-950: #2E1F18;
+  --color-zinc-50: #FDFBF6;
+  --color-zinc-100: #F4EFE4;
+  --color-zinc-200: #E4DCCD;
+  --color-zinc-300: #CFC5B4;
+  --color-zinc-400: #93877D;
+  --color-zinc-500: #6D625A;
+  --color-zinc-600: #554B44;
+  --color-zinc-700: #463D37;
+  --color-zinc-800: #3D342E;
+  --color-zinc-900: #342C27;
+  --color-zinc-950: #29221E;
 
-  --color-slate-50: #FDF8EE;
-  --color-slate-100: #F5ECDC;
-  --color-slate-200: #E5D4BD;
-  --color-slate-300: #D1B99E;
-  --color-slate-400: #A58B78;
-  --color-slate-500: #7E6556;
-  --color-slate-600: #634C3F;
-  --color-slate-700: #523D32;
-  --color-slate-800: #433027;
-  --color-slate-900: #3A2820;
-  --color-slate-950: #2E1F18;
+  --color-slate-50: #FDFBF6;
+  --color-slate-100: #F4EFE4;
+  --color-slate-200: #E4DCCD;
+  --color-slate-300: #CFC5B4;
+  --color-slate-400: #93877D;
+  --color-slate-500: #6D625A;
+  --color-slate-600: #554B44;
+  --color-slate-700: #463D37;
+  --color-slate-800: #3D342E;
+  --color-slate-900: #342C27;
+  --color-slate-950: #29221E;
 
-  --color-teal-50: #FDF1EB;
-  --color-teal-100: #F9DFD4;
-  --color-teal-200: #F3C3B1;
-  --color-teal-300: #EA9E85;
-  --color-teal-400: #E07D63;
-  --color-teal-500: #D96B52;
-  --color-teal-600: #C45941;
-  --color-teal-700: #B44E38;
-  --color-teal-800: #8D3B2A;
-  --color-teal-900: #6B2D20;
+  --color-teal-50: #FDF8E7;
+  --color-teal-100: #FAF0CE;
+  --color-teal-200: #F5E0A1;
+  --color-teal-300: #EED078;
+  --color-teal-400: #E0B64F;
+  --color-teal-500: #C69633;
+  --color-teal-600: #A47824;
+  --color-teal-700: #7E5A1B;
+  --color-teal-800: #5E4315;
+  --color-teal-900: #463210;
 }
 
 html.dark[data-ui-style="kawaii"] {
-  --bg-canvas: #1C1613;
-  --bg-surface: #271F1B;
-  --bg-subtle: #332823;
-  --border-hairline: #4C3C34;
-  --text-primary: #F6EAE0;
-  --text-secondary: #CBB7A9;
-  --text-muted: #9E8778;
-  --accent-primary: #EE8B73;
-  --accent-hover: #F5A18D;
-  --accent-soft: rgba(238, 139, 115, 0.14);
+  --bg-canvas: #1D1916;
+  --bg-surface: #27221E;
+  --bg-subtle: #322C27;
+  --border-hairline: #4C433B;
+  --text-primary: #F5EFE6;
+  --text-secondary: #C8BEB2;
+  --text-muted: #988E83;
+  --accent-primary: #EBC870;
+  --accent-hover: #F3D587;
+  --accent-soft: rgba(235, 200, 112, 0.14);
 
-  --color-zinc-800: #3B2F29;
-  --color-zinc-900: #2B221D;
-  --color-zinc-950: #1C1613;
-  --color-slate-800: #3B2F29;
-  --color-slate-900: #2B221D;
-  --color-slate-950: #1C1613;
+  --color-zinc-800: #38312B;
+  --color-zinc-900: #27221E;
+  --color-zinc-950: #1D1916;
+  --color-slate-800: #38312B;
+  --color-slate-900: #27221E;
+  --color-slate-950: #1D1916;
 }
 
-/* Subtle warm stationery polka-dot canvas */
+/* Clean warm ivory storybook canvas */
 html[data-ui-style="kawaii"]:not(.dark) .hiyori-app-canvas {
-  background-color: #FAF3E5 !important;
-  background-image: radial-gradient(rgba(155, 118, 92, 0.14) 1px, transparent 1px);
-  background-size: 20px 20px;
+  background-color: #FAF7F0 !important;
+  background-image: none;
 }
 
 html.dark[data-ui-style="kawaii"] .hiyori-app-canvas {
-  background-color: #1C1613 !important;
-  background-image: radial-gradient(rgba(232, 198, 174, 0.08) 1px, transparent 1px);
-  background-size: 20px 20px;
+  background-color: #1D1916 !important;
+  background-image: none;
 }
 
 html[data-ui-style="kawaii"]:not(.dark) .hiyori-app-chrome {
-  background-color: rgba(255, 251, 242, 0.96) !important;
-  border-color: #D9C3A8 !important;
+  background-color: #FAF7F0 !important;
+  border-color: rgba(61, 52, 46, 0.22) !important;
 }
 
 html.dark[data-ui-style="kawaii"] .hiyori-app-chrome {
-  background-color: rgba(33, 26, 22, 0.96) !important;
-  border-color: #4D3B32 !important;
+  background-color: #1D1916 !important;
+  border-color: rgba(138, 123, 108, 0.28) !important;
 }
 
-html[data-ui-style="kawaii"]:not(.dark) :is(.bg-white, .bg-\[\#FAFAFA\]):not(.hiyori-style-card):not(.hiyori-style-card *):not(.passport-paper):not([data-hiyori-lightbox] *) {
-  background-color: #FFFDF7;
+html[data-ui-style="kawaii"]:not(.dark) :is(.bg-white, .bg-\[\#FAFAFA\]):not(.hiyori-style-card):not(.hiyori-style-card *):not(.passport-paper):not([data-hiyori-lightbox] *):not(.hiyori-app-chrome) {
+  background-color: #FFFDF9;
 }
 
 html.dark[data-ui-style="kawaii"] :is(.dark\:bg-\[\#0A0A0B\], .dark\:bg-\[\#0C0C0E\]):not(.hiyori-style-card):not(.hiyori-style-card *):not([data-hiyori-lightbox] *) {
-  background-color: #1C1613;
+  background-color: #1D1916;
 }
 
 html.dark[data-ui-style="kawaii"] :is(.dark\:bg-\[\#111113\], .dark\:bg-\[\#161618\]):not(.hiyori-style-card):not(.hiyori-style-card *):not([data-hiyori-lightbox] *) {
-  background-color: #271F1B;
+  background-color: #27221E;
 }
 
-/* Tactile sticker buttons with cocoa outline + bouncy offset press */
+/* Honey-butter primary CTA & active pills with espresso hand-drawn outline + clean bottom shadow */
 html[data-ui-style="kawaii"]:not(.dark) :is(button, a):is(.bg-zinc-950, .bg-zinc-900):not(.hiyori-style-card):not(.hiyori-style-card *):not([data-hiyori-lightbox] *) {
-  background-color: #D96B52 !important;
-  color: #FFFDF9 !important;
-  border: 1.75px solid #4E372C !important;
+  background-color: #F4D37E !important;
+  color: #3D342E !important;
+  border: 1.75px solid #3D342E !important;
   border-radius: 9999px !important;
-  box-shadow: 0 3px 0 #4E372C !important;
+  box-shadow: 0 2.5px 0 #3D342E !important;
   transition: transform 120ms ease, box-shadow 120ms ease, background-color 140ms ease !important;
 }
 
 html[data-ui-style="kawaii"]:not(.dark) :is(button, a):is(.bg-zinc-950, .bg-zinc-900):not(.hiyori-style-card):not(.hiyori-style-card *):not([data-hiyori-lightbox] *):hover {
-  background-color: #CC5E45 !important;
+  background-color: #EDC661 !important;
 }
 
 html[data-ui-style="kawaii"]:not(.dark) :is(button, a):is(.bg-zinc-950, .bg-zinc-900):not(.hiyori-style-card):not(.hiyori-style-card *):not([data-hiyori-lightbox] *):active {
   transform: translateY(2px) !important;
-  box-shadow: 0 1px 0 #4E372C !important;
+  box-shadow: 0 0.5px 0 #3D342E !important;
 }
 
 html.dark[data-ui-style="kawaii"] :is(button, a):is(.dark\:bg-zinc-100, .dark\:bg-white):not(.hiyori-style-card):not(.hiyori-style-card *):not([data-hiyori-lightbox] *) {
-  background-color: #E8866E !important;
-  color: #241611 !important;
-  border: 1.5px solid #6E4F40 !important;
+  background-color: #EBC870 !important;
+  color: #231C17 !important;
+  border: 1.5px solid #8A7765 !important;
   border-radius: 9999px !important;
-  box-shadow: 0 3px 0 #0F0A08 !important;
+  box-shadow: 0 2.5px 0 #0B0907 !important;
+  transition: transform 120ms ease, box-shadow 120ms ease, background-color 140ms ease !important;
 }
 
 html.dark[data-ui-style="kawaii"] :is(button, a):is(.dark\:bg-zinc-100, .dark\:bg-white):not(.hiyori-style-card):not(.hiyori-style-card *):not([data-hiyori-lightbox] *):active {
   transform: translateY(2px) !important;
-  box-shadow: 0 1px 0 #0F0A08 !important;
+  box-shadow: 0 0.5px 0 #0B0907 !important;
 }
 
-/* Rounded sticker card framing */
-html[data-ui-style="kawaii"]:not(.dark) main :is(.rounded-xl.border, .rounded-2xl.border):not(.hiyori-style-card):not(.passport-paper):not(button) {
-  border-color: #C7AE92 !important;
-  border-width: 1.5px;
-  border-radius: 20px;
-  box-shadow: 0 3px 0 rgba(91, 67, 56, 0.14);
+/* Storybook secondary bordered pill buttons (cream fill + crisp espresso outline + subtle lift; excludes tiny checkmarks) */
+html[data-ui-style="kawaii"]:not(.dark) :is(header, main) :is(button, a).border:is([class*="px-2"], [class*="px-3"], [class*="px-4"]):not(.bg-zinc-950):not(.bg-zinc-900):not([class*="bg-rose"]):not([class*="bg-emerald"]):not([class*="bg-amber"]):not(.hiyori-style-card):not(.hiyori-style-card *):not(.passport-paper *):not([data-hiyori-lightbox] *):not(.leaflet-control-zoom *) {
+  background-color: #FFFDF9 !important;
+  color: #3D342E !important;
+  border: 1.5px solid #3D342E !important;
+  border-radius: 9999px !important;
+  box-shadow: 0 2px 0 #3D342E !important;
+  transition: transform 110ms ease, box-shadow 110ms ease, background-color 140ms ease !important;
 }
 
-html.dark[data-ui-style="kawaii"] main :is(.rounded-xl.border, .rounded-2xl.border):not(.hiyori-style-card):not(.passport-paper):not(button) {
-  border-color: #4F3D34 !important;
+html[data-ui-style="kawaii"]:not(.dark) :is(header, main) :is(button, a).border:is([class*="px-2"], [class*="px-3"], [class*="px-4"]):not(.bg-zinc-950):not(.bg-zinc-900):not([class*="bg-rose"]):not([class*="bg-emerald"]):not([class*="bg-amber"]):not(.hiyori-style-card):not(.hiyori-style-card *):not(.passport-paper *):not([data-hiyori-lightbox] *):not(.leaflet-control-zoom *):hover {
+  background-color: #FDF7E4 !important;
+}
+
+html[data-ui-style="kawaii"]:not(.dark) :is(header, main) :is(button, a).border:is([class*="px-2"], [class*="px-3"], [class*="px-4"]):not(.bg-zinc-950):not(.bg-zinc-900):not([class*="bg-rose"]):not([class*="bg-emerald"]):not([class*="bg-amber"]):not(.hiyori-style-card):not(.hiyori-style-card *):not(.passport-paper *):not([data-hiyori-lightbox] *):not(.leaflet-control-zoom *):active {
+  transform: translateY(1.5px) !important;
+  box-shadow: 0 0.5px 0 #3D342E !important;
+}
+
+html.dark[data-ui-style="kawaii"] :is(header, main) :is(button, a).border:is([class*="px-2"], [class*="px-3"], [class*="px-4"]):not(.dark\:bg-zinc-100):not(.dark\:bg-white):not([class*="bg-rose"]):not([class*="bg-emerald"]):not([class*="bg-amber"]):not(.hiyori-style-card):not(.hiyori-style-card *):not(.passport-paper *):not([data-hiyori-lightbox] *):not(.leaflet-control-zoom *) {
+  background-color: #2B2520 !important;
+  border: 1.5px solid #6E6055 !important;
+  border-radius: 9999px !important;
+  box-shadow: 0 2px 0 #0B0907 !important;
+}
+
+/* Hand-drawn espresso-outlined storybook cards */
+html[data-ui-style="kawaii"]:not(.dark) main :is(.rounded-xl.border, .rounded-2xl.border):not(.hiyori-style-card):not(.passport-paper):not(button):not(a) {
+  border-color: #3D342E !important;
   border-width: 1.5px;
   border-radius: 20px;
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+  box-shadow: 2px 3px 0 rgba(61, 52, 46, 0.85);
+}
+
+html.dark[data-ui-style="kawaii"] main :is(.rounded-xl.border, .rounded-2xl.border):not(.hiyori-style-card):not(.passport-paper):not(button):not(a) {
+  border-color: #63574D !important;
+  border-width: 1.5px;
+  border-radius: 20px;
+  box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.55);
 }
 
 html[data-ui-style="kawaii"] .hiyori-tab-indicator {
-  background-color: #D96B52 !important;
+  background-color: #E3B03E !important;
   height: 3px !important;
 }
 
 html.dark[data-ui-style="kawaii"] .hiyori-tab-indicator {
-  background-color: #EE8B73 !important;
+  background-color: #EBC870 !important;
 }
 
-/* Warm sunlit photo harmony (excludes raw Lightbox & Passport stamps) */
+/* Warm storybook photo & sunlit map harmony */
 html[data-ui-style="kawaii"] main img:not(.leaflet-tile):not(.leaflet-marker-icon) {
-  filter: saturate(1.07) brightness(1.03) sepia(0.06);
+  filter: saturate(1.06) brightness(1.03) sepia(0.05);
 }
 
 html[data-ui-style="kawaii"]:not(.dark) .leaflet-tile-pane {
-  filter: sepia(0.22) saturate(0.86) contrast(0.98) brightness(1.04);
+  filter: sepia(0.18) saturate(0.88) contrast(0.99) brightness(1.04);
 }
 
 html.dark[data-ui-style="kawaii"] .leaflet-tile-pane {
@@ -964,19 +995,19 @@ html.dark[data-ui-style="kawaii"] .leaflet-tile-pane {
    -------------------------------------------------------------------------- */
 html[data-ui-style="pastel"] {
   --font-sans: "Zen Maru Gothic", "PingFang TC", "Noto Sans TC", -apple-system, BlinkMacSystemFont, sans-serif;
-  --bg-canvas: #FBF5F8;
+  --bg-canvas: #FCF7FA;
   --bg-surface: #FFFFFF;
-  --bg-subtle: #F6ECF2;
-  --border-hairline: #EEDCE7;
+  --bg-subtle: #F7EEF3;
+  --border-hairline: #EFE0E9;
   --text-primary: #3B3046;
   --text-secondary: #6E607D;
   --text-muted: #988AA8;
-  --accent-primary: #D46B92;
-  --accent-hover: #C25981;
+  --accent-primary: #DF7A9D;
+  --accent-hover: #CE688C;
   --accent-soft: #FCEEF4;
 
   --color-zinc-50: #FDF9FB;
-  --color-zinc-100: #F6ECF2;
+  --color-zinc-100: #F7EEF3;
   --color-zinc-200: #ECDAE5;
   --color-zinc-300: #DEC4D5;
   --color-zinc-400: #A495B3;
@@ -988,7 +1019,7 @@ html[data-ui-style="pastel"] {
   --color-zinc-950: #261D2E;
 
   --color-slate-50: #FDF9FB;
-  --color-slate-100: #F6ECF2;
+  --color-slate-100: #F7EEF3;
   --color-slate-200: #ECDAE5;
   --color-slate-300: #DEC4D5;
   --color-slate-400: #A495B3;
@@ -1003,7 +1034,7 @@ html[data-ui-style="pastel"] {
   --color-teal-100: #FADEE9;
   --color-teal-200: #F3C1D6;
   --color-teal-300: #E89ABA;
-  --color-teal-400: #DE7FA4;
+  --color-teal-400: #DF7A9D;
   --color-teal-500: #D46B92;
   --color-teal-600: #BF567E;
   --color-teal-700: #AA486E;
@@ -1019,9 +1050,9 @@ html.dark[data-ui-style="pastel"] {
   --text-primary: #F5ECF6;
   --text-secondary: #C6B9D4;
   --text-muted: #9284A3;
-  --accent-primary: #EC8EB2;
-  --accent-hover: #F5A7C5;
-  --accent-soft: rgba(236, 142, 178, 0.14);
+  --accent-primary: #EC94B5;
+  --accent-hover: #F5ACC7;
+  --accent-soft: rgba(236, 148, 181, 0.14);
 
   --color-zinc-800: #342C42;
   --color-zinc-900: #241E2E;
@@ -1033,27 +1064,27 @@ html.dark[data-ui-style="pastel"] {
 
 /* Soft airy pastel blush + sky mist canvas */
 html[data-ui-style="pastel"]:not(.dark) .hiyori-app-canvas {
-  background-color: #FBF5F8 !important;
+  background-color: #FCF7FA !important;
   background-image:
-    radial-gradient(circle at 12% 8%, rgba(250, 210, 228, 0.45), transparent 42%),
-    radial-gradient(circle at 88% 14%, rgba(206, 224, 252, 0.42), transparent 44%);
+    radial-gradient(circle at 12% 8%, rgba(250, 214, 232, 0.42), transparent 44%),
+    radial-gradient(circle at 88% 14%, rgba(208, 226, 252, 0.38), transparent 46%);
 }
 
 html.dark[data-ui-style="pastel"] .hiyori-app-canvas {
   background-color: #17141D !important;
   background-image:
-    radial-gradient(circle at 15% 10%, rgba(182, 102, 146, 0.14), transparent 44%),
-    radial-gradient(circle at 85% 15%, rgba(114, 134, 198, 0.14), transparent 44%);
+    radial-gradient(circle at 15% 10%, rgba(182, 102, 146, 0.13), transparent 44%),
+    radial-gradient(circle at 85% 15%, rgba(114, 134, 198, 0.13), transparent 44%);
 }
 
 html[data-ui-style="pastel"]:not(.dark) .hiyori-app-chrome {
-  background-color: rgba(255, 255, 255, 0.9) !important;
+  background-color: rgba(255, 255, 255, 0.88) !important;
   backdrop-filter: blur(12px);
   border-color: #F0DFEA !important;
 }
 
 html.dark[data-ui-style="pastel"] .hiyori-app-chrome {
-  background-color: rgba(26, 22, 34, 0.92) !important;
+  background-color: rgba(25, 21, 33, 0.92) !important;
   backdrop-filter: blur(12px);
   border-color: #362D46 !important;
 }
@@ -1068,35 +1099,42 @@ html.dark[data-ui-style="pastel"] :is(.dark\:bg-\[\#111113\], .dark\:bg-\[\#1616
 
 /* Plump marshmallow capsule buttons with soft rose-lavender bloom */
 html[data-ui-style="pastel"]:not(.dark) :is(button, a):is(.bg-zinc-950, .bg-zinc-900):not(.hiyori-style-card):not(.hiyori-style-card *):not([data-hiyori-lightbox] *) {
-  background: linear-gradient(135deg, #E27A9F 0%, #B987D8 100%) !important;
+  background: linear-gradient(135deg, #E584A6 0%, #BD90DE 100%) !important;
   color: #FFFFFF !important;
   border-radius: 9999px !important;
-  border: 1px solid rgba(255, 255, 255, 0.45) !important;
-  box-shadow: 0 6px 16px -4px rgba(208, 108, 152, 0.42) !important;
+  border: 1px solid rgba(255, 255, 255, 0.5) !important;
+  box-shadow: 0 4px 12px -3px rgba(208, 108, 152, 0.36) !important;
 }
 
 html.dark[data-ui-style="pastel"] :is(button, a):is(.dark\:bg-zinc-100, .dark\:bg-white):not(.hiyori-style-card):not(.hiyori-style-card *):not([data-hiyori-lightbox] *) {
-  background: linear-gradient(135deg, #EC90B3 0%, #C79BE3 100%) !important;
+  background: linear-gradient(135deg, #EC96B8 0%, #C7A0E5 100%) !important;
   color: #1E1526 !important;
   border-radius: 9999px !important;
-  box-shadow: 0 6px 18px -5px rgba(236, 144, 179, 0.36) !important;
+  box-shadow: 0 4px 14px -4px rgba(236, 144, 179, 0.32) !important;
+}
+
+/* Airy frosted capsule secondary buttons */
+html[data-ui-style="pastel"]:not(.dark) :is(header, main) :is(button, a).border:is([class*="px-2"], [class*="px-3"], [class*="px-4"]):not(.bg-zinc-950):not(.bg-zinc-900):not([class*="bg-rose"]):not([class*="bg-emerald"]):not([class*="bg-amber"]):not(.hiyori-style-card):not(.hiyori-style-card *):not(.passport-paper *):not([data-hiyori-lightbox] *):not(.leaflet-control-zoom *) {
+  border-radius: 9999px !important;
+  border-color: #EEDAE7 !important;
+  box-shadow: 0 2px 8px -2px rgba(164, 126, 168, 0.16);
 }
 
 /* Pillowy soft cards with diffused pastel cloud shadow */
-html[data-ui-style="pastel"]:not(.dark) main :is(.rounded-xl.border, .rounded-2xl.border):not(.hiyori-style-card):not(.passport-paper):not(button) {
+html[data-ui-style="pastel"]:not(.dark) main :is(.rounded-xl.border, .rounded-2xl.border):not(.hiyori-style-card):not(.passport-paper):not(button):not(a) {
   border-color: #F0DFEA !important;
   border-radius: 22px;
-  box-shadow: 0 10px 26px -12px rgba(154, 114, 158, 0.22);
+  box-shadow: 0 10px 26px -12px rgba(154, 114, 158, 0.2);
 }
 
-html.dark[data-ui-style="pastel"] main :is(.rounded-xl.border, .rounded-2xl.border):not(.hiyori-style-card):not(.passport-paper):not(button) {
+html.dark[data-ui-style="pastel"] main :is(.rounded-xl.border, .rounded-2xl.border):not(.hiyori-style-card):not(.passport-paper):not(button):not(a) {
   border-color: #3A304B !important;
   border-radius: 22px;
   box-shadow: 0 10px 26px -12px rgba(0, 0, 0, 0.45);
 }
 
 html[data-ui-style="pastel"] .hiyori-tab-indicator {
-  background: linear-gradient(90deg, #E27A9F, #B987D8) !important;
+  background: linear-gradient(90deg, #E584A6, #BD90DE) !important;
   height: 3px !important;
 }
 
@@ -1201,16 +1239,16 @@ html.dark[data-ui-style="zine"] .hiyori-app-canvas {
 }
 
 html[data-ui-style="zine"]:not(.dark) .hiyori-app-chrome {
-  background-color: rgba(251, 248, 240, 0.96) !important;
-  border-color: #3A332D !important;
+  background-color: #F4EFE4 !important;
+  border-color: rgba(58, 51, 45, 0.35) !important;
 }
 
 html.dark[data-ui-style="zine"] .hiyori-app-chrome {
-  background-color: rgba(26, 25, 22, 0.96) !important;
+  background-color: #151412 !important;
   border-color: #4A443C !important;
 }
 
-html[data-ui-style="zine"]:not(.dark) :is(.bg-white, .bg-\[\#FAFAFA\]):not(.hiyori-style-card):not(.hiyori-style-card *):not(.passport-paper):not([data-hiyori-lightbox] *) {
+html[data-ui-style="zine"]:not(.dark) :is(.bg-white, .bg-\[\#FAFAFA\]):not(.hiyori-style-card):not(.hiyori-style-card *):not(.passport-paper):not([data-hiyori-lightbox] *):not(.hiyori-app-chrome) {
   background-color: #FBF8F0;
 }
 
@@ -1227,42 +1265,50 @@ html[data-ui-style="zine"] :is(h1, h2, h3, h4):not(.hiyori-style-card *) {
   font-family: "Noto Serif TC", "Songti TC", Georgia, serif;
 }
 
-/* Vermilion letterpress buttons with crisp ink offset shadow */
+/* Vermilion letterpress buttons with crisp tight offset shadow */
 html[data-ui-style="zine"]:not(.dark) :is(button, a):is(.bg-zinc-950, .bg-zinc-900):not(.hiyori-style-card):not(.hiyori-style-card *):not([data-hiyori-lightbox] *) {
   background-color: #A62C2B !important;
   color: #FBF8F0 !important;
   border: 1.5px solid #231F1C !important;
   border-radius: 6px !important;
-  box-shadow: 2px 2px 0 #231F1C !important;
+  box-shadow: 1.5px 1.5px 0 #231F1C !important;
   transition: transform 110ms ease, box-shadow 110ms ease !important;
 }
 
 html[data-ui-style="zine"]:not(.dark) :is(button, a):is(.bg-zinc-950, .bg-zinc-900):not(.hiyori-style-card):not(.hiyori-style-card *):not([data-hiyori-lightbox] *):active {
-  transform: translate(1.5px, 1.5px) !important;
+  transform: translate(1px, 1px) !important;
   box-shadow: 0.5px 0.5px 0 #231F1C !important;
 }
 
 html.dark[data-ui-style="zine"] :is(button, a):is(.dark\:bg-zinc-100, .dark\:bg-white):not(.hiyori-style-card):not(.hiyori-style-card *):not([data-hiyori-lightbox] *) {
-  background-color: #CF5553 !important;
+  background-color: #D45856 !important;
   color: #FBF8F0 !important;
   border: 1.5px solid #6E5E52 !important;
   border-radius: 6px !important;
-  box-shadow: 2px 2px 0 #080706 !important;
+  box-shadow: 1.5px 1.5px 0 #080706 !important;
+}
+
+/* Ink-ruled secondary archival buttons */
+html[data-ui-style="zine"]:not(.dark) :is(header, main) :is(button, a).border:is([class*="px-2"], [class*="px-3"], [class*="px-4"]):not(.bg-zinc-950):not(.bg-zinc-900):not([class*="bg-rose"]):not([class*="bg-emerald"]):not([class*="bg-amber"]):not(.hiyori-style-card):not(.hiyori-style-card *):not(.passport-paper *):not([data-hiyori-lightbox] *):not(.leaflet-control-zoom *) {
+  background-color: #FBF8F0 !important;
+  border-color: #4E463E !important;
+  border-radius: 6px !important;
+  box-shadow: 1.5px 1.5px 0 rgba(35, 31, 28, 0.18);
 }
 
 /* Ink-ruled crisp editorial notebook cards */
-html[data-ui-style="zine"]:not(.dark) main :is(.rounded-xl.border, .rounded-2xl.border):not(.hiyori-style-card):not(.passport-paper):not(button) {
-  border-color: #5C5248 !important;
+html[data-ui-style="zine"]:not(.dark) main :is(.rounded-xl.border, .rounded-2xl.border):not(.hiyori-style-card):not(.passport-paper):not(button):not(a) {
+  border-color: #4A423A !important;
   border-width: 1.25px;
   border-radius: 8px;
-  box-shadow: 2.5px 2.5px 0 rgba(35, 31, 28, 0.12);
+  box-shadow: 2px 2px 0 rgba(35, 31, 28, 0.14);
 }
 
-html.dark[data-ui-style="zine"] main :is(.rounded-xl.border, .rounded-2xl.border):not(.hiyori-style-card):not(.passport-paper):not(button) {
+html.dark[data-ui-style="zine"] main :is(.rounded-xl.border, .rounded-2xl.border):not(.hiyori-style-card):not(.passport-paper):not(button):not(a) {
   border-color: #4D463D !important;
   border-width: 1.25px;
   border-radius: 8px;
-  box-shadow: 2.5px 2.5px 0 rgba(0, 0, 0, 0.45);
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.45);
 }
 
 html[data-ui-style="zine"] .hiyori-tab-indicator {

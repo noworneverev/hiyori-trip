@@ -16,45 +16,51 @@ function renderMiniPreview(opt: UiStyleOption) {
       <div
         className="w-full h-14 rounded-xl p-2 flex flex-col justify-between overflow-hidden relative"
         style={{
-          backgroundColor: '#FAF3E5',
-          backgroundImage: 'radial-gradient(rgba(155, 118, 92, 0.24) 1px, transparent 1px)',
-          backgroundSize: '9px 9px',
-          border: '1.5px solid #5B4338',
+          backgroundColor: '#FAF7F0',
+          border: '1.5px solid #3D342E',
+          boxShadow: '1.5px 2px 0 #3D342E',
         }}
       >
         <div className="flex items-center justify-between gap-1.5">
+          <div className="flex items-center gap-1">
+            <span
+              className="h-3.5 px-2 rounded-full text-[7px] font-bold flex items-center"
+              style={{
+                backgroundColor: '#F4D37E',
+                color: '#3D342E',
+                border: '1.2px solid #3D342E',
+                boxShadow: '0 1.5px 0 #3D342E',
+              }}
+            >
+              ●
+            </span>
+            <span
+              className="h-3.5 px-2 rounded-full"
+              style={{
+                backgroundColor: '#FFFDF9',
+                border: '1.2px solid #3D342E',
+                boxShadow: '0 1.5px 0 #3D342E',
+              }}
+            />
+          </div>
           <span
-            className="w-4 h-4 rounded-[6px] flex items-center justify-center shrink-0"
+            className="w-3.5 h-3.5 rounded-full shrink-0"
             style={{
-              backgroundColor: '#FFF4DF',
-              border: '1.2px solid #5B4338',
-              boxShadow: '0 1.5px 0 #5B4338',
+              backgroundColor: '#A3CB8A',
+              border: '1.2px solid #3D342E',
             }}
-          >
-            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: '#F8B562' }} />
-          </span>
-          <span
-            className="h-3.5 px-2 rounded-full text-[8px] font-bold flex items-center"
-            style={{
-              backgroundColor: '#D96B52',
-              color: '#FFFDF9',
-              border: '1.2px solid #4E372C',
-              boxShadow: '0 1.5px 0 #4E372C',
-            }}
-          >
-            +
-          </span>
+          />
         </div>
         <div
           className="h-5 rounded-[9px] px-2 flex items-center justify-between"
           style={{
-            backgroundColor: '#FFFDF7',
-            border: '1.25px solid #7D5E4E',
-            boxShadow: '0 2px 0 rgba(91, 67, 56, 0.22)',
+            backgroundColor: '#FFFDF9',
+            border: '1.25px solid #3D342E',
+            boxShadow: '1.5px 2px 0 rgba(61, 52, 46, 0.22)',
           }}
         >
-          <span className="h-1.5 w-10 rounded-full" style={{ backgroundColor: '#6E5648', opacity: 0.7 }} />
-          <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: '#F3B69D' }} />
+          <span className="h-1.5 w-10 rounded-full" style={{ backgroundColor: '#3D342E', opacity: 0.65 }} />
+          <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: '#F29A86', border: '1px solid #3D342E' }} />
         </div>
       </div>
     );

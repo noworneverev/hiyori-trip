@@ -1477,7 +1477,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
           isNavHidden
             ? 'max-sm:top-[env(safe-area-inset-top,0px)] sm:top-14'
             : 'top-[calc(3.5rem+env(safe-area-inset-top,0px))] sm:top-14'
-        } z-20 group/filter -mx-3.5 sm:-mx-6 px-3.5 sm:px-6 py-2 bg-white dark:bg-[#0A0A0B] border-b border-zinc-200/80 dark:border-zinc-800/80 transition-all duration-150`}
+        } z-20 group/filter hiyori-app-chrome -mx-3.5 sm:-mx-6 px-3.5 sm:px-6 py-2 bg-white dark:bg-[#0A0A0B] border-b border-zinc-200/80 dark:border-zinc-800/80 transition-all duration-150`}
         style={{ overflowAnchor: 'none' }}
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -1497,7 +1497,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
             <div
               ref={scrollContainerRef}
               data-no-day-swipe="true"
-              className="flex items-center gap-1 overflow-x-auto scrollbar-none snap-x snap-mandatory w-full"
+              className="flex items-center gap-1.5 overflow-x-auto scrollbar-none snap-x snap-mandatory w-full py-1.5 -my-1 px-0.5"
             >
               {/* Overview tab */}
               <button
@@ -1537,7 +1537,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                   <span
                     className={`font-mono tabular-nums text-[11px] ${
                       timelineViewMode === 'wishlist'
-                        ? 'text-zinc-300 dark:text-zinc-600'
+                        ? 'opacity-75'
                         : 'text-zinc-400 dark:text-zinc-500'
                     }`}
                   >
@@ -1572,7 +1572,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({
                     }`}
                   >
                     <span className="tabular-nums">D{day.dayNumber}</span>
-                    <span className={`text-[11px] tabular-nums ${isCurrent ? 'text-zinc-300 dark:text-zinc-600' : 'text-zinc-400 dark:text-zinc-500'}`}>
+                    <span className={`text-[11px] tabular-nums ${isCurrent ? 'opacity-75' : 'text-zinc-400 dark:text-zinc-500'}`}>
                       {dateStr}
                     </span>
                     {isToday && (

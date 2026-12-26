@@ -1883,7 +1883,7 @@ export const TravelPassportView: React.FC<TravelPassportViewProps> = ({
           <span className="hidden sm:inline">上一頁</span>
         </button>
 
-        <div className="flex-1 min-w-0 flex items-center justify-center gap-1 overflow-x-auto scrollbar-none py-0.5">
+        <div className="flex-1 min-w-0 flex items-center justify-center gap-1.5 overflow-x-auto scrollbar-none py-1.5 px-1">
           {navItems.map((item) => {
             const active = displayedPageIdx === item.idx;
             return (

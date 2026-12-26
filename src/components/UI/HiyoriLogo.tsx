@@ -33,11 +33,11 @@ export const HiyoriLogo: React.FC<HiyoriLogoProps> = ({
 
   const badgeClass =
     uiStyle === 'kawaii'
-      ? 'rounded-[12px] bg-[#FFF4DF] dark:bg-[#3A2821] text-[#D96B52] dark:text-[#F49A82] border-[1.75px] border-[#5B4338] dark:border-[#9B7A69] shadow-[0_2px_0_#5B4338] dark:shadow-[0_2px_0_#0F0A08]'
+      ? 'rounded-full bg-[#F4D37E] dark:bg-[#EBC870] text-[#3D342E] border-[1.75px] border-[#3D342E] dark:border-[#7A6A5E] shadow-[0_2px_0_#3D342E] dark:shadow-[0_2px_0_#0D0A08]'
       : uiStyle === 'pastel'
-        ? 'rounded-full bg-gradient-to-br from-[#F7B8CD] via-[#E5C1F6] to-[#BBD8FA] dark:from-[#9F5378] dark:via-[#6E5699] dark:to-[#4A6B9C] text-white border border-white/70 dark:border-white/20 shadow-[0_4px_12px_rgba(212,107,146,0.28)]'
+        ? 'rounded-full bg-gradient-to-br from-[#F4B4CA] via-[#E1BFF4] to-[#BDD8FA] dark:from-[#9F5378] dark:via-[#6E5699] dark:to-[#4A6B9C] text-white border border-white/75 dark:border-white/20 shadow-[0_4px_12px_rgba(212,107,146,0.28)]'
         : uiStyle === 'zine'
-          ? 'rounded-[4px] bg-[#A62C2B] dark:bg-[#B83B39] text-[#FBF8F0] border border-[#6E1A19] dark:border-[#E28583]/45 shadow-[1.5px_1.5px_0_#231F1C] dark:shadow-[1.5px_1.5px_0_#000]'
+          ? 'rounded-[4px] bg-[#A62C2B] dark:bg-[#B83B39] text-[#FBF8F0] border border-[#231F1C] dark:border-[#E28583]/45 shadow-[1.5px_1.5px_0_#231F1C] dark:shadow-[1.5px_1.5px_0_#000]'
           : 'rounded-lg bg-zinc-900 dark:bg-zinc-800 text-white dark:text-zinc-100 border border-transparent dark:border-zinc-700/80';
 
   return (
@@ -48,15 +48,15 @@ export const HiyoriLogo: React.FC<HiyoriLogoProps> = ({
         aria-hidden="true"
       >
         {uiStyle === 'kawaii' ? (
-          /* Cute hand-drawn smiling sun sticker */
-          <svg viewBox="0 0 32 32" className="w-[78%] h-[78%]" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <circle cx="16" cy="15.5" r="7.2" fill="#F8B562" stroke="#5B4338" strokeWidth="1.7" />
-            <path d="M16 4.2V6.3M16 24.7V26.8M4.8 15.5H6.9M25.1 15.5H27.2M8.1 7.6L9.6 9.1M22.4 21.9L23.9 23.4M23.9 7.6L22.4 9.1M9.6 21.9L8.1 23.4" stroke="#D96B52" strokeWidth="1.8" strokeLinecap="round" />
-            <circle cx="13.5" cy="14.8" r="1.05" fill="#433027" />
-            <circle cx="18.5" cy="14.8" r="1.05" fill="#433027" />
-            <circle cx="11.6" cy="16.4" r="1.15" fill="#F08A7B" opacity="0.8" />
-            <circle cx="20.4" cy="16.4" r="1.15" fill="#F08A7B" opacity="0.8" />
-            <path d="M14.3 17.2C15 18.2 17 18.2 17.7 17.2" stroke="#433027" strokeWidth="1.35" strokeLinecap="round" />
+          /* Cute illustrated smiling sun + tiny leaf sprout matching Japanese storybook palette */
+          <svg viewBox="0 0 32 32" className="w-[82%] h-[82%]" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M16 4.5C18.2 4.5 19.6 6.2 19.6 8.2C17.4 8.2 16 6.8 16 4.5Z" fill="#9BC980" stroke="#3D342E" strokeWidth="1.35" strokeLinejoin="round" />
+            <circle cx="16" cy="17.2" r="8.2" fill="#FFFDF7" stroke="#3D342E" strokeWidth="1.65" />
+            <circle cx="13.2" cy="16.4" r="1.1" fill="#3D342E" />
+            <circle cx="18.8" cy="16.4" r="1.1" fill="#3D342E" />
+            <circle cx="11.2" cy="18.1" r="1.25" fill="#F29A86" opacity="0.88" />
+            <circle cx="20.8" cy="18.1" r="1.25" fill="#F29A86" opacity="0.88" />
+            <path d="M14.2 18.8C15 19.8 17 19.8 17.8 18.8" stroke="#3D342E" strokeWidth="1.4" strokeLinecap="round" />
           </svg>
         ) : uiStyle === 'pastel' ? (
           /* Dreamy pastel sun & cloud */
