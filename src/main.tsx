@@ -15,6 +15,11 @@ try {
   }
 } catch {}
 
+// Purge legacy OSM tile cache that may have stored OSM's "Access blocked" stub tiles
+if (typeof window !== 'undefined' && 'caches' in window) {
+  window.caches.delete('osm-tiles-cache').catch(() => {});
+}
+
 // Register PWA Service Worker with prompt-based updates (never force-reloads mid-form)
 let lastSwCheckAt = 0;
 const SW_CHECK_COOLDOWN_MS = 5 * 60 * 1000;

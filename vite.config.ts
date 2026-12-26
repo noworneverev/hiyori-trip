@@ -109,10 +109,10 @@ export default defineConfig(({ command }) => {
               urlPattern: /^https:\/\/.*tile\.openstreetmap\.org\/.*/i,
               handler: 'CacheFirst',
               options: {
-                cacheName: 'osm-tiles-cache',
+                cacheName: 'osm-tiles-cache-v2',
                 expiration: {
                   maxEntries: 200,
-                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                  maxAgeSeconds: 60 * 60 * 24 * 14,
                 },
                 cacheableResponse: {
                   statuses: [200],
